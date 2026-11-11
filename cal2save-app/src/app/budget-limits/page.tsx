@@ -134,7 +134,7 @@ export default function BudgetLimitsPage() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-4 md:space-y-6 pb-36 md:pb-16 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-4 md:space-y-6 pb-36 md:pb-16 animate-in fade-in slide-in-from-bottom-4 duration-500 tabular-nums">
       <UnifiedHeader
         title="ניהול והגבלות תקציב"
         subtitle="הגדרת תקרות תקציב חודשיות ובקרה מבוססת בינה מלאכותית"
@@ -145,18 +145,18 @@ export default function BudgetLimitsPage() {
       <SmartAIBudgetBuilder />
 
       {/* Hero Card: סך הכל התקציב שלי */}
-      <div className="bg-white border border-slate-200 p-6 sm:p-7 rounded-3xl shadow-sm">
+      <div className="bg-white border border-slate-200/80 p-5 sm:p-7 rounded-3xl shadow-[var(--c2s-shadow-sm)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0 shadow-xs">
               <Target size={24} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
                   סך הכל התקציב שלי
                 </h2>
-                <span className="bg-blue-50 text-blue-700 border border-blue-200/60 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                <span className="bg-blue-50 text-blue-700 border border-blue-200/60 text-xs font-bold px-2.5 py-0.5 rounded-full tabular-nums">
                   {sharedBudgets.length} קטגוריות מוגדרות
                 </span>
               </div>
@@ -166,7 +166,7 @@ export default function BudgetLimitsPage() {
           {/* Simple Total Sum Box */}
           <div className="flex items-baseline gap-2 bg-slate-50 border border-slate-200/80 px-5 py-3 rounded-2xl self-start sm:self-center">
             <span className="text-xs font-bold text-slate-500">סך הכל:</span>
-            <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight" dir="ltr">
+            <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight tabular-nums" dir="ltr">
               ₪{formattedTotalLimit}
             </span>
             <span className="text-xs font-medium text-slate-400">/ לחודש</span>
@@ -175,9 +175,9 @@ export default function BudgetLimitsPage() {
       </div>
 
       {/* Category Limits Header & Add Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[var(--c2s-shadow-sm)]">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">מגבלות תקציב לפי קטגוריות</h2>
+          <h2 className="text-lg sm:text-xl font-black text-slate-800 tracking-tight">מגבלות תקציב לפי קטגוריות</h2>
           <p className="text-xs text-slate-500 font-medium mt-0.5">
             מעקב וניהול תקרות ההוצאה עבור כל קטגוריה בנפרד
           </p>
@@ -185,28 +185,30 @@ export default function BudgetLimitsPage() {
         
         <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
           {/* Month Navigator */}
-          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200/90 p-1 rounded-2xl shadow-2xs">
             <button
               onClick={handleNextMonth}
-              className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-lg transition-colors"
+              className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-white rounded-xl transition-colors cursor-pointer c2s-btn-tap"
               title="חודש הבא"
+              aria-label="חודש הבא"
             >
               <ChevronRight size={16} />
             </button>
-            <span className="text-xs font-bold text-slate-700 px-1 whitespace-nowrap">
+            <span className="text-xs sm:text-sm font-black text-slate-800 px-2 whitespace-nowrap tabular-nums">
               {monthDisplay}
             </span>
             <button
               onClick={handlePrevMonth}
-              className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-lg transition-colors"
+              className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-white rounded-xl transition-colors cursor-pointer c2s-btn-tap"
               title="חודש קודם"
+              aria-label="חודש קודם"
             >
               <ChevronLeft size={16} />
             </button>
             {!isCurrentMonthNow && (
               <button
                 onClick={() => setCurrentMonth(new Date())}
-                className="text-[10px] font-bold text-blue-600 hover:text-blue-700 mr-1 px-1.5 py-0.5 bg-blue-50 rounded border border-blue-200 transition-colors"
+                className="min-h-[32px] text-[11px] font-bold text-blue-600 hover:text-blue-700 mr-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 rounded-xl border border-blue-200 transition-colors cursor-pointer c2s-btn-tap"
               >
                 היום
               </button>
@@ -220,7 +222,7 @@ export default function BudgetLimitsPage() {
                 setEditingBudget(first);
                 setEditLimitValue(first.limit.toString());
               }}
-              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/90 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer active:scale-95"
+              className="min-h-[42px] flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/90 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-2xs cursor-pointer c2s-btn-tap"
               title="עריכת יעד תקציב"
             >
               <Edit2 size={16} className="text-blue-600 shrink-0" />
@@ -231,7 +233,7 @@ export default function BudgetLimitsPage() {
           {!isAdding && (
             <button 
               onClick={() => setIsAdding(true)}
-              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer active:scale-95"
+              className="min-h-[42px] flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer c2s-btn-tap"
             >
               <Plus size={18} className="shrink-0" />
               <span className="hidden sm:inline">הוסף מגבלה</span>
@@ -241,16 +243,16 @@ export default function BudgetLimitsPage() {
       </div>
 
       {isAdding && (
-        <div className="bg-white p-4 md:p-6 rounded-2xl border border-blue-100 shadow-sm space-y-4">
-          <h3 className="font-bold text-slate-800">הוספת מגבלת תקציב חדשה</h3>
+        <div className="bg-white p-4 md:p-6 rounded-2xl border border-blue-200/80 shadow-[var(--c2s-shadow-sm)] space-y-4">
+          <h3 className="font-black text-slate-800 tracking-tight">הוספת מגבלת תקציב חדשה</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="relative" ref={categoryMenuRef}>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-600">קטגוריה</label>
+                <label className="block text-xs font-bold text-slate-600">קטגוריה</label>
                 <button
                   type="button"
                   onClick={() => setIsCategoryMenuOpen(prev => !prev)}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-bold flex items-center gap-1 transition-colors"
+                  className="min-h-[28px] px-2 py-0.5 rounded-lg text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 font-bold flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <LayoutGrid size={13} />
                   <span>{isCategoryMenuOpen ? 'סגור תפריט' : 'פתח תפריט קטגוריות'}</span>
@@ -266,14 +268,15 @@ export default function BudgetLimitsPage() {
                     if (!isCategoryMenuOpen) setIsCategoryMenuOpen(true);
                   }}
                   onFocus={() => setIsCategoryMenuOpen(true)}
-                  className="w-full p-2.5 pl-10 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+                  className="w-full min-h-[46px] p-2.5 pl-11 bg-slate-50 border border-slate-200 focus:bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"
                   placeholder="בחר מהתפריט או הקלד קטגוריה חדשה..."
                 />
                 <button
                   type="button"
                   onClick={() => setIsCategoryMenuOpen(prev => !prev)}
-                  className="absolute left-2 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200 transition-colors"
+                  className="absolute left-1.5 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-200/70 transition-colors cursor-pointer"
                   title="תפריט קטגוריות"
+                  aria-label="תפריט קטגוריות"
                 >
                   <ChevronDown size={18} className={`transition-transform duration-200 ${isCategoryMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
@@ -286,7 +289,8 @@ export default function BudgetLimitsPage() {
                     <button
                       type="button"
                       onClick={() => setIsCategoryMenuOpen(false)}
-                      className="p-1 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                      className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center hover:bg-slate-200 rounded-xl text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                      aria-label="סגור תפריט קטגוריות"
                     >
                       <X size={14} />
                     </button>
@@ -304,7 +308,7 @@ export default function BudgetLimitsPage() {
                             setNewCategory(c);
                             setIsCategoryMenuOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between p-2 rounded-xl text-right text-sm transition-colors ${
+                          className={`w-full min-h-[42px] flex items-center justify-between px-3 py-2 rounded-xl text-right text-sm transition-colors cursor-pointer ${
                             isSelected ? 'bg-blue-50 text-blue-700 font-bold' : 'hover:bg-slate-50 text-slate-700'
                           }`}
                         >
@@ -327,7 +331,7 @@ export default function BudgetLimitsPage() {
                       <button
                         type="button"
                         onClick={() => setIsCategoryMenuOpen(false)}
-                        className="w-full flex items-center gap-2 p-2.5 rounded-xl text-right text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold border border-blue-200 mt-1 transition-colors"
+                        className="w-full min-h-[44px] flex items-center gap-2 p-2.5 rounded-xl text-right text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold border border-blue-200 mt-1 transition-colors cursor-pointer"
                       >
                         <span className="text-lg">✨</span>
                         <span>צור קטגוריה חדשה: &quot;{newCategory.trim()}&quot;</span>
@@ -338,26 +342,27 @@ export default function BudgetLimitsPage() {
               )}
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">תקרת תקציב (₪)</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1.5">תקרת תקציב (₪)</label>
               <input
                 type="number"
                 value={newLimit}
                 onChange={(e) => setNewLimit(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[46px] p-2.5 bg-slate-50 border border-slate-200 focus:bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold tabular-nums text-left"
                 placeholder="לדוגמה: 1500"
+                dir="ltr"
               />
             </div>
             <div className="flex items-end gap-2">
               <button
                 onClick={handleAdd}
                 disabled={!newCategory || !newLimit}
-                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl font-bold transition-colors"
+                className="flex-1 min-h-[46px] py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl font-bold text-sm transition-colors cursor-pointer c2s-btn-tap"
               >
                 שמור
               </button>
               <button
                 onClick={() => setIsAdding(false)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold transition-colors"
+                className="min-h-[46px] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition-colors cursor-pointer c2s-btn-tap"
               >
                 ביטול
               </button>
@@ -368,7 +373,7 @@ export default function BudgetLimitsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {sharedBudgets.length === 0 ? (
-          <div className="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500">
+          <div className="col-span-full bg-white p-8 rounded-2xl border border-slate-200/80 shadow-[var(--c2s-shadow-xs)] text-center text-slate-500 font-medium">
             לא הוגדרו עדיין מגבלות תקציב. לחץ על הכפתור למעלה כדי להתחיל.
           </div>
         ) : (
@@ -381,7 +386,7 @@ export default function BudgetLimitsPage() {
             const StatusIcon = isOver ? ShieldAlert : isWarning ? AlertTriangle : ShieldCheck;
             const color = isOver ? 'text-rose-500' : isWarning ? 'text-amber-500' : 'text-emerald-500';
             const barColor = isOver ? 'bg-rose-500' : isWarning ? 'bg-amber-400' : 'bg-emerald-500';
-            const bgColor = isOver ? 'bg-rose-50 border-rose-100' : isWarning ? 'bg-amber-50 border-amber-100' : 'bg-white border-slate-200';
+            const bgColor = isOver ? 'bg-rose-50/70 border-rose-200/80' : isWarning ? 'bg-amber-50/70 border-amber-200/80' : 'bg-white border-slate-200/80';
 
             const formattedSpend = Number.isInteger(spend) 
               ? spend.toLocaleString() 
@@ -390,7 +395,7 @@ export default function BudgetLimitsPage() {
             const isEditing = editingCategory === budget.category;
 
             return (
-              <div key={budget.category} className={`p-5 rounded-2xl border ${bgColor} shadow-sm transition-colors relative group`}>
+              <div key={budget.category} className={`p-5 rounded-2xl border ${bgColor} shadow-[var(--c2s-shadow-sm)] transition-colors relative group`}>
                 {/* Actions: Always visible on mobile and desktop */}
                 <div className="absolute top-4 left-4 flex items-center gap-1.5 z-10">
                   <button 
@@ -399,7 +404,7 @@ export default function BudgetLimitsPage() {
                       setEditingBudget(budget);
                       setEditLimitValue(budget.limit.toString());
                     }}
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-700 bg-blue-50/90 hover:bg-blue-100 border border-blue-200/80 rounded-xl transition-all cursor-pointer active:scale-95 shadow-2xs"
+                    className="min-h-[36px] flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50/95 hover:bg-blue-100 border border-blue-200/80 rounded-xl transition-all cursor-pointer c2s-btn-tap shadow-2xs"
                     title="עריכת יעד תקציב"
                   >
                     <Edit2 size={12} className="text-blue-600" />
@@ -408,10 +413,11 @@ export default function BudgetLimitsPage() {
                   <button 
                     type="button"
                     onClick={() => handleDelete(budget.category)} 
-                    className="p-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200/60 rounded-xl transition-all cursor-pointer active:scale-95"
+                    className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200/70 rounded-xl transition-all cursor-pointer c2s-btn-tap"
                     title="מחיקת יעד"
+                    aria-label="מחיקת יעד"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
 
@@ -421,7 +427,7 @@ export default function BudgetLimitsPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-800 text-base">{budget.category}</h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 font-medium">
                       {isOver ? 'חריגה מהתקציב' : isWarning ? 'מתקרב למגבלה' : 'במסגרת התקציב'}
                     </p>
                   </div>
@@ -429,14 +435,14 @@ export default function BudgetLimitsPage() {
 
                 <div className="space-y-2">
                   <div className="flex justify-between items-baseline text-sm">
-                    <span className="text-slate-500 font-medium">נוצל: ₪{formattedSpend}</span>
+                    <span className="text-slate-600 font-medium tabular-nums">נוצל: ₪{formattedSpend}</span>
                     <button
                       type="button"
                       onClick={() => {
                         setEditingBudget(budget);
                         setEditLimitValue(budget.limit.toString());
                       }}
-                      className="flex items-center gap-1.5 font-bold text-slate-700 hover:text-blue-600 transition-colors cursor-pointer group/edit py-0.5 px-1.5 rounded-lg hover:bg-blue-50"
+                      className="min-h-[32px] flex items-center gap-1.5 font-bold text-slate-800 hover:text-blue-600 transition-colors cursor-pointer group/edit py-1 px-2 rounded-lg hover:bg-blue-50 tabular-nums"
                       title="לחץ לעריכת יעד תקציב"
                     >
                       <span>יעד: ₪{formattedLimit}</span>
@@ -444,11 +450,11 @@ export default function BudgetLimitsPage() {
                     </button>
                   </div>
                   
-                  <div className="h-3 bg-slate-200/50 rounded-full overflow-hidden">
+                  <div className="h-3 bg-slate-200/60 rounded-full overflow-hidden">
                     <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
                   </div>
                   
-                  <div className="flex justify-between items-center text-xs text-slate-400 font-bold">
+                  <div className="flex justify-between items-center text-xs text-slate-400 font-bold tabular-nums">
                     <span className="text-[11px] text-slate-400 font-medium">
                       {!hasLimit && spend > 0 
                         ? `הוצאה ללא תקציב (₪${formattedSpend})` 
@@ -474,7 +480,7 @@ export default function BudgetLimitsPage() {
           onClick={() => setEditingBudget(null)}
         >
           <div 
-            className="bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-100 max-w-md w-full space-y-5 animate-in zoom-in-95 duration-200"
+            className="bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 max-w-md w-full space-y-5 animate-in zoom-in-95 duration-200 tabular-nums"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -491,7 +497,8 @@ export default function BudgetLimitsPage() {
               <button
                 type="button"
                 onClick={() => setEditingBudget(null)}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer c2s-btn-tap"
+                aria-label="סגור"
               >
                 <X size={18} />
               </button>
@@ -510,7 +517,7 @@ export default function BudgetLimitsPage() {
                       setEditLimitValue(chosen.limit.toString());
                     }
                   }}
-                  className="w-full p-3 pl-10 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none text-sm cursor-pointer"
+                  className="w-full min-h-[48px] p-3 pl-10 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none text-sm cursor-pointer"
                 >
                   {sharedBudgets.map(b => (
                     <option key={b.category} value={b.category}>
@@ -531,7 +538,7 @@ export default function BudgetLimitsPage() {
               return (
                 <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-between text-xs">
                   <span className="text-slate-500 font-medium">הוצאות החודש ({monthDisplay}):</span>
-                  <span className="font-black text-slate-800 text-sm" dir="ltr">₪{fmtSpend}</span>
+                  <span className="font-black text-slate-800 text-sm tabular-nums" dir="ltr">₪{fmtSpend}</span>
                 </div>
               );
             })()}
@@ -551,7 +558,7 @@ export default function BudgetLimitsPage() {
                   value={editLimitValue}
                   onChange={(e) => setEditLimitValue(e.target.value)}
                   placeholder="לדוגמה: 2000"
-                  className="w-full pr-9 pl-4 py-3 bg-white border-2 border-blue-500 rounded-2xl text-xl font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all text-left"
+                  className="w-full min-h-[52px] pr-9 pl-4 py-3 bg-white border-2 border-blue-500 rounded-2xl text-xl font-black text-slate-900 focus:outline-none focus:ring-3 focus:ring-blue-500/20 transition-all text-left tabular-nums"
                   dir="ltr"
                   autoFocus
                   onKeyDown={(e) => {
@@ -572,7 +579,7 @@ export default function BudgetLimitsPage() {
                       const cur = Number(editLimitValue) || 0;
                       setEditLimitValue((cur + delta).toString());
                     }}
-                    className="px-2.5 py-1 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-lg border border-slate-200 transition-colors shrink-0"
+                    className="min-h-[38px] px-3 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-xl border border-slate-200 transition-colors shrink-0 cursor-pointer c2s-btn-tap tabular-nums"
                   >
                     +{delta.toLocaleString()} ₪
                   </button>
@@ -586,7 +593,7 @@ export default function BudgetLimitsPage() {
                 type="button"
                 onClick={handleSaveModalEdit}
                 disabled={!editLimitValue || isNaN(Number(editLimitValue))}
-                className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 active:scale-98 transition-all cursor-pointer"
+                className="flex-1 min-h-[48px] py-3 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all cursor-pointer c2s-btn-tap"
               >
                 <Check size={18} />
                 <span>שמור יעד מעודכן</span>
@@ -594,7 +601,7 @@ export default function BudgetLimitsPage() {
               <button
                 type="button"
                 onClick={() => setEditingBudget(null)}
-                className="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-bold text-sm transition-colors cursor-pointer"
+                className="min-h-[48px] py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-bold text-sm transition-colors cursor-pointer c2s-btn-tap"
               >
                 ביטול
               </button>
