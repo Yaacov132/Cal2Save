@@ -734,7 +734,7 @@ export default function AddTransactionsPage() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-24 md:pb-8 bg-slate-50">
+    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-24 md:pb-8 bg-slate-50 tabular-nums">
       
       {/* Unified Header */}
       <UnifiedHeader
@@ -744,7 +744,7 @@ export default function AddTransactionsPage() {
         action={
           <button 
             onClick={() => setShowCopyConfirm(true)}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] bg-blue-600 hover:bg-blue-700 c2s-btn-tap text-white px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap"
             title="שכפול כל הנתונים הקבועים לחודש הבא"
           >
             <Copy size={16} className="shrink-0" />
@@ -755,7 +755,7 @@ export default function AddTransactionsPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/budget-limits"
-              className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-indigo-50 to-blue-50 hover:from-indigo-100 hover:to-blue-100 text-indigo-700 border border-indigo-200/80 rounded-2xl text-xs font-bold transition-all shadow-xs"
+              className="flex items-center gap-1.5 min-h-[40px] px-3 py-2 bg-gradient-to-r from-indigo-50 to-blue-50 hover:from-indigo-100 hover:to-blue-100 text-indigo-700 border border-indigo-200/80 rounded-2xl text-xs font-bold transition-all shadow-xs"
               title="עבור למערכת תכנון והגבלות תקציב מבוססת AI"
             >
               <Sparkles size={14} className="text-indigo-600" />
@@ -766,20 +766,20 @@ export default function AddTransactionsPage() {
             <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-xs">
               <button 
                 onClick={() => setCurrentMonth(prevMonthDate)} 
-                className="p-1.5 sm:p-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer"
-                title="חודש קודם"
+                className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                title="חודש קודם" aria-label="חודש קודם"
               >
                 <ChevronRight size={16} />
               </button>
               <div className="flex flex-col items-center min-w-[75px] sm:min-w-[105px] px-2 select-none">
-                <span className="text-xs sm:text-sm font-black tracking-wide text-slate-800 whitespace-nowrap">
+                <span className="text-xs sm:text-sm font-black tracking-wide text-slate-800 whitespace-nowrap tabular-nums">
                   {currentMonthName}
                 </span>
               </div>
               <button 
                 onClick={() => setCurrentMonth(nextMonthDate)} 
-                className="p-1.5 sm:p-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer"
-                title="חודש הבא"
+                className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                title="חודש הבא" aria-label="חודש הבא"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -800,7 +800,7 @@ export default function AddTransactionsPage() {
       <div className="flex bg-white border border-slate-200 rounded-2xl shrink-0 overflow-hidden w-full shadow-sm">
         <button
           onClick={() => setActiveTab('fixed_incomes')}
-          className={`flex items-center gap-2 px-4 py-3.5 text-xs md:text-sm font-black transition-all flex-1 justify-center border-l border-slate-100 ${
+          className={`flex items-center gap-2 px-4 py-3.5 min-h-[48px] text-xs md:text-sm font-black transition-all flex-1 justify-center cursor-pointer c2s-btn-tap border-l border-slate-100 ${
             activeTab === 'fixed_incomes' 
               ? 'bg-emerald-600 text-white shadow-inner' 
               : 'text-slate-600 hover:bg-slate-50'
@@ -816,7 +816,7 @@ export default function AddTransactionsPage() {
 
         <button
           onClick={() => setActiveTab('fixed_expenses')}
-          className={`flex items-center gap-2 px-4 py-3.5 text-xs md:text-sm font-black transition-all flex-1 justify-center ${
+          className={`flex items-center gap-2 px-4 py-3.5 min-h-[48px] text-xs md:text-sm font-black transition-all flex-1 justify-center cursor-pointer c2s-btn-tap ${
             activeTab === 'fixed_expenses' 
               ? 'bg-rose-600 text-white shadow-inner' 
               : 'text-slate-600 hover:bg-slate-50'
@@ -856,14 +856,14 @@ export default function AddTransactionsPage() {
             <div className="space-y-2">
               <button 
                 onClick={handleDuplicateToNextMonth}
-                className="w-full bg-blue-600 text-white rounded-xl py-3 font-bold hover:bg-blue-700 transition-colors shadow-md shadow-blue-500/20"
+                className="w-full min-h-[48px] bg-blue-600 text-white rounded-xl py-3 font-bold hover:bg-blue-700 transition-colors shadow-md shadow-blue-500/20 cursor-pointer c2s-btn-tap"
               >
                 אישור ושכפול לחודש הבא
               </button>
               
               <button 
                 onClick={() => setShowCopyConfirm(false)}
-                className="w-full bg-slate-100 text-slate-700 rounded-xl py-2.5 font-bold hover:bg-slate-200 transition-colors text-xs"
+                className="w-full min-h-[44px] bg-slate-100 text-slate-700 rounded-xl py-2.5 font-bold hover:bg-slate-200 transition-colors text-xs cursor-pointer c2s-btn-tap"
               >
                 ביטול
               </button>
@@ -873,7 +873,7 @@ export default function AddTransactionsPage() {
       )}
 
       {/* Main Categories Form */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-4 md:p-6 shadow-sm space-y-6">
+      <div className="bg-white rounded-3xl border border-slate-200/80 p-4 md:p-6 shadow-[var(--c2s-shadow-sm)] space-y-6">
         
         {/* Banner with helper and Quick Action to import from previous month if blank */}
         {fixedIncomes.length === 0 && fixedExpenses.length === 0 && (
@@ -884,7 +884,7 @@ export default function AddTransactionsPage() {
             </div>
             <button
               onClick={handleCopyFromPreviousMonth}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors shrink-0 text-xs shadow-sm"
+              className="min-h-[44px] px-4 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors shrink-0 text-xs shadow-sm cursor-pointer c2s-btn-tap"
             >
               העתק מחודש קודם
             </button>
@@ -952,8 +952,8 @@ export default function AddTransactionsPage() {
                                 setCustomExpenseItems(prev => prev.filter(i => i !== item));
                                 setCustomIncomeItems(prev => prev.filter(i => i !== item));
                               }}
-                              className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
-                              title="מחק קטגוריה זו"
+                              className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer c2s-btn-tap"
+                              title="מחק קטגוריה זו" aria-label="מחק קטגוריה זו"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -973,7 +973,7 @@ export default function AddTransactionsPage() {
                                 handleKeyDown(e, currentIndex);
                               }
                             }}
-                            className={`w-full rounded-xl py-1.5 pr-7 pl-3 text-xs md:text-sm font-black text-left focus:outline-none focus:ring-2 transition-all shadow-xs ${
+                            className={`w-full min-h-[44px] rounded-xl py-2 pr-7 pl-3 text-sm font-black text-left tabular-nums focus:outline-none focus:ring-2 transition-all shadow-xs ${
                               activeTab === 'fixed_incomes'
                                 ? 'bg-white border border-slate-200 text-emerald-700 focus:ring-emerald-500 focus:border-emerald-500'
                                 : 'bg-white border border-slate-200 text-rose-700 focus:ring-rose-500 focus:border-rose-500'
@@ -1004,18 +1004,18 @@ export default function AddTransactionsPage() {
                   value={newCategoryName}
                   onChange={e => setNewCategoryName(e.target.value)}
                   placeholder="שם הקטגוריה החדשה..."
-                  className="flex-1 bg-white border border-slate-300 rounded-xl p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 min-h-[44px] bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   autoFocus
                 />
                 <button
                   onClick={handleAddCustomCategory}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-colors"
+                  className="min-h-[44px] px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-colors cursor-pointer c2s-btn-tap"
                 >
                   הוסף
                 </button>
                 <button
                   onClick={() => setIsAddCategoryOpen(false)}
-                  className="px-3 py-2 bg-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-300 transition-colors"
+                  className="min-h-[44px] px-3.5 py-2 bg-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-300 transition-colors cursor-pointer c2s-btn-tap"
                 >
                   ביטול
                 </button>
@@ -1024,7 +1024,7 @@ export default function AddTransactionsPage() {
           ) : (
             <button
               onClick={() => setIsAddCategoryOpen(true)}
-              className="w-full py-3 bg-slate-50 hover:bg-slate-100 border border-dashed border-slate-300 rounded-2xl text-xs font-bold text-slate-600 transition-colors flex items-center justify-center gap-1.5"
+              className="w-full min-h-[48px] py-3 bg-slate-50 hover:bg-slate-100 border border-dashed border-slate-300 rounded-2xl text-xs font-bold text-slate-600 transition-colors flex items-center justify-center gap-1.5 cursor-pointer c2s-btn-tap"
             >
               <Plus size={16} />
               <span>הוסף קטגוריה נוספת שלא ברשימה</span>
