@@ -1,16 +1,64 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7fafc;
+  /* =========================================================================
+     Design System Tokens - Cal2Save Premier Fintech Architecture
+     ========================================================================= */
+
+  /* Canvas & Surface Tokens */
+  --background: #f8fafc;
   --foreground: #0f172a;
+  --surface-card: #ffffff;
+  --surface-card-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* Fintech Semantic Tokens (Balanced, Non-Saturated) */
+  --fintech-growth: #059669;        /* Emerald 600 - Surplus, Savings, Positive Cash */
+  --fintech-growth-subtle: #ecfdf5; /* Emerald 50 - Badge/Pill Background */
+  --fintech-growth-border: #a7f3d0; /* Emerald 200 - Badge Border */
+  
+  --fintech-alert: #e11d48;         /* Rose 600 - Deficit, Over-budget, Alert */
+  --fintech-alert-subtle: #fff1f2;  /* Rose 50 - Badge/Pill Background */
+  --fintech-alert-border: #fecdd3;  /* Rose 200 - Badge Border */
+  
+  --fintech-action: #2563eb;        /* Blue 600 - Primary Action, Active Navigation */
+  --fintech-action-hover: #1d4ed8;  /* Blue 700 - Hover State */
+  --fintech-action-subtle: #eff6ff; /* Blue 50 - Badge/Pill Background */
+  
+  --fintech-fixed: #4f46e5;         /* Indigo 600 - Fixed Costs, Structure, Utilities */
+
+  /* Brand Heritage Anchors */
   --brand-blue: #1565c0;
   --brand-green: #2e8b57;
+
+  /* Studio Multi-Layer Diffuse Shadows (No Harsh Black Edges) */
+  --c2s-shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --c2s-shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04);
+  --c2s-shadow-md: 0 8px 20px -4px rgba(15, 23, 42, 0.07), 0 4px 8px -3px rgba(15, 23, 42, 0.03);
+  --c2s-shadow-lg: 0 16px 36px -6px rgba(15, 23, 42, 0.10), 0 8px 16px -4px rgba(15, 23, 42, 0.04);
+  --c2s-shadow-float: 0 24px 48px -12px rgba(15, 23, 42, 0.16), 0 12px 24px -6px rgba(15, 23, 42, 0.06);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-heebo), 'Heebo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Theme Extensions */
+  --color-fintech-growth: var(--fintech-growth);
+  --color-fintech-growth-subtle: var(--fintech-growth-subtle);
+  --color-fintech-growth-border: var(--fintech-growth-border);
+
+  --color-fintech-alert: var(--fintech-alert);
+  --color-fintech-alert-subtle: var(--fintech-alert-subtle);
+  --color-fintech-alert-border: var(--fintech-alert-border);
+
+  --color-fintech-action: var(--fintech-action);
+  --color-fintech-action-hover: var(--fintech-action-hover);
+  --color-fintech-action-subtle: var(--fintech-action-subtle);
+
+  --color-fintech-fixed: var(--fintech-fixed);
 }
 
 html, body {
@@ -20,19 +68,63 @@ html, body {
   overflow-x: hidden;
   overscroll-behavior-x: none;
   -webkit-overflow-scrolling: touch;
-  background-color: #f7fafc;
+  background-color: var(--background);
+  font-family: var(--font-heebo), 'Heebo', system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* =========================================================================
+   Interactive Micro-Interaction & Ergonomic Utilities
+   ========================================================================= */
+
+/* Tactile Button / Card Compression Feedback */
+.c2s-btn-tap {
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.c2s-btn-tap:active {
+  transform: scale(0.975);
+}
+
+/* Studio Glassmorphism */
+.c2s-glass {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.c2s-glass-dark {
+  background-color: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(30, 41, 59, 0.8);
+}
+
+/* Safe Area Inset Helpers */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Numbers & Tabular Alignment for Zero-Jitter Currency & Balances */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* Subtle, futuristic ambient gradient background reflecting Cal (green) & Save (blue) */
 .app-futuristic-bg {
-  background-color: #f6faf9;
+  background-color: #f8fafc;
   background-image: 
-    radial-gradient(at 10% 10%, rgba(21, 101, 192, 0.08) 0px, transparent 50%),
-    radial-gradient(at 90% 15%, rgba(46, 139, 87, 0.08) 0px, transparent 50%),
-    radial-gradient(at 80% 85%, rgba(21, 101, 192, 0.07) 0px, transparent 55%),
-    radial-gradient(at 15% 85%, rgba(46, 139, 87, 0.07) 0px, transparent 50%),
-    radial-gradient(at 50% 50%, rgba(240, 249, 255, 0.6) 0px, transparent 70%),
-    linear-gradient(135deg, #f7fafc 0%, #f3f9f7 40%, #f1f7fb 70%, #f4fbf8 100%);
+    radial-gradient(at 10% 10%, rgba(37, 99, 235, 0.05) 0px, transparent 45%),
+    radial-gradient(at 90% 15%, rgba(5, 150, 105, 0.05) 0px, transparent 45%),
+    radial-gradient(at 80% 85%, rgba(37, 99, 235, 0.04) 0px, transparent 50%),
+    radial-gradient(at 15% 85%, rgba(5, 150, 105, 0.04) 0px, transparent 45%),
+    linear-gradient(180deg, #f8fafc 0%, #f6f8fb 50%, #f8fafc 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
   background-size: cover;
@@ -40,11 +132,11 @@ html, body {
 
 /* Luminous soft glowing ambient orbs */
 .ambient-glow-blue {
-  background: radial-gradient(circle, rgba(21, 101, 192, 0.12) 0%, rgba(21, 101, 192, 0) 70%);
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.10) 0%, rgba(37, 99, 235, 0) 70%);
 }
 
 .ambient-glow-green {
-  background: radial-gradient(circle, rgba(46, 139, 87, 0.11) 0%, rgba(46, 139, 87, 0) 70%);
+  background: radial-gradient(circle, rgba(5, 150, 105, 0.09) 0%, rgba(5, 150, 105, 0) 70%);
 }
 
 /* Prevent iOS Safari auto-zoom on input focus */
