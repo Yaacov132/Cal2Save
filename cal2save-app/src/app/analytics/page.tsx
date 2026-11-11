@@ -928,7 +928,7 @@ export default function AnalyticsPage() {
   const hoveredCategoryData = chartSortedCategories.find(c => c.name === hoveredSlice);
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-6 pb-24 md:pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-6 pb-24 md:pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500 tabular-nums">
       {/* Unified Header */}
       <UnifiedHeader
         title="דוחות וניתוחים"
@@ -937,31 +937,31 @@ export default function AnalyticsPage() {
         controls={
           <div className="flex items-center gap-2">
             {/* Month Navigator below header */}
-            <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-xs">
-              <button onClick={handlePrevMonth} className="p-1.5 sm:p-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer" title="חודש קודם">
+            <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-[var(--c2s-shadow-xs)]">
+              <button onClick={handlePrevMonth} className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40" title="חודש קודם" aria-label="חודש קודם">
                 <ChevronRight size={16} />
               </button>
               <div className="flex flex-col items-center min-w-[75px] sm:min-w-[105px] px-2 select-none">
-                <span className="text-xs sm:text-sm font-black tracking-wide text-slate-800 whitespace-nowrap">
+                <span className="text-xs sm:text-sm font-black tracking-wide text-slate-800 whitespace-nowrap tabular-nums">
                   {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
                 </span>
               </div>
-              <button onClick={handleNextMonth} className="p-1.5 sm:p-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer" title="חודש הבא">
+              <button onClick={handleNextMonth} className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40" title="חודש הבא" aria-label="חודש הבא">
                 <ChevronLeft size={16} />
               </button>
             </div>
 
             {/* View Mode Toggle */}
-            <div className="flex bg-white border border-slate-200/90 p-1 rounded-2xl shrink-0 shadow-xs">
+            <div className="flex bg-white border border-slate-200/90 p-1 rounded-2xl shrink-0 shadow-[var(--c2s-shadow-xs)]">
               <button 
                 onClick={() => setViewMode('categories')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer ${viewMode === 'categories' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
+                className={`min-h-[38px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${viewMode === 'categories' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 קטגוריות
               </button>
               <button 
                 onClick={() => setViewMode('yearly')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer ${viewMode === 'yearly' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
+                className={`min-h-[38px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${viewMode === 'yearly' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 שנתי
               </button>
@@ -974,9 +974,9 @@ export default function AnalyticsPage() {
       {viewMode === 'categories' && (
         <div className="space-y-6">
           {/* Main Donut Chart & Category List */}
-          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm flex flex-col items-center">
+          <div className="bg-white border border-slate-200/80 p-4 sm:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col items-center">
             <div className="flex flex-row items-center justify-between w-full mb-8 gap-3">
-              <h2 className="text-xl font-bold text-slate-800 flex items-center">
+              <h2 className="text-base sm:text-xl font-black text-slate-800 tracking-tight flex items-center">
                 {chartCategoryType === 'expense' ? (
                   <>
                     <TrendingDown className="ml-2 text-rose-500" /> חלוקת הוצאות חודשית
@@ -994,7 +994,7 @@ export default function AnalyticsPage() {
                   setHoveredSlice(null);
                   setExpandedCategory(null);
                 }}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black transition-all shadow-xs cursor-pointer border ${
+                className={`flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black transition-all shadow-xs cursor-pointer border c2s-btn-tap shrink-0 ${
                   chartCategoryType === 'expense'
                     ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-emerald-200 shadow-emerald-500/10'
                     : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border-rose-200 shadow-rose-500/10'
@@ -1030,7 +1030,7 @@ export default function AnalyticsPage() {
                     <span className="text-[11px] font-bold text-slate-500 text-center px-2 truncate max-w-[100px]">
                       {hoveredCategoryData ? hoveredCategoryData.name : (chartCategoryType === 'expense' ? 'סה״כ הוצאות' : 'סה״כ הכנסות')}
                     </span>
-                    <span className={`text-lg sm:text-xl font-black mt-0.5 ${chartCategoryType === 'expense' ? 'text-slate-800' : 'text-emerald-600'}`} dir="ltr">
+                    <span className={`text-lg sm:text-xl font-black mt-0.5 tabular-nums ${chartCategoryType === 'expense' ? 'text-slate-800' : 'text-emerald-600'}`} dir="ltr">
                       ₪{(hoveredCategoryData ? hoveredCategoryData.amount : activeTotalAmount).toLocaleString()}
                     </span>
                   </div>
@@ -1046,7 +1046,7 @@ export default function AnalyticsPage() {
                       onMouseLeave={() => setHoveredSlice(null)}
                     >
                       <div 
-                        className="flex items-center justify-between mb-1 cursor-pointer hover:bg-slate-50 p-1 rounded transition-colors"
+                        className="flex items-center justify-between mb-1 cursor-pointer hover:bg-slate-50 px-1.5 py-2 min-h-[44px] rounded-xl transition-colors"
                         onClick={() => setExpandedCategory(expandedCategory === cat.name ? null : cat.name)}
                       >
                         <div className="flex items-center">
@@ -1056,7 +1056,7 @@ export default function AnalyticsPage() {
                             {expandedCategory === cat.name ? <ChevronUp size={14} className="ml-1 text-slate-400" /> : <ChevronDown size={14} className="ml-1 text-slate-400" />}
                           </span>
                         </div>
-                        <div className="text-left shrink-0">
+                        <div className="text-left shrink-0 tabular-nums" dir="ltr">
                           <span className="text-sm font-bold text-slate-800 ml-1">₪{cat.amount.toLocaleString()}</span>
                           <span className="text-xs font-medium text-slate-400">({cat.percentage.toFixed(0)}%)</span>
                         </div>
@@ -1086,7 +1086,7 @@ export default function AnalyticsPage() {
                                 </p>
                               </div>
                               <div className="flex items-center gap-2 shrink-0 mr-2">
-                                <span className={`font-bold text-xs ${chartCategoryType === 'expense' ? 'text-rose-600' : 'text-emerald-600'}`}>
+                                <span className={`font-bold text-xs tabular-nums ${chartCategoryType === 'expense' ? 'text-rose-600' : 'text-emerald-600'}`} dir="ltr">
                                   {chartCategoryType === 'income' ? '+' : ''}₪{t.amount.toLocaleString()}
                                 </span>
                                 <div className="flex items-center gap-1 border-r border-slate-200 pr-1.5">
@@ -1096,7 +1096,7 @@ export default function AnalyticsPage() {
                                       setEditingTx(t);
                                       setIsModalOpen(true);
                                     }}
-                                    className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors c2s-btn-tap cursor-pointer"
                                     title="ערוך תנועה / שנה קטגוריה"
                                     aria-label="ערוך תנועה"
                                   >
@@ -1107,7 +1107,7 @@ export default function AnalyticsPage() {
                                       e.stopPropagation();
                                       promptDeleteTransaction(t);
                                     }}
-                                    className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                    className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors c2s-btn-tap cursor-pointer"
                                     title="מחק תנועה"
                                     aria-label="מחק תנועה"
                                   >
@@ -1125,7 +1125,7 @@ export default function AnalyticsPage() {
                   {chartSortedCategories.length > 5 && (
                     <button 
                       onClick={() => setShowAllCategories(!showAllCategories)}
-                      className="w-full py-2 mt-4 text-sm font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors flex items-center justify-center"
+                      className="w-full min-h-[44px] py-2 mt-4 text-sm font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors flex items-center justify-center c2s-btn-tap cursor-pointer"
                     >
                       {showAllCategories ? 'הצג פחות' : 'הצג את כל הקטגוריות'}
                       {showAllCategories ? <ChevronUp size={16} className="mr-1" /> : <ChevronDown size={16} className="mr-1" />}
@@ -1143,7 +1143,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           {/* WIDGET 1: DYNAMIC CATEGORY COMPARISON WIDGET (3 Months vs 1 Year)          */}
           {/* ------------------------------------------------------------------------- */}
-          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-6">
+          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -1156,13 +1156,13 @@ export default function AnalyticsPage() {
               <div className="flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto shrink-0">
                 <button
                   onClick={() => setCategoryComparisonTimeframe('3m')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${categoryComparisonTimeframe === '3m' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer c2s-btn-tap ${categoryComparisonTimeframe === '3m' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                   3 חודשים אחרונים
                 </button>
                 <button
                   onClick={() => setCategoryComparisonTimeframe('1y')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${categoryComparisonTimeframe === '1y' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer c2s-btn-tap ${categoryComparisonTimeframe === '1y' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                   שנה אחורה
                 </button>
@@ -1178,7 +1178,7 @@ export default function AnalyticsPage() {
                   <button
                     key={cat}
                     onClick={() => setSelectedWidgetCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border shrink-0 ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer c2s-btn-tap ${
                       isSelected
                         ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20'
                         : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/70'
@@ -1431,7 +1431,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           {/* WIDGET 2 (3RD OVERALL IN PAGE): CAR MAINTENANCE & REMINDERS               */}
           {/* ------------------------------------------------------------------------- */}
-          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Car className="text-blue-600" size={20} />
@@ -1450,7 +1450,7 @@ export default function AnalyticsPage() {
                 </div>
                 <button
                   onClick={toggleCarMinimized}
-                  className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-colors flex items-center gap-1 text-xs font-bold border border-slate-200/60"
+                  className="min-w-[40px] min-h-[40px] px-2 justify-center hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-colors flex items-center gap-1 text-xs font-bold border border-slate-200/60 cursor-pointer c2s-btn-tap"
                   title={isCarMinimized ? "הצג חלונית" : "מזער חלונית"}
                 >
                   <span className="hidden sm:inline">{isCarMinimized ? 'הצג' : 'מזער'}</span>
@@ -1536,7 +1536,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           {/* WIDGET 3 (4TH OVERALL IN PAGE): HOME MANAGEMENT                           */}
           {/* ------------------------------------------------------------------------- */}
-          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Home className="text-indigo-600" size={20} />
@@ -1551,7 +1551,7 @@ export default function AnalyticsPage() {
                 </div>
                 <button
                   onClick={toggleHomeMinimized}
-                  className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-colors flex items-center gap-1 text-xs font-bold border border-slate-200/60"
+                  className="min-w-[40px] min-h-[40px] px-2 justify-center hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-colors flex items-center gap-1 text-xs font-bold border border-slate-200/60 cursor-pointer c2s-btn-tap"
                   title={isHomeMinimized ? "הצג חלונית" : "מזער חלונית"}
                 >
                   <span className="hidden sm:inline">{isHomeMinimized ? 'הצג' : 'מזער'}</span>
@@ -1588,7 +1588,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           {/* WIDGET: DIGITAL SUBSCRIPTIONS & MEDIA (Netflix, YouTube, AI, Spotify, etc.)*/}
           {/* ------------------------------------------------------------------------- */}
-          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Tv className="text-purple-600" size={20} />
@@ -1603,7 +1603,7 @@ export default function AnalyticsPage() {
                 </div>
                 <button
                   onClick={toggleSubsMinimized}
-                  className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-colors flex items-center gap-1 text-xs font-bold border border-slate-200/60"
+                  className="min-w-[40px] min-h-[40px] px-2 justify-center hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-colors flex items-center gap-1 text-xs font-bold border border-slate-200/60 cursor-pointer c2s-btn-tap"
                   title={isSubsMinimized ? "הצג חלונית" : "מזער חלונית"}
                 >
                   <span className="hidden sm:inline">{isSubsMinimized ? 'הצג' : 'מזער'}</span>
@@ -1647,7 +1647,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Box A: Month-over-Month Insights */}
-            <div className="bg-gradient-to-br from-amber-50/60 to-white border border-amber-200/80 p-5 rounded-3xl shadow-sm flex flex-col gap-3">
+            <div className="bg-gradient-to-br from-amber-50/60 to-white border border-amber-200/80 p-5 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col gap-3">
               <div className="flex items-center gap-2 text-amber-700">
                 <Lightbulb size={20} className="text-amber-500" />
                 <h4 className="font-bold text-sm">השוואה לחודש קודם</h4>
@@ -1726,7 +1726,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Box B: Unusual / Outlier Expenses */}
-            <div className="bg-gradient-to-br from-rose-50/50 to-white border border-rose-200/80 p-5 rounded-3xl shadow-sm flex flex-col justify-between">
+            <div className="bg-gradient-to-br from-rose-50/50 to-white border border-rose-200/80 p-5 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-3 text-rose-700">
                   <AlertTriangle size={20} className="text-rose-500" />
@@ -1760,7 +1760,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Box C: Recurring Transactions & Subscriptions */}
-            <div className="bg-gradient-to-br from-blue-50/50 to-white border border-blue-200/80 p-5 rounded-3xl shadow-sm flex flex-col justify-between">
+            <div className="bg-gradient-to-br from-blue-50/50 to-white border border-blue-200/80 p-5 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-3 text-blue-700">
                   <Repeat size={20} className="text-blue-500" />
@@ -1799,7 +1799,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* CAR VS PUBLIC TRANSPORT */}
-            <div className="bg-white border border-slate-200 p-5 md:p-6 rounded-3xl shadow-sm space-y-4">
+            <div className="bg-white border border-slate-200 p-5 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h4 className="font-bold text-slate-800 text-sm md:text-base flex items-center gap-2">
                   <Car className="text-blue-600" size={20} />
@@ -1853,7 +1853,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* RESTAURANTS VS GROCERIES / SUPERMARKET */}
-            <div className="bg-white border border-slate-200 p-5 md:p-6 rounded-3xl shadow-sm space-y-4">
+            <div className="bg-white border border-slate-200 p-5 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h4 className="font-bold text-slate-800 text-sm md:text-base flex items-center gap-2">
                   <Utensils className="text-amber-500" size={20} />
@@ -1918,7 +1918,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           {/* PAYMENT METHODS & CARDS BREAKDOWN TABLE                                    */}
           {/* ------------------------------------------------------------------------- */}
-          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                 <CreditCard className="text-blue-600" size={20} />
@@ -1974,7 +1974,7 @@ export default function AnalyticsPage() {
           {/* ------------------------------------------------------------------------- */}
           {/* TRANSACTIONS LIST (פירוט החודש) - NOW POSITIONED AT THE BOTTOM OF PAGE     */}
           {/* ------------------------------------------------------------------------- */}
-          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm flex flex-col max-h-[500px]">
+          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col max-h-[500px]">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-slate-800 flex items-center">
                 <List className="ml-2 text-blue-500" />
@@ -2002,7 +2002,7 @@ export default function AnalyticsPage() {
                           setEditingTx(tx);
                           setIsModalOpen(true);
                         }}
-                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer c2s-btn-tap"
                         title="ערוך תנועה / שנה קטגוריה"
                         aria-label="ערוך תנועה"
                       >
@@ -2012,7 +2012,7 @@ export default function AnalyticsPage() {
                         onClick={() => {
                           promptDeleteTransaction(tx);
                         }}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer c2s-btn-tap"
                         title="מחק תנועה"
                         aria-label="מחק תנועה"
                       >
@@ -2031,7 +2031,7 @@ export default function AnalyticsPage() {
       {/* YEARLY VIEW */}
       {viewMode === 'yearly' && (
         <div className="space-y-6">
-          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm">
+          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
               <div className="flex items-center gap-3">
                 <h2 className="text-xl font-bold text-slate-800 flex items-center">
