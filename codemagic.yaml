@@ -1,0 +1,124 @@
+# Codemagic CI/CD configuration for Cal2Save (iOS & Android)
+# Docs: https://docs.codemagic.io/yaml-quick-start/
+
+workflows:
+  ios-testflight:
+    name: Cal2Save iOS (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: cal2save-app
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.cal2save.app
+      vars:
+        BUNDLE_ID: "com.cal2save.app"
+        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
+        XCODE_SCHEME: "App"
+      node: 20
+      xcode: latest
+      cocoapods: default
+
+    triggering:
+      events:
+        - push
+        - tag
+      branch_patterns:
+        - pattern: 'main'
+          include: true
+          source: true
+
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
+
+      - name: Build Next.js Static Export
+        script: |
+          npm run build
+
+      - name: Capacitor Sync iOS
+        script: |
+          npx cap sync ios
+
+      - name: Install CocoaPods
+        script: |
+          cd ios/App
+          pod install
+
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
+
+      - name: Increment build number
+        script: |
+          cd ios/App
+          agvtool new-version -all $(($BUILD_NUMBER + 1))
+
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace "$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+
+    artifacts:
+      - cal2save-app/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - '*.dSYM.zip'
+
+    publishing:
+      email:
+        recipients:
+          - itielmahlev@gmail.com
+        notify:
+          success: true
+          failure: true
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        expire_in_days: 90
+
+  android-build:
+    name: Cal2Save Android (APK & AAB)
+    max_build_duration: 30
+    instance_type: linux_x86_64
+    working_directory: cal2save-app
+    environment:
+      node: 20
+      java: 17
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'main'
+          include: true
+
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
+
+      - name: Build Next.js Static Export
+        script: |
+          npm run build
+
+      - name: Capacitor Sync Android
+        script: |
+          npx cap sync android
+
+      - name: Build Android Release APK and AAB
+        script: |
+          cd android
+          ./gradlew assembleRelease bundleRelease
+
+    artifacts:
+      - cal2save-app/android/app/build/outputs/**/*.apk
+      - cal2save-app/android/app/build/outputs/**/*.aab
+
+    publishing:
+      email:
+        recipients:
+          - itielmahlev@gmail.com
+        notify:
+          success: true
+          failure: true

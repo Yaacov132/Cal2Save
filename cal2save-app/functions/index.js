@@ -1,0 +1,801 @@
+/**
+ * Cal2Save Secure Cloud Functions
+ * 
+ * 1. Ephemeral AI Vision & Bank Statement Processing (Zero Retention)
+ * 2. Unified Subscription & Payment Management:
+ *    - Single-use short-lived handoff tokens (Web Handoff)
+ *    - Tranzila Hosted Fields & Tokenization
+ *    - 45-day trial entitlement without credit card
+ *    - Webhook processing with strict idempotency
+ *    - Server-managed single recurring billing engine
+ *    - Auto-renewal cancellation preserving period access
+ */
+
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const admin = require('firebase-admin');
+const crypto = require('crypto');
+
+// Initialize admin SDK if not already initialized
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
+const db = admin.firestore();
+const tranzilaGateway = require('./tranzilaGateway');
+const subscriptionService = require('./subscriptionService');
+
+// Resolve API key from environment / Cloud secrets
+const getApiKey = () => {
+  return process.env.GEMINI_API_KEY || '';
+};
+
+// =========================================================================
+// SECTION 1: AI Vision & Bank Statement Processing (Original Implementation)
+// =========================================================================
+
+const BANK_STATEMENT_PROMPT = `אתה מומחה לפענוח תנועות פיננסיות מצילומי מסך של אפליקציות כרטיסי אשראי ובנקים ישראליים (כגון כאל, ישראכרט, מקס, פועלים וכו').
+אנא סרוק את התמונה וחלץ את כל התנועות/עסקאות שמופיעות ברשימה.
+
+לכל תנועה חלץ:
+- date: תאריך בפורמט YYYY-MM-DD (אם השנה היא 26 הכוונה ל-2026).
+- merchant: שם בית העסק הנקי והמדויק (למשל: "דלק מנטה חצור הגלילית", "בנה\\"פ BIT העברה", "AFS", "WUNDERBAR", "כרמיאל מערב YELLOW", "פז צומת המוביל", "שיאונה YELLOW"). ללא סימני פיסוק מוזרים, ללא לוכסנים כפולים, ללא כפתורי (i) או אייקונים.
+- amount: סכום העסקה כמספר חיובי בלבד (לדוגמה 99, 50, 189, 64, 15.9, 10, 100).
+- type: 'expense' להוצאה/חיוב רגיל, או 'income' לזיכוי/הכנסה.
+- category: קטגוריה מתאימה מתוך: ['דלק / תחבורה', 'סופר או מכולת', 'מסעדות ובילויים', 'פארם ותרופות', 'ביגוד והנעלה', 'תחזוקת הבית', 'מתנות ואירועים', 'אחר'].
+דגש חשוב לקטלוג: תחנות דלק, שטיפת רכב וחנויות נוחות בתחנות דלק (כגון: 'כרמי באר שבע', 'כרמי', 'פז', 'סונול', 'דור אלון', 'טן', 'TEN', 'מיקה', 'סדש', 'YELLOW', 'מנטה', 'שטיפומט') יש לקטלג תמיד תחת 'דלק / תחבורה' ולא תחת סופר או מכולת!
+
+החזר אך ורק מערך JSON תקין של אובייקטים ללא שום טקסט מקדים או מסכם, ללא מרקדאון \`\`\`json.`;
+
+const RECEIPT_PROMPT = `אתה מומחה לפענוח חשבוניות וקבלות של מסעדות, בתי קפה ופאבים בישראל.
+סרוק את תמונת הקבלה וחלץ בדיוק של 100% את כל הפריטים והמנות שהוזמנו, הכמויות, המחירים, ואת הסכום הסופי לתשלום (סה"כ לתשלום).
+
+החזר אובייקט JSON במבנה הבא בדיוק (ללא שום טקסט מקדים, ללא מרקדאון \`\`\`json):
+{
+  "items": [
+    { "name": "שם המנה בעברית", "price": 45.0, "qty": 1 }
+  ],
+  "total": 120.0
+}`;
+
+exports.analyzeFinancialDocument = onCall(
+  {
+    region: 'europe-west1',
+    cors: true,
+    memory: '512MiB',
+    timeoutSeconds: 60,
+    maxInstances: 10
+  },
+  async (request) => {
+    // 1. Mandatory Authentication Check
+    if (!request.auth || !request.auth.uid) {
+      throw new HttpsError(
+        'unauthenticated',
+        'גישה נדחתה: פעולה זו דורשת משתמש מחובר ומאומת במערכת Cal2Save.'
+      );
+    }
+
+    const { base64Data, mimeType, documentType } = request.data || {};
+
+    // 2. Strict Input Validation & Safety Constraints
+    if (!base64Data || typeof base64Data !== 'string') {
+      throw new HttpsError('invalid-argument', 'חסר מידע בינארי של התמונה (base64Data).');
+    }
+
+    // Limit maximum payload to ~10MB base64 string to prevent memory exhaustion
+    if (base64Data.length > 14 * 1024 * 1024) {
+      throw new HttpsError('invalid-argument', 'קובץ התמונה גדול מדי. אנא צמצם את גודל הקובץ עד 10MB.');
+    }
+
+    const validMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+    const safeMime = validMimes.includes(mimeType) ? mimeType : 'image/jpeg';
+
+    // 3. Resolve API Key from Cloud environment
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      throw new HttpsError(
+        'failed-precondition',
+        'שרת ה-AI אינו מוגדר כהלכה: חסר מפתח GEMINI_API_KEY בענן.'
+      );
+    }
+
+    // 4. Select Prompt
+    const prompt = documentType === 'receipt' ? RECEIPT_PROMPT : BANK_STATEMENT_PROMPT;
+
+    // 5. Try Candidate Models with automatic fallback
+    const candidateModels = [
+      'gemini-2.5-flash',
+      'gemini-flash-latest',
+      'gemini-3.5-flash',
+      'gemini-flash-lite-latest'
+    ];
+
+    let lastError = null;
+
+    for (const model of candidateModels) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inline_data: {
+                    mime_type: safeMime,
+                    data: base64Data
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            topP: 0.95
+          }
+        };
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errBody = await res.text();
+          console.warn(`Model ${model} returned status ${res.status}:`, errBody);
+          lastError = new Error(`Model ${model} returned HTTP ${res.status}`);
+          continue;
+        }
+
+        const data = await res.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!text) {
+          lastError = new Error(`Empty response from model ${model}`);
+          continue;
+        }
+
+        // Clean any codeblock markdown artifacts
+        let cleanText = text.trim();
+        cleanText = cleanText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+
+        const parsed = JSON.parse(cleanText);
+
+        // Security check: Zero retention
+        // We do not save or log the image anywhere. It exists only in memory for this function execution.
+        return {
+          success: true,
+          data: parsed
+        };
+      } catch (err) {
+        console.warn(`Extraction failed with model ${model}:`, err.message);
+        lastError = err;
+      }
+    }
+
+    throw new HttpsError(
+      'internal',
+      `שגיאה בעיבוד התמונה באמצעות מודל ה-AI: ${lastError ? lastError.message : 'תקלה לא ידועה'}`
+    );
+  }
+);
+
+
+// =========================================================================
+// SECTION 2: Unified Subscriptions, Handoff & Payments
+// =========================================================================
+
+/**
+ * Endpoint 1: Create a secure, short-lived, single-use handoff code
+ * Used when transferring user from app to web checkout without exposing credentials in URL.
+ */
+exports.createCheckoutSession = onCall(
+  {
+    region: 'europe-west1',
+    cors: true,
+    timeoutSeconds: 15
+  },
+  async (request) => {
+    if (!request.auth || !request.auth.uid) {
+      throw new HttpsError('unauthenticated', 'נדרש משתמש מחובר להפקת קוד רכישה');
+    }
+
+    const uid = request.auth.uid;
+    const email = request.auth.token.email || '';
+    const returnUrl = request.data?.returnUrl || 'cal2save://subscription-return';
+
+    // Verify existing subscription to prevent double purchase
+    const currentSub = await subscriptionService.getOrCreateSubscription(db, uid, email);
+    if (currentSub.status === 'active' && currentSub.source !== 'tranzila') {
+      throw new HttpsError(
+        'already-exists',
+        `קיים ברשותך כבר מנוי פעיל שנרכש דרך ${currentSub.source === 'apple_iap' ? 'Apple App Store' : 'Google Play'}. אין צורך לרכוש מנוי נוסף.`
+      );
+    }
+
+    // Generate high-entropy single-use code (valid for 5 minutes)
+    const sessionCode = crypto.randomBytes(32).toString('hex');
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 5 * 60 * 1000); // 5 minutes
+
+    const sessionDoc = {
+      code: sessionCode,
+      uid,
+      email,
+      returnUrl,
+      createdAt: now.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      used: false
+    };
+
+    await db.collection('checkout_sessions').doc(sessionCode).set(sessionDoc);
+
+    return {
+      success: true,
+      code: sessionCode,
+      expiresAt: expiresAt.toISOString(),
+      checkoutPath: `/subscription/checkout?code=${sessionCode}`
+    };
+  }
+);
+
+/**
+ * Endpoint 2: Exchange single-use handoff code on web checkout page
+ * Consumes the code and returns plan details and Tranzila payment parameters.
+ */
+exports.exchangeCheckoutCode = onCall(
+  {
+    region: 'europe-west1',
+    cors: true,
+    timeoutSeconds: 15
+  },
+  async (request) => {
+    const { code } = request.data || {};
+
+    if (!code || typeof code !== 'string') {
+      throw new HttpsError('invalid-argument', 'קוד הזיהוי חסר או לא תקין');
+    }
+
+    const sessionRef = db.collection('checkout_sessions').doc(code);
+    const snap = await sessionRef.get();
+
+    if (!snap.exists) {
+      throw new HttpsError('not-found', 'קוד הרכישה אינו קיים או שפג תוקפו');
+    }
+
+    const sessionData = snap.data();
+    const now = new Date();
+
+    if (sessionData.used) {
+      throw new HttpsError('failed-precondition', 'קוד רכישה זה כבר נוצל בעבר. אנא הפק קוד חדש מהאפליקציה.');
+    }
+
+    if (new Date(sessionData.expiresAt) < now) {
+      throw new HttpsError('deadline-exceeded', 'תוקף קוד הרכישה פג (תקף ל-5 דקות). אנא נסה שוב מהאפליקציה.');
+    }
+
+    // Mark as used immediately to enforce single-use
+    await sessionRef.update({
+      used: true,
+      usedAt: now.toISOString()
+    });
+
+    const userSub = await subscriptionService.getOrCreateSubscription(db, sessionData.uid, sessionData.email);
+
+    // Build Tranzila parameters
+    const paymentParams = tranzilaGateway.buildCheckoutParams({
+      uid: sessionData.uid,
+      email: sessionData.email,
+      returnUrl: sessionData.returnUrl,
+      notifyUrl: `https://europe-west1-${process.env.GCLOUD_PROJECT || 'cal2save'}.cloudfunctions.net/tranzilaWebhook`,
+      sessionCode: code
+    });
+
+    return {
+      success: true,
+      uid: sessionData.uid,
+      email: sessionData.email,
+      returnUrl: sessionData.returnUrl,
+      currentSubscription: userSub,
+      paymentParams
+    };
+  }
+);
+
+/**
+ * Endpoint 3: Process web subscription payment (Sandbox / Direct form submission)
+ */
+exports.processWebSubscription = onCall(
+  {
+    region: 'europe-west1',
+    cors: true,
+    timeoutSeconds: 30
+  },
+  async (request) => {
+    const { sessionCode, cardLast4, scenario = 'success', termsAccepted } = request.data || {};
+
+    if (!termsAccepted) {
+      throw new HttpsError('invalid-argument', 'יש לאשר את תנאי המנוי והחידוש האוטומטי');
+    }
+
+    let uid = request.auth?.uid;
+    let email = request.auth?.token?.email || '';
+
+    // If sessionCode provided, verify associated session
+    if (sessionCode) {
+      const sSnap = await db.collection('checkout_sessions').doc(sessionCode).get();
+      if (sSnap.exists) {
+        const sData = sSnap.data();
+        uid = sData.uid;
+        email = sData.email || email;
+      }
+    }
+
+    if (!uid) {
+      throw new HttpsError('unauthenticated', 'לא נמצא מזהה משתמש מאומת לתשלום');
+    }
+
+    // Run payment through Tranzila gateway or sandbox simulator
+    const simPayment = tranzilaGateway.simulateSandboxPayment({
+      sessionCode,
+      uid,
+      cardLast4: cardLast4 || '4092',
+      scenario
+    });
+
+    const verified = tranzilaGateway.verifyTranzilaResponse(simPayment);
+
+    if (!verified.isApproved) {
+      throw new HttpsError('cancelled', verified.failureReason || 'התשלום נדחה על ידי חברת האשראי');
+    }
+
+    // Apply successful order idempotently
+    const orderResult = await subscriptionService.applySuccessfulOrder(db, {
+      uid,
+      orderId: verified.transactionId,
+      tranId: verified.transactionId,
+      source: 'tranzila',
+      amount: verified.chargedAmount,
+      currency: 'ILS',
+      token: verified.token,
+      cardMask: verified.cardMask,
+      cardExpiry: verified.cardExpiry,
+      cardBrand: verified.cardBrand,
+      rawPayload: verified.rawPayload
+    });
+
+    return {
+      success: true,
+      isDuplicate: orderResult.isDuplicate,
+      orderId: verified.transactionId,
+      subscription: orderResult.subscription
+    };
+  }
+);
+
+/**
+ * Endpoint 4: Tranzila Webhook (Asynchronous Server-to-Server Notifications)
+ * Handles incoming postbacks from Tranzila with strict idempotency.
+ */
+exports.tranzilaWebhook = onRequest(
+  {
+    region: 'europe-west1',
+    cors: true,
+    timeoutSeconds: 30
+  },
+  async (req, res) => {
+    try {
+      const payload = req.method === 'POST' ? req.body : req.query;
+      console.log('[tranzilaWebhook] Incoming event:', payload);
+
+      const verified = tranzilaGateway.verifyTranzilaResponse(payload);
+
+      if (!verified.isApproved) {
+        console.warn(`[tranzilaWebhook] Transaction not approved: ${verified.responseCode} - ${verified.failureReason}`);
+        return res.status(200).send(`ERROR: ${verified.failureReason}`);
+      }
+
+      const uid = verified.uid;
+      if (!uid) {
+        console.warn('[tranzilaWebhook] Missing uid (u71) in payload');
+        return res.status(200).send('ERROR: Missing uid');
+      }
+
+      // Record event in idempotency journal
+      const eventRef = db.collection('subscription_events').doc(verified.transactionId || `evt-${Date.now()}`);
+      const evtSnap = await eventRef.get();
+      if (evtSnap.exists) {
+        console.log(`[tranzilaWebhook] Duplicate event ${verified.transactionId} ignored`);
+        return res.status(200).send('OK (duplicate)');
+      }
+
+      await eventRef.set({
+        transactionId: verified.transactionId,
+        uid,
+        receivedAt: new Date().toISOString(),
+        payload
+      });
+
+      // Apply subscription order
+      await subscriptionService.applySuccessfulOrder(db, {
+        uid,
+        orderId: verified.transactionId,
+        tranId: verified.transactionId,
+        source: 'tranzila',
+        amount: verified.chargedAmount,
+        currency: 'ILS',
+        token: verified.token,
+        cardMask: verified.cardMask,
+        cardExpiry: verified.cardExpiry,
+        cardBrand: verified.cardBrand,
+        rawPayload: payload
+      });
+
+      return res.status(200).send('OK');
+    } catch (err) {
+      console.error('[tranzilaWebhook] Unhandled error:', err);
+      // Return 200 with error note so gateway does not endlessly loop
+      return res.status(200).send(`Internal processing issue: ${err.message}`);
+    }
+  }
+);
+
+/**
+ * Endpoint 5: Cancel Subscription Auto-Renewal
+ * Ensures user retains access until current period ends. Does NOT execute a refund.
+ */
+exports.cancelSubscription = onCall(
+  {
+    region: 'europe-west1',
+    cors: true,
+    timeoutSeconds: 15
+  },
+  async (request) => {
+    if (!request.auth || !request.auth.uid) {
+      throw new HttpsError('unauthenticated', 'נדרש משתמש מחובר לביטול מנוי');
+    }
+
+    const { reason } = request.data || {};
+    const uid = request.auth.uid;
+
+    try {
+      const result = await subscriptionService.cancelAutoRenewal(db, uid, reason);
+      return result;
+    } catch (err) {
+      throw new HttpsError('internal', err.message);
+    }
+  }
+);
+
+/**
+ * Endpoint 6: Get or Refresh Subscription Status
+ * Returns verified single-source-of-truth subscription state directly from server.
+ */
+exports.getSubscriptionStatus = onCall(
+  {
+    region: 'europe-west1',
+    cors: true,
+    timeoutSeconds: 15
+  },
+  async (request) => {
+    if (!request.auth || !request.auth.uid) {
+      throw new HttpsError('unauthenticated', 'נדרש משתמש מחובר לבדיקת מנוי');
+    }
+
+    const uid = request.auth.uid;
+    const email = request.auth.token.email || '';
+
+    const sub = await subscriptionService.getOrCreateSubscription(db, uid, email);
+    return {
+      success: true,
+      subscription: sub
+    };
+  }
+);
+
+/**
+ * Endpoint 7: Scheduled Subscription Renewal Engine
+ * Runs daily at 03:00 AM (Israel Time) to charge due tokens via Tranzila.
+ * Single scheduler mechanism to avoid race conditions.
+ */
+exports.scheduledSubscriptionRenewal = onSchedule(
+  {
+    schedule: '0 3 * * *',
+    timeZone: 'Asia/Jerusalem',
+    region: 'europe-west1',
+    retryCount: 1
+  },
+  async (event) => {
+    console.log('[scheduledSubscriptionRenewal] Starting daily renewal run...');
+    const now = new Date();
+
+    // Query active subscriptions that are due for renewal and have autoRenew enabled
+    const snapshot = await db.collection('subscriptions')
+      .where('autoRenew', '==', true)
+      .where('source', '==', 'tranzila')
+      .where('currentPeriodEnd', '<=', now.toISOString())
+      .limit(50)
+      .get();
+
+    console.log(`[scheduledSubscriptionRenewal] Found ${snapshot.size} subscriptions due for renewal`);
+
+    for (const doc of snapshot.docs) {
+      const sub = doc.data();
+      const uid = sub.uid;
+
+      if (!sub.cardToken) {
+        console.warn(`[scheduledSubscriptionRenewal] User ${uid} missing card token for renewal`);
+        await doc.ref.update({
+          status: 'past_due',
+          pastDueGraceEnd: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+          updatedAt: now.toISOString()
+        });
+        continue;
+      }
+
+      try {
+        const chargeResult = await tranzilaGateway.chargeRecurringToken({
+          token: sub.cardToken,
+          cardExpiry: sub.cardExpiry,
+          uid,
+          amount: sub.price || 19.90
+        });
+
+        if (chargeResult.success) {
+          console.log(`[scheduledSubscriptionRenewal] Successfully renewed subscription for ${uid}`);
+          await subscriptionService.applySuccessfulOrder(db, {
+            uid,
+            orderId: chargeResult.transactionId,
+            tranId: chargeResult.transactionId,
+            source: 'tranzila',
+            amount: chargeResult.chargedAmount,
+            currency: 'ILS',
+            token: sub.cardToken,
+            cardMask: sub.paymentMethodMask,
+            cardExpiry: sub.cardExpiry,
+            cardBrand: sub.cardBrand,
+            rawPayload: chargeResult.rawResponse || {}
+          });
+        } else {
+          console.warn(`[scheduledSubscriptionRenewal] Charge failed for ${uid}: ${chargeResult.error}`);
+          const attempts = (sub.failedAttemptsCount || 0) + 1;
+          const graceEnd = sub.pastDueGraceEnd || new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString();
+
+          await doc.ref.update({
+            status: 'past_due',
+            failedAttemptsCount: attempts,
+            pastDueGraceEnd: graceEnd,
+            lastRenewalError: chargeResult.error,
+            updatedAt: now.toISOString()
+          });
+        }
+      } catch (err) {
+        console.error(`[scheduledSubscriptionRenewal] Error processing renewal for ${uid}:`, err);
+      }
+    }
+
+    console.log('[scheduledSubscriptionRenewal] Renewal run completed.');
+  }
+);
+
+// =========================================================================
+// SECTION 3: Apple Pay / iOS Shortcuts Server-Side Ingestion Endpoint
+// =========================================================================
+
+const { detectCategoryForMerchant } = require('./merchantCategorizer');
+
+/**
+ * HTTP POST Endpoint for Apple Pay iOS Shortcuts & Wallet Automation
+ * 
+ * Capabilities:
+ * 1. Authenticates sync token via /api_tokens/{token} (server-side, zero client involvement).
+ * 2. Idempotent: same eventId returns existing transaction without duplicate insertion.
+ * 3. Atomic transaction write to /users/{uid}/data/finances preserving all user data.
+ * 4. Automatic Hebrew merchant categorization.
+ * 5. Supports both flat JSON and Firestore REST JSON schemas.
+ */
+exports.logApplePayExpense = onRequest(
+  {
+    region: 'europe-west1',
+    cors: true,
+    maxInstances: 10,
+    timeoutSeconds: 30
+  },
+  async (req, res) => {
+    // Enable CORS preflight
+    if (req.method === 'OPTIONS') {
+      res.set('Access-Control-Allow-Origin', '*');
+      res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Sync-Token');
+      return res.status(204).send('');
+    }
+
+    if (req.method !== 'POST') {
+      return res.status(405).json({
+        success: false,
+        error: 'Method Not Allowed. Please send an HTTP POST request.'
+      });
+    }
+
+    try {
+      // 1. Resolve Sync Token from Header, Query or Body
+      const authHeader = req.headers['authorization'] || '';
+      let token = '';
+      if (authHeader.toLowerCase().startsWith('bearer ')) {
+        token = authHeader.substring(7).trim();
+      } else {
+        token = req.headers['x-sync-token'] || req.query.token || req.body?.token || req.body?.fields?.token?.stringValue || '';
+      }
+
+      if (!token || typeof token !== 'string') {
+        return res.status(401).json({
+          success: false,
+          error: 'Missing sync token. Please provide token via Authorization Bearer header, X-Sync-Token header, query string or body.'
+        });
+      }
+
+      const cleanToken = token.trim();
+
+      // 2. Authenticate token in Firestore
+      const tokenDoc = await db.collection('api_tokens').doc(cleanToken).get();
+      if (!tokenDoc.exists || tokenDoc.data().active === false) {
+        return res.status(401).json({
+          success: false,
+          error: 'Unauthorized: Sync token is invalid or inactive.'
+        });
+      }
+
+      const uid = tokenDoc.data().uid;
+      if (!uid) {
+        return res.status(401).json({
+          success: false,
+          error: 'Unauthorized: Sync token is not mapped to a valid user account.'
+        });
+      }
+
+      // 3. Parse and sanitize transaction parameters (supports both flat JSON and Firestore REST payload)
+      const body = req.body || {};
+      let rawAmount = body.amount;
+      let merchant = body.merchant;
+      let card = body.card || body.cardName || body.cardLabel;
+      let cardLast4 = body.cardLast4 || body.card_last4;
+      let date = body.date || body.occurredAt;
+      let eventId = body.eventId || body.event_id;
+      let currency = body.currency || 'ILS';
+
+      if (body.fields && typeof body.fields === 'object') {
+        const f = body.fields;
+        if (f.amount?.doubleValue !== undefined) rawAmount = f.amount.doubleValue;
+        else if (f.amount?.integerValue !== undefined) rawAmount = Number(f.amount.integerValue);
+        else if (f.amount?.stringValue) rawAmount = f.amount.stringValue;
+
+        if (f.merchant?.stringValue) merchant = f.merchant.stringValue;
+        if (f.card?.stringValue) card = f.card.stringValue;
+        if (f.cardLast4?.stringValue) cardLast4 = f.cardLast4.stringValue;
+        if (f.date?.stringValue) date = f.date.stringValue;
+        if (f.eventId?.stringValue) eventId = f.eventId.stringValue;
+        if (f.currency?.stringValue) currency = f.currency.stringValue;
+      }
+
+      // Normalize amount
+      if (typeof rawAmount === 'string') {
+        rawAmount = parseFloat(rawAmount.replace(/[^\d.-]/g, ''));
+      }
+      const cleanAmount = typeof rawAmount === 'number' && !isNaN(rawAmount) ? rawAmount : 0;
+      if (cleanAmount <= 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid amount: must be a positive number greater than 0.'
+        });
+      }
+
+      const cleanMerchant = (merchant || '').trim();
+      const cleanDate = date && !isNaN(new Date(date).getTime()) 
+        ? new Date(date).toISOString() 
+        : new Date().toISOString();
+
+      // Deterministic eventId if missing
+      const timeMinute = cleanDate.substring(0, 16);
+      const effectiveEventId = (eventId || '').trim() || 
+        `evt_${cleanAmount}_${cleanMerchant.toLowerCase().replace(/\s+/g, '_')}_${timeMinute}`;
+
+      // 4. Atomic Firestore Transaction on /users/{uid}/data/finances
+      const financeDocRef = db.collection('users').doc(uid).collection('data').doc('finances');
+
+      let savedTransaction = null;
+      let wasDuplicate = false;
+
+      await db.runTransaction(async (transaction) => {
+        const docSnap = await transaction.get(financeDocRef);
+        const data = docSnap.exists ? docSnap.data() : {};
+        const existingTxs = Array.isArray(data.transactions) ? data.transactions : [];
+
+        // Check idempotency by eventId
+        const existingByEventId = existingTxs.find(t => t.eventId === effectiveEventId);
+        if (existingByEventId) {
+          savedTransaction = existingByEventId;
+          wasDuplicate = true;
+          return;
+        }
+
+        // Check idempotency by time window (same amount + merchant within 3 minutes)
+        const recentDuplicate = existingTxs.find(t => {
+          if (t.amount === cleanAmount && t.merchant && cleanMerchant && t.merchant.trim().toLowerCase() === cleanMerchant.toLowerCase()) {
+            const t1 = new Date(t.occurredAt || t.date).getTime();
+            const t2 = new Date(cleanDate).getTime();
+            if (Math.abs(t1 - t2) < 3 * 60 * 1000) return true;
+          }
+          return false;
+        });
+
+        if (recentDuplicate) {
+          savedTransaction = recentDuplicate;
+          wasDuplicate = true;
+          return;
+        }
+
+        // Categorize merchant
+        const category = detectCategoryForMerchant(cleanMerchant, existingTxs);
+
+        // Card label mapping
+        let paymentMethod = 'Apple Pay';
+        if (cardLast4) {
+          paymentMethod = `Apple Pay (*${cardLast4})`;
+        } else if (card) {
+          paymentMethod = `Apple Pay (${card})`;
+        }
+
+        const txId = `tx-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+        savedTransaction = {
+          id: txId,
+          amount: cleanAmount,
+          type: 'expense',
+          isFixed: false,
+          category: category,
+          date: cleanDate,
+          paymentMethod: paymentMethod,
+          merchant: cleanMerchant || undefined,
+          note: cleanMerchant || 'Apple Pay',
+          cardLast4: cardLast4 || undefined,
+          cardLabel: card || undefined,
+          currency: currency || 'ILS',
+          eventId: effectiveEventId,
+          source: 'wallet',
+          capturedAt: new Date().toISOString(),
+          occurredAt: cleanDate
+        };
+
+        const updatedTxs = [savedTransaction, ...existingTxs];
+
+        transaction.set(financeDocRef, {
+          ...data,
+          transactions: updatedTxs,
+          userId: uid,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      });
+
+      return res.status(200).json({
+        success: true,
+        transactionId: savedTransaction.id,
+        isDuplicate: wasDuplicate,
+        amount: savedTransaction.amount,
+        merchant: savedTransaction.merchant || '',
+        category: savedTransaction.category,
+        date: savedTransaction.date,
+        message: wasDuplicate 
+          ? 'עסקה זו כבר נקלטה במערכת (מניעת כפילות).' 
+          : 'ההוצאה נשמרה בהצלחה ב-Cal2Save.'
+      });
+
+    } catch (err) {
+      console.error('[logApplePayExpense] Internal error:', err);
+      return res.status(500).json({
+        success: false,
+        error: 'שגיאה פנימית בשרת בעת שמירת ההוצאה: ' + (err.message || 'Unknown error')
+      });
+    }
+  }
+);

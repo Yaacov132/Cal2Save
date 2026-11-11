@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cal2Save</string>
+    <string name="title_activity_main">Cal2Save</string>
+    <string name="package_name">com.cal2save.app</string>
+    <string name="custom_url_scheme">com.cal2save.app</string>
+</resources>

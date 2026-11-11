@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: #f8fafc;
+    }
+    @keyframes c2sUnfoldAl {
+      0%, 10% {
+        width: 0em;
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+      60%, 100% {
+        width: 1.1em;
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    @keyframes c2sUnfoldAve {
+      0%, 10% {
+        width: 0em;
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+      60%, 100% {
+        width: 1.9em;
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .c2s-splash-al {
+      display: inline-flex;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+      vertical-align: baseline;
+      animation: c2sUnfoldAl 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .c2s-splash-ave {
+      display: inline-flex;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+      vertical-align: baseline;
+      animation: c2sUnfoldAve 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      font-weight: 900;
+      font-size: 72px;
+      letter-spacing: -0.03em;
+    }
+  </style>
+</head>
+<body>
+  <div class="logo">
+    <div style="display:flex;align-items:center;">
+      <span style="color:#2E8B57">C</span>
+      <span class="c2s-splash-al"><span style="color:#2E8B57">al</span></span>
+    </div>
+    <div style="padding: 0 8px; color: #111111;">2</div>
+    <div style="display:flex;align-items:center;">
+      <span style="color:#1565C0">S</span>
+      <span class="c2s-splash-ave"><span style="color:#1565C0">ave</span></span>
+    </div>
+  </div>
+</body>
+</html>

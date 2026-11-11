@@ -1,0 +1,17 @@
+{
+  "name": "cal2save-scraper-service",
+  "version": "1.0.0",
+  "description": "Secure financial syncing and scraping service for Cal2Save using israeli-bank-scrapers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "israeli-bank-scrapers": "^6.3.0",
+    "puppeteer": "^24.4.0",
+    "uuid": "^11.1.0"
+  }
+}

@@ -1,0 +1,404 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: /users/{userId}
+    // Document ID: Firebase Auth UID ({userId})
+    // Description: Root document for each user's profile and settings.
+    //
+    // Subcollections: /users/{userId}/{allSubcollections=**}
+    // Description: All user-owned data collections and documents, such as:
+    //   - transactions: Personal financial transactions
+    //   - shifts: Work shifts and hourly income logs
+    //   - goals: Financial savings goals and deposit logs
+    //   - trips: Travel budgets and trip expense tracking
+    //   - budgets: Category budget limits
+    //   - customCategories: Custom user-defined expense and income categories
+    //   - paymentCards: Linked payment cards and wallet mappings
+    //
+    // Collection: /usernames/{username}
+    // Document ID: Unique lowercase username ({username})
+    // Description: Public directory mapping usernames to user UID and email for login lookup and availability checks.
+    // Fields:
+    //   - uid: string (required) - Firebase Auth UID of the username owner
+    //   - email: string (optional) - Registered email associated with the account
+    //
+    // Collection: /api_tokens/{token}
+    // Document ID: Secret token string ({token})
+    // Description: User sync tokens for background automation (e.g., iOS Shortcuts / Apple Pay ingestion).
+    // Fields:
+    //   - uid: string (required) - Firebase Auth UID of the token owner
+    //   - active: bool (required) - Whether this token is active and authorized
+    //   - createdAt: string (optional) - Creation timestamp
+    //
+    // Collection: /apple_pay_inbox/{eventId}
+    // Document ID: Unique transaction/event identifier ({eventId})
+    // Description: Incoming staging queue for Apple Pay transactions pushed via iOS Shortcuts.
+    // Fields:
+    //   - token: string (required) - Valid API token referencing /api_tokens/{token}
+    //   - amount: number (required) - Positive transaction amount (> 0)
+    //   - merchant: string (required) - Merchant name
+    //   - eventId: string (required) - Unique event identifier matching the document ID
+    //
+    // Collection: /advisors/{advisorCode}
+    // Document ID: Uppercase advisor code ({advisorCode}, e.g. 'ADV-DAVID26')
+    // Description: Directory of registered financial advisors with their firm name, contact details, and custom template configuration.
+    // Fields:
+    //   - advisorCode: string (optional/required) - Unique uppercase advisor code
+    //   - advisorUid: string (required) - Firebase Auth UID of the advisor
+    //   - name: string (optional) - Advisor display name
+    //   - firmName: string (optional) - Firm or business name
+    //   - email: string (optional) - Contact email address
+    //   - phone: string (optional) - Contact phone or WhatsApp number
+    //   - logoUrl: string (optional) - Branding logo URL
+    //   - description: string (optional) - Advisor biography / firm description
+    //   - templateType: string (optional) - Excel template type ('master_openxml', 'custom_sheetjs', 'classic_budget')
+    //   - templateFileName: string (optional) - Template file name
+    //   - templateUrl: string (optional) - Template download / resource URL
+    //   - templateBase64: string (optional) - Uploaded base64 template content
+    //   - dataSheetName: string (optional) - Target sheet name for transactions
+    //   - summarySheetName: string (optional) - Target sheet name for monthly summary
+    //   - categoryMapping: map (optional) - Mapping of Cal2Save categories to advisor categories
+    //   - targetColumns: list (optional) - List of expected columns in advisor template
+    //   - isCustomUploaded: bool (optional) - Whether a custom template was uploaded
+    //   - createdAt: string/timestamp (optional) - Document creation timestamp
+    //   - updatedAt: string/timestamp (optional) - Last update timestamp
+    //
+    // Collection: /advisor_links/{linkId}
+    // Document ID: Unique link identifier ({linkId}, typically '{advisorUid}_{clientUid}')
+    // Description: Active and historic link between a client and their financial advisor, including synchronized monthly summary metrics, category breakdown, and advisor notes.
+    // Fields:
+    //   - advisorUid: string (required) - Firebase Auth UID of the financial advisor
+    //   - clientUid: string (required) - Firebase Auth UID of the linked client
+    //   - linkId: string (optional) - Unique link identifier matching the document ID
+    //   - clientName: string (optional) - Display name of the client
+    //   - clientEmail: string (optional) - Contact email of the client
+    //   - clientPhone: string (optional) - Contact phone of the client
+    //   - status: string (optional) - Financial status ('balanced', 'over_budget', 'pending_sync', 'new')
+    //   - activeMonth: string (optional) - Currently active tracking month (e.g. '2026-11')
+    //   - totalIncome: number (optional) - Total client monthly income
+    //   - totalExpenses: number (optional) - Total client monthly expenses
+    //   - netSavings: number (optional) - Net monthly balance/savings (income - expenses)
+    //   - budgetLimit: number (optional) - Target monthly expense budget limit
+    //   - overBudgetAmount: number (optional) - Amount over budget (if any)
+    //   - fixedExpensesRatio: number (optional) - Ratio of fixed to variable expenses (0.0 - 1.0)
+    //   - lastSyncAt: string/timestamp (optional) - Timestamp of last client data sync
+    //   - transactionsCount: number (optional) - Number of transactions logged this period
+    //   - recentTransactions: list (optional) - High-level recent transactions summary
+    //   - categoryBreakdown: list (optional) - Category spending breakdown list
+    //   - advisorNotes: string (optional) - Notes, action items, and recommendations from advisor
+    //   - createdAt: string/timestamp (optional) - Link creation timestamp
+    //   - updatedAt: string/timestamp (optional) - Last update timestamp
+    //
+    // Collection: /subscriptions/{userId}
+    // Document ID: Firebase Auth UID ({userId})
+    // Description: User subscription tier, status, renewal dates, and billing metadata.
+    // Fields (managed strictly by server / Cloud Functions via Admin SDK):
+    //   - status: string (required) - Subscription status ('active', 'canceled', 'trialing', etc.)
+    //   - planId: string (required) - Plan identifier (e.g., 'cal2save_monthly')
+    //   - currentPeriodEnd: string/timestamp (optional) - Expiration / next renewal timestamp
+    //   - cancelAtPeriodEnd: bool (optional) - Whether cancellation is scheduled at cycle end
+    //   - updatedAt: string/timestamp (optional) - Timestamp of last status change
+    //
+    // Collection: /subscription_orders/{orderId}
+    // Document ID: Unique order / invoice identifier ({orderId})
+    // Description: Immutable audit trail of completed subscription orders, charges, and invoices.
+    // Fields (written exclusively by backend Cloud Functions):
+    //   - uid: string (required) - Firebase Auth UID of the customer
+    //   - amount: number (required) - Charged amount in ILS
+    //   - currency: string (required) - Currency code ('ILS')
+    //   - status: string (required) - Order status ('paid', 'failed')
+    //   - transactionId: string (optional) - Gateway transaction reference ID
+    //   - createdAt: string/timestamp (optional) - Transaction creation timestamp
+    //
+    // Collection: /checkout_sessions/{sessionId}
+    // Document ID: Short-lived checkout session token / code ({sessionId})
+    // Description: Ephemeral session handoff documents for web checkout integration.
+    // Fields (internal server only via Firebase Admin SDK):
+    //   - uid: string - Firebase Auth UID
+    //   - sessionCode: string - Ephemeral token
+    //   - expiresAt: number/timestamp - Expiry timestamp
+    //   - status: string - Session status
+    //
+    // Collection: /subscription_events/{eventId}
+    // Document ID: Unique payment gateway webhook event identifier ({eventId})
+    // Description: Idempotency log and audit trail of incoming payment gateway notifications (e.g. Tranzila IPN callbacks).
+    // Fields (internal server only via Firebase Admin SDK):
+    //   - eventId: string - Webhook event identifier
+    //   - processedAt: string/timestamp - Processing timestamp
+    //   - payload: map - Raw or parsed gateway payload
+    //
+    // Security Invariants:
+    // 1. Root default deny on all collections.
+    // 2. Strict user isolation for /users/{userId} and all nested subcollections.
+    // 3. /usernames/{username} allows get (single doc lookup) for login and availability checks, but strictly denies list to prevent bulk scraping of user accounts and emails.
+    // 4. /usernames/{username} create is allowed only if authenticated and request.resource.data.uid == request.auth.uid.
+    // 5. /usernames/{username} update and delete are allowed only if authenticated and resource.data.uid == request.auth.uid.
+    // 6. /api_tokens/{token} create is allowed only if authenticated and request.resource.data.uid == request.auth.uid.
+    // 7. /api_tokens/{token} read, update, delete are allowed only if authenticated and resource.data.uid == request.auth.uid.
+    // 8. /apple_pay_inbox/{eventId} create is allowed for unauthenticated callers (iOS Shortcut) only if the incoming payload contains all required fields, valid types, positive amount, and references a valid, active token in /api_tokens/{token}.
+    // 9. /apple_pay_inbox/{eventId} read and delete are allowed only for the authenticated owner of the associated API token (validated via /api_tokens/$(resource.data.token).data.uid == request.auth.uid).
+    // 10. /apple_pay_inbox/{eventId} updates are strictly prohibited (write-once staging queue).
+    // 11. /advisors/{advisorCode} read (get and list) is allowed for all authenticated users to verify advisor credentials and custom template configuration before linking.
+    // 12. /advisors/{advisorCode} create is allowed only if authenticated and request.resource.data.advisorUid == request.auth.uid, with domain validation.
+    // 13. /advisors/{advisorCode} update and delete are allowed only for the owning advisor (resource.data.advisorUid == request.auth.uid). On update, advisorUid and advisorCode are immutable and domain validation is enforced.
+    // 14. /advisor_links/{linkId} read (get and list) is strictly restricted to the linked client and their advisor (resource.data.advisorUid == request.auth.uid || resource.data.clientUid == request.auth.uid).
+    // 15. /advisor_links/{linkId} create is allowed only by the authenticated client (request.resource.data.clientUid == request.auth.uid), preventing third parties or advisors from linking clients without client consent.
+    // 16. /advisor_links/{linkId} update is allowed for both the client (updating monthly summary metrics) and advisor (updating notes/guidance). Ownership fields (advisorUid, clientUid) are strictly immutable, and domain validation is enforced.
+    // 17. /advisor_links/{linkId} delete is allowed for either the client or the advisor to terminate the advisory connection.
+    // 18. /subscriptions/{userId} allows read only for the authenticated owner (isOwner(userId)). Writes are strictly denied to all clients (allow write: if false;) to ensure clients cannot grant themselves subscriptions.
+    // 19. /subscription_orders/{orderId} allows get only for authenticated users whose UID matches the document's uid field. list queries are denied to prevent harvesting/enumeration. Writes are strictly denied (allow write: if false;) - orders are created and managed exclusively by backend Cloud Functions.
+    // 20. /checkout_sessions/{sessionId} read and write are strictly denied to clients (allow read, write: if false;) - ephemeral checkout tokens are managed strictly by backend Cloud Functions via Firebase Admin SDK.
+    // 21. /subscription_events/{eventId} read and write are strictly denied to clients (allow read, write: if false;) - idempotency event log is managed strictly by backend Cloud Functions via Firebase Admin SDK.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions & Domain Validators
+    // ===============================================================
+
+    // Check if the request is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user is the owner of the user path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Domain Validator: /advisors/{advisorCode}
+    function isValidAdvisor(data) {
+      return data.keys().hasOnly([
+        'advisorCode', 'advisorUid', 'id', 'name', 'firmName', 'advisorFirm',
+        'email', 'phone', 'advisorPhone', 'logoUrl', 'description', 'templateType',
+        'templateFileName', 'templateUrl', 'templateBase64', 'dataSheetName',
+        'summarySheetName', 'categoryMapping', 'targetColumns', 'isCustomUploaded',
+        'role', 'isAdvisor', 'createdAt', 'updatedAt'
+      ])
+      && data.advisorUid is string && data.advisorUid.size() > 0 && data.advisorUid.size() <= 128
+      && (!('advisorCode' in data) || (data.advisorCode is string && data.advisorCode.size() >= 2 && data.advisorCode.size() <= 64))
+      && (!('id' in data) || (data.id is string && data.id.size() <= 64))
+      && (!('name' in data) || (data.name is string && data.name.size() <= 150))
+      && (!('firmName' in data) || (data.firmName is string && data.firmName.size() <= 150))
+      && (!('advisorFirm' in data) || (data.advisorFirm is string && data.advisorFirm.size() <= 150))
+      && (!('email' in data) || (data.email is string && data.email.size() <= 150))
+      && (!('phone' in data) || (data.phone is string && data.phone.size() <= 50))
+      && (!('advisorPhone' in data) || (data.advisorPhone is string && data.advisorPhone.size() <= 50))
+      && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 2000))
+      && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+      && (!('templateType' in data) || (data.templateType is string && data.templateType.size() <= 50))
+      && (!('templateFileName' in data) || (data.templateFileName is string && data.templateFileName.size() <= 200))
+      && (!('templateUrl' in data) || (data.templateUrl is string && data.templateUrl.size() <= 2000))
+      && (!('templateBase64' in data) || (data.templateBase64 is string && data.templateBase64.size() <= 1000000))
+      && (!('dataSheetName' in data) || (data.dataSheetName is string && data.dataSheetName.size() <= 100))
+      && (!('summarySheetName' in data) || (data.summarySheetName is string && data.summarySheetName.size() <= 100))
+      && (!('categoryMapping' in data) || data.categoryMapping is map)
+      && (!('targetColumns' in data) || (data.targetColumns is list && data.targetColumns.size() <= 100))
+      && (!('isCustomUploaded' in data) || data.isCustomUploaded is bool)
+      && (!('role' in data) || (data.role is string && data.role.size() <= 50))
+      && (!('isAdvisor' in data) || data.isAdvisor is bool)
+      && (!('createdAt' in data) || data.createdAt is string || data.createdAt is timestamp)
+      && (!('updatedAt' in data) || data.updatedAt is string || data.updatedAt is timestamp);
+    }
+
+    // Domain Validator: /advisor_links/{linkId}
+    function isValidAdvisorLink(data) {
+      return data.keys().hasOnly([
+        'advisorUid', 'clientUid', 'id', 'linkId', 'clientName', 'name',
+        'clientEmail', 'email', 'clientPhone', 'phone', 'status', 'activeMonth',
+        'totalIncome', 'totalExpenses', 'netSavings', 'budgetLimit', 'overBudgetAmount',
+        'fixedExpensesRatio', 'lastSyncAt', 'transactionsCount', 'recentTransactions',
+        'categoryBreakdown', 'advisorNotes', 'advisorCode', 'advisorName', 'advisorFirm',
+        'createdAt', 'updatedAt'
+      ])
+      && data.advisorUid is string && data.advisorUid.size() > 0 && data.advisorUid.size() <= 128
+      && data.clientUid is string && data.clientUid.size() > 0 && data.clientUid.size() <= 128
+      && (!('id' in data) || (data.id is string && data.id.size() <= 128))
+      && (!('linkId' in data) || (data.linkId is string && data.linkId.size() <= 128))
+      && (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 150))
+      && (!('name' in data) || (data.name is string && data.name.size() <= 150))
+      && (!('clientEmail' in data) || (data.clientEmail is string && data.clientEmail.size() <= 150))
+      && (!('email' in data) || (data.email is string && data.email.size() <= 150))
+      && (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 50))
+      && (!('phone' in data) || (data.phone is string && data.phone.size() <= 50))
+      && (!('status' in data) || (data.status is string && data.status.size() <= 50))
+      && (!('activeMonth' in data) || (data.activeMonth is string && data.activeMonth.size() <= 20))
+      && (!('totalIncome' in data) || data.totalIncome is number)
+      && (!('totalExpenses' in data) || data.totalExpenses is number)
+      && (!('netSavings' in data) || data.netSavings is number)
+      && (!('budgetLimit' in data) || data.budgetLimit is number)
+      && (!('overBudgetAmount' in data) || data.overBudgetAmount is number)
+      && (!('fixedExpensesRatio' in data) || data.fixedExpensesRatio is number)
+      && (!('lastSyncAt' in data) || data.lastSyncAt is string || data.lastSyncAt is timestamp)
+      && (!('transactionsCount' in data) || data.transactionsCount is number)
+      && (!('recentTransactions' in data) || (data.recentTransactions is list && data.recentTransactions.size() <= 100))
+      && (!('categoryBreakdown' in data) || (data.categoryBreakdown is list && data.categoryBreakdown.size() <= 100))
+      && (!('advisorNotes' in data) || (data.advisorNotes is string && data.advisorNotes.size() <= 5000))
+      && (!('advisorCode' in data) || (data.advisorCode is string && data.advisorCode.size() <= 64))
+      && (!('advisorName' in data) || (data.advisorName is string && data.advisorName.size() <= 150))
+      && (!('advisorFirm' in data) || (data.advisorFirm is string && data.advisorFirm.size() <= 150))
+      && (!('createdAt' in data) || data.createdAt is string || data.createdAt is timestamp)
+      && (!('updatedAt' in data) || data.updatedAt is string || data.updatedAt is timestamp);
+    }
+
+    // Default Deny: Deny all reads and writes by default across the entire database
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User Root Document and all nested subcollections
+    match /users/{userId} {
+      // The user can read, write, create, update, or delete their own root document
+      allow read, write: if isOwner(userId);
+
+      // The user can read, write, create, update, or delete any documents in any subcollections under their user space
+      match /{allSubcollections=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Username directory for username-based login and registration availability checks
+    match /usernames/{username} {
+      // Allow looking up a single specific username by doc ID for login and availability checks
+      allow get: if true;
+
+      // Strictly deny queries and collection enumeration to prevent bulk scraping of all user accounts and emails
+      allow list: if false;
+
+      // Only authenticated users can register a username mapped to their own auth UID
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+
+      // Only the authenticated owner of the username document can update or delete it (including account deletion)
+      allow update, delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
+    // API tokens for background automated sync (e.g., Apple Pay iOS Shortcut)
+    match /api_tokens/{token} {
+      // Only authenticated users can register an API token mapped to their own auth UID
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+
+      // Only the authenticated owner of the token can read, update, or delete it
+      allow read, update, delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
+    // Apple Pay transaction inbox: incoming queue for background shortcuts
+    match /apple_pay_inbox/{eventId} {
+      // Unauthenticated background ingestion from iOS Shortcut allowed only if referencing an existing and active API token
+      allow create: if request.resource.data.keys().hasAll(['token', 'amount', 'merchant', 'eventId'])
+                    && request.resource.data.token is string
+                    && request.resource.data.amount is number && request.resource.data.amount > 0
+                    && request.resource.data.merchant is string
+                    && request.resource.data.eventId is string
+                    && exists(/databases/$(database)/documents/api_tokens/$(request.resource.data.token))
+                    && get(/databases/$(database)/documents/api_tokens/$(request.resource.data.token)).data.active == true;
+
+      // Only the authenticated user associated with the token can read and drain/delete the item
+      allow read, delete: if isAuthenticated()
+                          && exists(/databases/$(database)/documents/api_tokens/$(resource.data.token))
+                          && get(/databases/$(database)/documents/api_tokens/$(resource.data.token)).data.uid == request.auth.uid;
+
+      // Inbox transactions are write-once; updates are strictly forbidden
+      allow update: if false;
+    }
+
+    // ===============================================================
+    // Financial Advisor & Client Linking Collections
+    // ===============================================================
+
+    // Registered Financial Advisors Directory
+    match /advisors/{advisorCode} {
+      // Authenticated users can read advisor profiles to verify advisor credentials and custom settings before linking
+      allow read: if isAuthenticated();
+
+      // Only the authenticated advisor can register their own advisor directory document
+      allow create: if isAuthenticated() 
+                    && request.resource.data.advisorUid == request.auth.uid
+                    && isValidAdvisor(request.resource.data);
+
+      // Only the owning advisor can update or delete their advisor profile
+      // Immutability: advisorUid and advisorCode cannot be tampered with on update
+      allow update: if isAuthenticated() 
+                    && resource.data.advisorUid == request.auth.uid
+                    && request.resource.data.advisorUid == resource.data.advisorUid
+                    && (!('advisorCode' in request.resource.data) || request.resource.data.advisorCode == resource.data.advisorCode)
+                    && isValidAdvisor(request.resource.data);
+
+      // Only the owning advisor can delete their advisor profile
+      allow delete: if isAuthenticated() 
+                    && resource.data.advisorUid == request.auth.uid;
+    }
+
+    // Active & Historic Advisor-Client Links
+    match /advisor_links/{linkId} {
+      // Both the linked client and their financial advisor can read the link and synchronized metrics
+      allow read: if isAuthenticated() && (
+        resource.data.advisorUid == request.auth.uid ||
+        resource.data.clientUid == request.auth.uid
+      );
+
+      // Only the authenticated client can create/initiate a link with their financial advisor
+      allow create: if isAuthenticated()
+                    && request.resource.data.clientUid == request.auth.uid
+                    && isValidAdvisorLink(request.resource.data);
+
+      // Either the client (updating metrics/sync) or the advisor (adding notes/guidance) can update the link
+      // Immutability: clientUid and advisorUid cannot be modified on update
+      allow update: if isAuthenticated()
+                    && (resource.data.clientUid == request.auth.uid || resource.data.advisorUid == request.auth.uid)
+                    && request.resource.data.clientUid == resource.data.clientUid
+                    && request.resource.data.advisorUid == resource.data.advisorUid
+                    && isValidAdvisorLink(request.resource.data);
+
+      // Either the client or the advisor can terminate/delete the link
+      allow delete: if isAuthenticated() && (
+        resource.data.clientUid == request.auth.uid ||
+        resource.data.advisorUid == request.auth.uid
+      );
+    }
+
+    // ===============================================================
+    // Cal2Save Subscription & Payment Collections
+    // ===============================================================
+
+    // User subscription status: root-level document keyed by user Auth UID
+    match /subscriptions/{userId} {
+      // Users can inspect their own subscription status
+      allow read: if isOwner(userId);
+
+      // Writes are strictly denied to clients. Only Cloud Functions via Firebase Admin SDK can grant or update subscriptions
+      allow write: if false;
+    }
+
+    // Subscription orders: audit trail of completed orders / invoices
+    match /subscription_orders/{orderId} {
+      // Users can look up their own specific order document
+      allow get: if isAuthenticated() && resource.data.uid == request.auth.uid;
+
+      // Collection listing / queries are denied to prevent harvesting
+      allow list: if false;
+
+      // Writes are strictly denied to clients; created and managed solely by backend Cloud Functions
+      allow write: if false;
+    }
+
+    // Checkout sessions: short-lived handoff tokens for web checkout
+    match /checkout_sessions/{sessionId} {
+      // Client read and write access strictly denied; managed strictly by Cloud Functions via Firebase Admin SDK
+      allow read, write: if false;
+    }
+
+    // Subscription events: idempotency log for payment gateway webhooks
+    match /subscription_events/{eventId} {
+      // Client read and write access strictly denied; used strictly by Cloud Functions backend
+      allow read, write: if false;
+    }
+  }
+}

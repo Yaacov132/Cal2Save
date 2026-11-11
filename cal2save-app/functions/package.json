@@ -1,0 +1,14 @@
+{
+  "name": "cal2save-functions",
+  "description": "Secure Cloud Functions for Cal2Save - Ephemeral AI Vision & Bank Statement Processing",
+  "version": "1.0.0",
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  },
+  "private": true
+}

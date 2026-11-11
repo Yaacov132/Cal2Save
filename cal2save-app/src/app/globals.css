@@ -1,0 +1,356 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7fafc;
+  --foreground: #0f172a;
+  --brand-blue: #1565c0;
+  --brand-green: #2e8b57;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-heebo), 'Heebo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html, body {
+  min-height: 100%;
+  color: var(--foreground);
+  max-width: 100vw;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  -webkit-overflow-scrolling: touch;
+  background-color: #f7fafc;
+}
+
+/* Subtle, futuristic ambient gradient background reflecting Cal (green) & Save (blue) */
+.app-futuristic-bg {
+  background-color: #f6faf9;
+  background-image: 
+    radial-gradient(at 10% 10%, rgba(21, 101, 192, 0.08) 0px, transparent 50%),
+    radial-gradient(at 90% 15%, rgba(46, 139, 87, 0.08) 0px, transparent 50%),
+    radial-gradient(at 80% 85%, rgba(21, 101, 192, 0.07) 0px, transparent 55%),
+    radial-gradient(at 15% 85%, rgba(46, 139, 87, 0.07) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(240, 249, 255, 0.6) 0px, transparent 70%),
+    linear-gradient(135deg, #f7fafc 0%, #f3f9f7 40%, #f1f7fb 70%, #f4fbf8 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* Luminous soft glowing ambient orbs */
+.ambient-glow-blue {
+  background: radial-gradient(circle, rgba(21, 101, 192, 0.12) 0%, rgba(21, 101, 192, 0) 70%);
+}
+
+.ambient-glow-green {
+  background: radial-gradient(circle, rgba(46, 139, 87, 0.11) 0%, rgba(46, 139, 87, 0) 70%);
+}
+
+/* Prevent iOS Safari auto-zoom on input focus */
+@media screen and (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Zero-CPU modal hiding for mobile bottom nav using native CSS :has() */
+body:has([role="dialog"]) .mobile-bottom-nav,
+body:has([data-modal="true"]) .mobile-bottom-nav,
+body:has([aria-modal="true"]) .mobile-bottom-nav,
+body:has(.modal-overlay) .mobile-bottom-nav {
+  display: none !important;
+}
+
+/* Smooth Native Bottom Sheet & Modal Animations */
+@keyframes c2sModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes c2sModalFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes c2sModalSlideUpMobile {
+  from {
+    opacity: 0.7;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes c2sModalSlideDownMobile {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+@keyframes c2sModalSlideUpDesktop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes c2sModalSlideDownDesktop {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.98);
+  }
+}
+
+.c2s-modal-backdrop-in {
+  animation: c2sModalFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.c2s-modal-backdrop-out {
+  animation: c2sModalFadeOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.c2s-modal-sheet-in {
+  animation: c2sModalSlideUpMobile 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.05) forwards;
+  will-change: transform, opacity;
+}
+
+.c2s-modal-sheet-out {
+  animation: c2sModalSlideDownMobile 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@media (min-width: 640px) {
+  .c2s-modal-sheet-in {
+    animation: c2sModalSlideUpDesktop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .c2s-modal-sheet-out {
+    animation: c2sModalSlideDownDesktop 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+/* Ensure mobile bottom navigation is cleanly hidden when any modal/sheet is open */
+body.c2s-modal-active nav {
+  display: none !important;
+}
+
+/* Auth Step Wizard Transitions */
+@keyframes authStepEnterNext {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes authStepEnterPrev {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.auth-step-next {
+  animation: authStepEnterNext 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.auth-step-prev {
+  animation: authStepEnterPrev 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Transaction Success Checkmark Animation */
+@keyframes c2sCheckmarkPop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes c2sCheckmarkStroke {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes c2sPulseScale {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.25;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes c2sSuccessFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.c2s-checkmark-circle {
+  animation: c2sCheckmarkPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.c2s-checkmark-check {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: c2sCheckmarkStroke 0.45s 0.2s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.c2s-checkmark-pulse {
+  animation: c2sPulseScale 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.c2s-success-text {
+  animation: c2sSuccessFadeUp 0.35s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Automatically hide mobile bottom navigation bar whenever any modal or dialog is open */
+body:has([role="dialog"]) .mobile-bottom-nav,
+body:has([data-modal="true"]) .mobile-bottom-nav,
+body:has([aria-modal="true"]) .mobile-bottom-nav,
+body:has(.modal-backdrop) .mobile-bottom-nav,
+body:has(.modal-overlay) .mobile-bottom-nav,
+body:has(.fixed.inset-0.z-50) .mobile-bottom-nav,
+body:has(.fixed.inset-0.z-\[100\]) .mobile-bottom-nav,
+body:has(.fixed.inset-0[class*="bg-slate-900"]) .mobile-bottom-nav,
+body:has(.fixed.inset-0[class*="bg-black"]) .mobile-bottom-nav {
+  display: none !important;
+}
+
+/* =========================================================================
+   Universal Splash Screen (100% Reliable Pure CSS, Silky & Beautifully Paced)
+   ========================================================================= */
+
+@keyframes c2sMasterSplash {
+  0%, 80% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes c2sUnfoldAl {
+  0%, 10% {
+    width: 0em;
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  60%, 100% {
+    width: 1.15em;
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes c2sUnfoldAve {
+  0%, 10% {
+    width: 0em;
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  60%, 100% {
+    width: 1.95em;
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes c2sSplashTagline {
+  0%, 45% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  70%, 100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.c2s-splash-overlay {
+  animation: c2sMasterSplash 3.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, visibility;
+}
+
+.c2s-splash-al {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: baseline;
+  animation: c2sUnfoldAl 3.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: width, opacity, transform;
+}
+
+.c2s-splash-ave {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: baseline;
+  animation: c2sUnfoldAve 3.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: width, opacity, transform;
+}
+
+.c2s-splash-tagline {
+  animation: c2sSplashTagline 3.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
