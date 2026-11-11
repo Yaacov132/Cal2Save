@@ -2,12 +2,25 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Plane, ArrowLeft, Calendar, AlertTriangle, ShieldCheck, Plus, Sparkles, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useApp } from '@/context/TransactionContext';
 
 export default function TravelBudgetWidget() {
   const { trips } = useApp();
+  const router = useRouter();
   const tripsList = Array.isArray(trips) ? trips : [];
+
+  const handleTravelNav = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
+    router.push('/travel');
+    setTimeout(() => {
+      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== '/travel') {
+        window.location.href = '/travel';
+      }
+    }, 280);
+  };
 
   // Determine active, upcoming, or latest trip
   const defaultTripIndex = useMemo(() => {
@@ -77,6 +90,8 @@ export default function TravelBudgetWidget() {
 
           <Link
             href="/travel"
+            prefetch={false}
+            onClick={handleTravelNav}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 shrink-0 whitespace-nowrap cursor-pointer"
           >
             <Plus size={15} />
@@ -182,6 +197,8 @@ export default function TravelBudgetWidget() {
 
           <Link
             href="/travel"
+            prefetch={false}
+            onClick={handleTravelNav}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
             title="עבור למודול תקציב חו״ל המלא"
           >

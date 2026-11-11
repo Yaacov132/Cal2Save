@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, PieChart, Users, Target, Clock, Plane, CreditCard, Settings, X, Calculator, Wallet, ShoppingBag, Sliders, TrendingUp, LogIn, ShieldCheck, Sparkles, Briefcase, ChevronLeft, UserCheck } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
@@ -11,9 +11,22 @@ import UserProfileModal from '@/components/UserProfileModal';
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { isOpen, close } = useSidebar();
   const { user } = useAuth();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  const handleNav = (e: React.MouseEvent, href: string) => {
+    e.preventDefault();
+    close();
+    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
+    router.push(href);
+    setTimeout(() => {
+      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== href) {
+        window.location.href = href;
+      }
+    }, 280);
+  };
 
   if (pathname === '/auth' || pathname === '/verify-email') return null;
 
@@ -176,14 +189,13 @@ export default function Sidebar() {
                   const Icon = item.icon;
                   // If item is already in bottom navigation bar on mobile, hide it in sidebar on mobile (keep on desktop)
                   const inBottomNav = item.href === '/' || item.href === '/analytics' || item.href === '/budget';
-                  const shouldPrefetch = inBottomNav;
 
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      prefetch={shouldPrefetch}
-                      onClick={close}
+                      prefetch={false}
+                      onClick={(e) => handleNav(e, item.href)}
                       className={`c2s-btn-tap ${inBottomNav ? 'hidden md:flex' : 'flex'} items-center px-3.5 py-2.5 min-h-[44px] rounded-xl transition-all text-sm font-semibold border ${
                         isActive
                           ? 'bg-blue-50 text-blue-700 shadow-2xs border-blue-200/80 font-bold'
@@ -204,7 +216,8 @@ export default function Sidebar() {
         <div className="p-3 border-t border-slate-100 bg-white/90">
           <Link 
             href="/settings" 
-            onClick={close} 
+            prefetch={false}
+            onClick={(e) => handleNav(e, '/settings')} 
             className={`c2s-btn-tap flex items-center px-3.5 py-2.5 min-h-[44px] w-full rounded-xl transition-all font-bold text-xs border ${
               pathname === '/settings'
                 ? 'bg-blue-50 text-blue-700 shadow-2xs border-blue-200/80'

@@ -1,5 +1,5 @@
 // Cal2Save Advanced Offline-First & Push Service Worker
-const CACHE_NAME = 'cal2save-offline-v6';
+const CACHE_NAME = 'cal2save-offline-v7';
 
 // Core shell assets to precache immediately for instant offline opening
 const PRECACHE_URLS = [

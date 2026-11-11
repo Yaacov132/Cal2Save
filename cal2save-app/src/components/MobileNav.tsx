@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, PieChart, Plus, Wallet, Menu } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useApp } from '@/context/TransactionContext';
@@ -10,10 +10,23 @@ import { triggerHaptic } from '@/lib/haptics';
 
 export default function MobileNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { toggle } = useSidebar();
   const { isAddModalOpen, openAddModal } = useApp();
 
   if (pathname === '/auth' || pathname === '/verify-email' || isAddModalOpen) return null;
+
+  const handleNav = (e: React.MouseEvent, href: string) => {
+    e.preventDefault();
+    triggerHaptic('selection');
+    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
+    router.push(href);
+    setTimeout(() => {
+      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== href) {
+        window.location.href = href;
+      }
+    }, 280);
+  };
 
   const isActive = (href: string) =>
     href === '/'
@@ -41,7 +54,8 @@ export default function MobileNav() {
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => triggerHaptic('selection')}
+              prefetch={false}
+              onClick={(e) => handleNav(e, item.href)}
               className={`c2s-btn-tap flex flex-col items-center justify-center flex-1 h-full min-h-[48px] py-1 gap-1 transition-colors ${
                 active ? 'text-blue-600 font-extrabold' : 'text-slate-400 hover:text-slate-600'
               }`}
@@ -77,7 +91,8 @@ export default function MobileNav() {
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => triggerHaptic('selection')}
+              prefetch={false}
+              onClick={(e) => handleNav(e, item.href)}
               className={`c2s-btn-tap flex flex-col items-center justify-center flex-1 h-full min-h-[48px] py-1 gap-1 transition-colors ${
                 active ? 'text-blue-600 font-extrabold' : 'text-slate-400 hover:text-slate-600'
               }`}

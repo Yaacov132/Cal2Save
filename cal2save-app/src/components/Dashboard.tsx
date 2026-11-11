@@ -4,6 +4,7 @@ import HeroBanner from '@/components/HeroBanner';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRightLeft, ChevronRight, ChevronLeft, Plus, Target, PieChart, Calendar as CalendarIcon, ArrowLeft, ArrowDownRight, ArrowUpRight, Wallet, ShieldCheck, AlertTriangle, ShieldAlert, Menu, Edit2, Trash2, Car, Tv, Home, Camera, Sparkles, Search, X, Eye, EyeOff, Filter } from 'lucide-react';
 import ApplePayGuideModal from '@/components/ApplePayGuideModal';
 import Logo from '@/components/Logo';
@@ -41,6 +42,18 @@ const HOME_KEYWORDS = ['שכר דירה', 'משכנתא', 'שכירות', 'די�
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const router = useRouter();
+
+  const navigateTo = (href: string, e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
+    router.push(href);
+    setTimeout(() => {
+      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== href) {
+        window.location.href = href;
+      }
+    }, 280);
+  };
   const [isAllTransactionsModalOpen, setIsAllTransactionsModalOpen] = useState(false);
   const [isApplePayGuideOpen, setIsApplePayGuideOpen] = useState(false);
   const { 
@@ -584,14 +597,24 @@ export default function Dashboard() {
           <span className="text-xs sm:text-sm font-bold text-white text-center">הוספת תנועה</span>
         </button>
         
-        <Link href="/budget-limits" className="flex flex-col items-center justify-center p-4 sm:p-5 min-h-[96px] sm:min-h-[112px] bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60 rounded-2xl transition-all group shadow-[var(--c2s-shadow-xs)] c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40">
+        <Link 
+          href="/budget-limits" 
+          prefetch={false}
+          onClick={(e) => navigateTo('/budget-limits', e)}
+          className="flex flex-col items-center justify-center p-4 sm:p-5 min-h-[96px] sm:min-h-[112px] bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60 rounded-2xl transition-all group shadow-[var(--c2s-shadow-xs)] c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+        >
           <div className="bg-emerald-50 p-2.5 rounded-xl mb-2 group-hover:bg-emerald-100 transition-colors">
             <PieChart size={20} className="text-emerald-600" />
           </div>
           <span className="text-xs sm:text-sm font-bold text-slate-800 text-center">ניהול תקציב</span>
         </Link>
         
-        <Link href="/savings" className="flex flex-col items-center justify-center p-4 sm:p-5 min-h-[96px] sm:min-h-[112px] bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60 rounded-2xl transition-all group shadow-[var(--c2s-shadow-xs)] c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40">
+        <Link 
+          href="/savings" 
+          prefetch={false}
+          onClick={(e) => navigateTo('/savings', e)}
+          className="flex flex-col items-center justify-center p-4 sm:p-5 min-h-[96px] sm:min-h-[112px] bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60 rounded-2xl transition-all group shadow-[var(--c2s-shadow-xs)] c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+        >
           <div className="bg-blue-50 p-2.5 rounded-xl mb-2 group-hover:bg-blue-100 transition-colors">
             <Target size={20} className="text-blue-600" />
           </div>
@@ -634,6 +657,8 @@ export default function Dashboard() {
           </div>
           <Link 
             href="/analytics" 
+            prefetch={false}
+            onClick={(e) => navigateTo('/analytics', e)}
             className="min-h-[38px] inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100/80 px-3.5 py-2 rounded-xl transition-colors shrink-0 c2s-btn-tap"
           >
             <span>לניתוח המלא</span>
@@ -646,6 +671,8 @@ export default function Dashboard() {
           {/* Card 1: Top Expense Categories */}
           <Link 
             href="/analytics"
+            prefetch={false}
+            onClick={(e) => navigateTo('/analytics', e)}
             className="bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col justify-between transition-all group shadow-[var(--c2s-shadow-xs)] cursor-pointer min-h-[130px] sm:min-h-[144px]"
           >
             <div>
@@ -694,8 +721,11 @@ export default function Dashboard() {
               </button>
             </div>
           ) : (
-            <Link 
-              href="/analytics"
+            <div 
+              role="link"
+              tabIndex={0}
+              onClick={(e) => navigateTo('/analytics', e)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigateTo('/analytics'); }}
               className="bg-gradient-to-br from-amber-50/70 to-orange-50/30 hover:from-amber-100/60 hover:to-orange-100/40 border border-amber-200/80 rounded-2xl p-3.5 flex flex-col justify-between transition-all group shadow-[var(--c2s-shadow-xs)] cursor-pointer min-h-[130px] sm:min-h-[144px] relative"
             >
               <div>
@@ -726,7 +756,7 @@ export default function Dashboard() {
                 <span>ניהול רכב</span>
                 <ArrowLeft size={12} className="group-hover:-translate-x-0.5 transition-transform" />
               </div>
-            </Link>
+            </div>
           )}
 
           {/* Card 3: Home & Living */}
@@ -751,8 +781,11 @@ export default function Dashboard() {
               </button>
             </div>
           ) : (
-            <Link 
-              href="/analytics"
+            <div 
+              role="link"
+              tabIndex={0}
+              onClick={(e) => navigateTo('/analytics', e)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigateTo('/analytics'); }}
               className="bg-gradient-to-br from-emerald-50/70 to-teal-50/30 hover:from-emerald-100/60 hover:to-teal-100/40 border border-emerald-200/80 rounded-2xl p-3.5 flex flex-col justify-between transition-all group shadow-[var(--c2s-shadow-xs)] cursor-pointer min-h-[130px] sm:min-h-[144px] relative"
             >
               <div>
@@ -783,7 +816,7 @@ export default function Dashboard() {
                 <span>ניהול הבית</span>
                 <ArrowLeft size={12} className="group-hover:-translate-x-0.5 transition-transform" />
               </div>
-            </Link>
+            </div>
           )}
 
           {/* Card 4: Subscriptions & Streaming */}
@@ -808,8 +841,11 @@ export default function Dashboard() {
               </button>
             </div>
           ) : (
-            <Link 
-              href="/analytics"
+            <div 
+              role="link"
+              tabIndex={0}
+              onClick={(e) => navigateTo('/analytics', e)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigateTo('/analytics'); }}
               className="bg-gradient-to-br from-purple-50/70 to-indigo-50/30 hover:from-purple-100/60 hover:to-indigo-100/40 border border-purple-200/80 rounded-2xl p-3.5 flex flex-col justify-between transition-all group shadow-[var(--c2s-shadow-xs)] cursor-pointer min-h-[130px] sm:min-h-[144px] relative"
             >
               <div>
@@ -840,7 +876,7 @@ export default function Dashboard() {
                 <span>מעקב מנויים</span>
                 <ArrowLeft size={12} className="group-hover:-translate-x-0.5 transition-transform" />
               </div>
-            </Link>
+            </div>
           )}
         </div>
       </div>
@@ -950,7 +986,7 @@ export default function Dashboard() {
           <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-0">
             <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 shrink-0">
               <h3 className="text-sm font-black text-slate-800 tracking-tight">יעדי חיסכון</h3>
-              <Link href="/savings" className="min-h-[34px] text-xs text-blue-600 hover:text-blue-700 inline-flex items-center font-bold px-2.5 py-1 rounded-xl hover:bg-blue-50 transition-colors c2s-btn-tap">
+              <Link href="/savings" prefetch={false} onClick={(e) => navigateTo('/savings', e)} className="min-h-[34px] text-xs text-blue-600 hover:text-blue-700 inline-flex items-center font-bold px-2.5 py-1 rounded-xl hover:bg-blue-50 transition-colors c2s-btn-tap">
                 הכל <ArrowLeft size={12} className="mr-1" />
               </Link>
             </div>
@@ -958,7 +994,7 @@ export default function Dashboard() {
               {(!goals || goals.length === 0) ? (
                 <div className="h-full flex flex-col items-center justify-center text-slate-400 text-sm py-8 gap-2">
                   <span>טרם הוגדרו יעדי חיסכון.</span>
-                  <Link href="/savings" className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-xl transition-colors">
+                  <Link href="/savings" prefetch={false} onClick={(e) => navigateTo('/savings', e)} className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-xl transition-colors">
                     + הוסף יעד חיסכון
                   </Link>
                 </div>
@@ -966,7 +1002,7 @@ export default function Dashboard() {
                 goals.slice(0, 4).map((goal: any) => {
                   const pct = Math.min(Math.round((goal.currentAmount / goal.targetAmount) * 100), 100);
                   return (
-                    <Link key={goal.id} href="/savings" className="flex gap-3 items-center p-2.5 rounded-xl hover:bg-slate-50/80 transition-colors">
+                    <Link key={goal.id} href="/savings" prefetch={false} onClick={(e) => navigateTo('/savings', e)} className="flex gap-3 items-center p-2.5 rounded-xl hover:bg-slate-50/80 transition-colors">
                       {goal.image ? (
                         <img src={goal.image} alt={goal.title} className="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-200/60" />
                       ) : (
@@ -998,7 +1034,7 @@ export default function Dashboard() {
           <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-0">
             <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 shrink-0">
               <h3 className="text-sm font-black text-slate-800 tracking-tight">סטטוס תקציב</h3>
-              <Link href="/budget-limits" className="min-h-[34px] text-xs text-blue-600 hover:text-blue-700 inline-flex items-center font-bold px-2.5 py-1 rounded-xl hover:bg-blue-50 transition-colors c2s-btn-tap">
+              <Link href="/budget-limits" prefetch={false} onClick={(e) => navigateTo('/budget-limits', e)} className="min-h-[34px] text-xs text-blue-600 hover:text-blue-700 inline-flex items-center font-bold px-2.5 py-1 rounded-xl hover:bg-blue-50 transition-colors c2s-btn-tap">
                 הכל <ArrowLeft size={12} className="mr-1" />
               </Link>
             </div>
@@ -1006,7 +1042,7 @@ export default function Dashboard() {
               {(!sharedBudgets || sharedBudgets.length === 0) ? (
                 <div className="p-8 text-center text-slate-400 text-sm flex flex-col items-center justify-center gap-2">
                   <span>לא הוגדרו תקרות תקציב לקטגוריות.</span>
-                  <Link href="/budget-limits" className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-xl transition-colors">
+                  <Link href="/budget-limits" prefetch={false} onClick={(e) => navigateTo('/budget-limits', e)} className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-xl transition-colors">
                     הגדר יעדי תקציב
                   </Link>
                 </div>

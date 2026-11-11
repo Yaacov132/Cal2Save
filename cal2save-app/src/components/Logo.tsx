@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface LogoProps {
   className?: string;
@@ -10,6 +11,7 @@ interface LogoProps {
 }
 
 export default function Logo({ className = '', size = 'md', asLink = true }: LogoProps) {
+  const router = useRouter();
   const sizeClasses = {
     sm: 'text-lg',
     md: 'text-xl',
@@ -31,7 +33,21 @@ export default function Logo({ className = '', size = 'md', asLink = true }: Log
 
   if (asLink) {
     return (
-      <Link href="/" className="inline-flex items-center hover:opacity-95 transition-opacity">
+      <Link 
+        href="/" 
+        prefetch={false}
+        onClick={(e) => {
+          e.preventDefault();
+          const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
+          router.push('/');
+          setTimeout(() => {
+            if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== '/') {
+              window.location.href = '/';
+            }
+          }, 280);
+        }}
+        className="inline-flex items-center hover:opacity-95 transition-opacity"
+      >
         {content}
       </Link>
     );
