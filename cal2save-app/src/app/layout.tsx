@@ -81,7 +81,9 @@ export default function RootLayout({
             __html: `
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function() {});
+                  navigator.serviceWorker.register('/sw.js?v=6', { scope: '/' }).then(function(reg) {
+                    reg.update();
+                  }).catch(function() {});
                 });
               }
             `,

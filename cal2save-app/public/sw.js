@@ -1,9 +1,8 @@
 // Cal2Save Advanced Offline-First & Push Service Worker
-const CACHE_NAME = 'cal2save-offline-v3';
+const CACHE_NAME = 'cal2save-offline-v6';
 
 // Core shell assets to precache immediately for instant offline opening
 const PRECACHE_URLS = [
-  '/',
   '/manifest.json',
   '/favicon-32x32.png',
   '/favicon-16x16.png',
@@ -108,13 +107,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Page Navigation (HTML documents):
-  // STRATEGY: Fast Network with Instant Offline Fallback (1.2s timeout)
-  // If online & fast: serves fresh page and caches it.
-  // If slow connection (weak reception) or offline: serves cached page immediately without waiting!
-  if (request.mode === 'navigate' || request.destination === 'document') {
+  // 3. Page Navigation (HTML documents) & Next.js RSC Payloads (.txt / _rsc=):
+  // STRATEGY: Strictly Network-First (4.5s timeout) so deployed builds never mismatch with stale HTML/RSC!
+  const isRscRequest = url.pathname.endsWith('.txt') || url.search.includes('_rsc=');
+  if (request.mode === 'navigate' || request.destination === 'document' || isRscRequest) {
     event.respondWith(
-      fetchWithTimeout(request, 1200)
+      fetchWithTimeout(request, 4500)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseClone = networkResponse.clone();
@@ -123,12 +121,14 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(async () => {
-          // Weak internet or offline -> serve from cache immediately!
+          // Offline fallback -> serve from cache
           const cachedPage = await caches.match(request);
           if (cachedPage) return cachedPage;
 
-          const rootPage = await caches.match('/');
-          if (rootPage) return rootPage;
+          if (!isRscRequest) {
+            const rootPage = await caches.match('/');
+            if (rootPage) return rootPage;
+          }
 
           return new Response(
             '<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>Cal2Save</title></head><body style="font-family:sans-serif;text-align:center;padding:40px;"><h2>Cal2Save פועל במצב לא מקוון</h2><p>אנא פתח את האפליקציה שוב כשחיבור האינטרנט ישוב.</p></body></html>',

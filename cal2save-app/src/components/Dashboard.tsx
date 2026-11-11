@@ -57,7 +57,8 @@ export default function Dashboard() {
     promptDeleteTransaction,
     paymentCards,
     syncToken,
-    openAddModal
+    openAddModal,
+    openBankScanner
   } = useApp();
   const { toggle } = useSidebar();
   const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null);
@@ -560,11 +561,7 @@ export default function Dashboard() {
       {/* Quick Actions (Minimum Clicks) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
         <button 
-          onClick={() => {
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('c2s_open_bank_scanner'));
-            }
-          }}
+          onClick={() => openBankScanner()}
           className="flex flex-col items-center justify-center p-4 sm:p-5 min-h-[96px] sm:min-h-[112px] bg-gradient-to-br from-indigo-600 via-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 border border-indigo-500/30 rounded-2xl transition-all group shadow-md shadow-indigo-600/20 cursor-pointer relative overflow-hidden c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
           title="ייבוא קובץ דוח תנועות (Excel / CSV) או סריקת צילום מסך"
         >

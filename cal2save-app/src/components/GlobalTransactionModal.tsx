@@ -1,16 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
+import TransactionModal from '@/components/TransactionModal';
+import BankStatementScannerModal from '@/components/BankStatementScannerModal';
 import { useApp } from '@/context/TransactionContext';
-
-// Dynamically load heavy modals on demand to preserve RAM and keep initial page load blazing fast!
-const TransactionModal = dynamic(() => import('@/components/TransactionModal'), {
-  ssr: false
-});
-const BankStatementScannerModal = dynamic(() => import('@/components/BankStatementScannerModal'), {
-  ssr: false
-});
 
 /**
  * GlobalTransactionModal - renders the single global TransactionModal instance
@@ -18,15 +11,23 @@ const BankStatementScannerModal = dynamic(() => import('@/components/BankStateme
  * (Dashboard, Analytics, Hourly, Loans, Savings, Travel, Wishlist, etc.).
  */
 export default function GlobalTransactionModal() {
-  const { isAddModalOpen, openAddModal, closeAddModal, modalEditingTransaction, modalInitialData } = useApp();
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const { 
+    isAddModalOpen, 
+    openAddModal, 
+    closeAddModal, 
+    modalEditingTransaction, 
+    modalInitialData,
+    isBankScannerOpen,
+    openBankScanner,
+    closeBankScanner
+  } = useApp();
 
   useEffect(() => {
     const handleAddTx = (e: any) => {
       openAddModal(e.detail);
     };
     const handleOpenScanner = () => {
-      setIsScannerOpen(true);
+      openBankScanner();
     };
 
     window.addEventListener('c2s_add_transaction', handleAddTx);
@@ -36,7 +37,7 @@ export default function GlobalTransactionModal() {
       window.removeEventListener('c2s_add_transaction', handleAddTx);
       window.removeEventListener('c2s_open_bank_scanner', handleOpenScanner);
     };
-  }, [openAddModal]);
+  }, [openAddModal, openBankScanner]);
 
   return (
     <>
@@ -48,10 +49,10 @@ export default function GlobalTransactionModal() {
           initialData={modalInitialData}
         />
       )}
-      {isScannerOpen && (
+      {isBankScannerOpen && (
         <BankStatementScannerModal
-          isOpen={isScannerOpen}
-          onClose={() => setIsScannerOpen(false)}
+          isOpen={isBankScannerOpen}
+          onClose={closeBankScanner}
         />
       )}
     </>

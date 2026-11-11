@@ -106,6 +106,9 @@ interface AppContextType {
   closeAddModal: () => void;
   modalEditingTransaction: any;
   modalInitialData: any;
+  isBankScannerOpen: boolean;
+  openBankScanner: () => void;
+  closeBankScanner: () => void;
 
   // In-app Delete Confirmation state
   deleteCandidate: any;
@@ -1118,6 +1121,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [modalEditingTransaction, setModalEditingTransaction] = useState<any>(null);
   const [modalInitialData, setModalInitialData] = useState<any>(null);
+  const [isBankScannerOpen, setIsBankScannerOpen] = useState(false);
 
   const openAddModal = (options?: { editingTransaction?: any; initialData?: any }) => {
     setModalEditingTransaction(options?.editingTransaction || null);
@@ -1129,6 +1133,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setIsAddModalOpen(false);
     setModalEditingTransaction(null);
     setModalInitialData(null);
+  };
+
+  const openBankScanner = () => {
+    setIsBankScannerOpen(true);
+  };
+
+  const closeBankScanner = () => {
+    setIsBankScannerOpen(false);
   };
 
   const regenerateSyncToken = () => {
@@ -1484,6 +1496,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       closeAddModal,
       modalEditingTransaction,
       modalInitialData,
+      isBankScannerOpen,
+      openBankScanner,
+      closeBankScanner,
       deleteCandidate,
       promptDeleteTransaction,
       confirmDeleteCandidate,
