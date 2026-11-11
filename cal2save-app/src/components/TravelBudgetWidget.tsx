@@ -11,15 +11,8 @@ export default function TravelBudgetWidget() {
   const router = useRouter();
   const tripsList = Array.isArray(trips) ? trips : [];
 
-  const handleTravelNav = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
-    router.push('/travel');
-    setTimeout(() => {
-      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== '/travel') {
-        window.location.href = '/travel';
-      }
-    }, 280);
+  const handleTravelNav = () => {
+    // Handled natively by <Link href="/travel" prefetch={false}>
   };
 
   // Determine active, upcoming, or latest trip

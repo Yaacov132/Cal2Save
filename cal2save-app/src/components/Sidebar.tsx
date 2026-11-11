@@ -17,15 +17,7 @@ export default function Sidebar() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const handleNav = (e: React.MouseEvent, href: string) => {
-    e.preventDefault();
     close();
-    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
-    router.push(href);
-    setTimeout(() => {
-      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== href) {
-        window.location.href = href;
-      }
-    }, 280);
   };
 
   if (pathname === '/auth' || pathname === '/verify-email') return null;

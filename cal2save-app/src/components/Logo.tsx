@@ -36,16 +36,6 @@ export default function Logo({ className = '', size = 'md', asLink = true }: Log
       <Link 
         href="/" 
         prefetch={false}
-        onClick={(e) => {
-          e.preventDefault();
-          const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
-          router.push('/');
-          setTimeout(() => {
-            if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== '/') {
-              window.location.href = '/';
-            }
-          }, 280);
-        }}
         className="inline-flex items-center hover:opacity-95 transition-opacity"
       >
         {content}

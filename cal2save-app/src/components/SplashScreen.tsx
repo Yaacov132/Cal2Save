@@ -49,6 +49,9 @@ const COINS = [
 
 type Phase = 'appear' | 'shake' | 'shatter' | 'reveal' | 'fadeout';
 
+const SPLASH_SESSION_KEY = 'cal2save_splash_shown_v1';
+let startupSplashShownInMemory = false;
+
 export default function SplashScreen({
   onDismiss,
   celebrationTitle,
@@ -56,6 +59,8 @@ export default function SplashScreen({
   celebrationGoalName,
   autoDismissMs = celebrationTitle ? 6500 : 4250,
 }: SplashScreenProps = {}) {
+  const isCelebration = Boolean(celebrationTitle);
+  const [shouldRender, setShouldRender] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [phase, setPhase] = useState<Phase>('appear');
 
@@ -65,6 +70,26 @@ export default function SplashScreen({
   };
 
   useEffect(() => {
+    if (!isCelebration) {
+      if (startupSplashShownInMemory) {
+        return;
+      }
+      try {
+        if (window.sessionStorage.getItem(SPLASH_SESSION_KEY) === '1') {
+          startupSplashShownInMemory = true;
+          return;
+        }
+        window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
+      } catch {
+        // Ignore sessionStorage errors in restricted webviews
+      }
+      startupSplashShownInMemory = true;
+    }
+
+    setShouldRender(true);
+    setDismissed(false);
+    setPhase('appear');
+
     const schedule: Array<{ name: Phase; after: number; haptic?: 'medium' | 'success' }> = [
       { name: 'shake',   after:  450, haptic: 'medium' },
       { name: 'shatter', after: 1700, haptic: 'success' },
@@ -84,11 +109,17 @@ export default function SplashScreen({
 
     let dismissTimer: NodeJS.Timeout | undefined;
     if (autoDismissMs > 0) {
-      dismissTimer = setTimeout(dismiss, autoDismissMs);
+      dismissTimer = setTimeout(() => {
+        setDismissed(true);
+        onDismiss?.();
+      }, autoDismissMs);
     }
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') dismiss();
+      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+        setDismissed(true);
+        onDismiss?.();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -96,9 +127,9 @@ export default function SplashScreen({
       if (dismissTimer) clearTimeout(dismissTimer);
       window.removeEventListener('keydown', onKey);
     };
-  }, [autoDismissMs, celebrationTitle]);
+  }, [autoDismissMs, isCelebration, celebrationTitle]);
 
-  if (dismissed) return null;
+  if (!shouldRender || dismissed) return null;
 
   const isShaking   = phase === 'shake';
   const isShattered = phase === 'shatter' || phase === 'reveal' || phase === 'fadeout';

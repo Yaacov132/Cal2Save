@@ -46,13 +46,7 @@ export default function Dashboard() {
 
   const navigateTo = (href: string, e?: React.MouseEvent) => {
     if (e) e.preventDefault();
-    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
     router.push(href);
-    setTimeout(() => {
-      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== href) {
-        window.location.href = href;
-      }
-    }, 280);
   };
   const [isAllTransactionsModalOpen, setIsAllTransactionsModalOpen] = useState(false);
   const [isApplePayGuideOpen, setIsApplePayGuideOpen] = useState(false);

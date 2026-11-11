@@ -17,15 +17,7 @@ export default function MobileNav() {
   if (pathname === '/auth' || pathname === '/verify-email' || isAddModalOpen) return null;
 
   const handleNav = (e: React.MouseEvent, href: string) => {
-    e.preventDefault();
     triggerHaptic('selection');
-    const prevPath = typeof window !== 'undefined' ? window.location.pathname : '';
-    router.push(href);
-    setTimeout(() => {
-      if (typeof window !== 'undefined' && window.location.pathname === prevPath && prevPath !== href) {
-        window.location.href = href;
-      }
-    }, 280);
   };
 
   const isActive = (href: string) =>
