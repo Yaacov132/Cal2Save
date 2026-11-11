@@ -76,10 +76,14 @@ export default function Sidebar() {
       <div className="w-64 flex flex-col h-full">
 
         {/* Top Logo & Close Area */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex items-center justify-between min-h-[58px]">
           <Logo size="lg" />
-          <button onClick={close} className="p-2 rounded-full hover:bg-slate-100 transition-colors shrink-0" aria-label="סגור תפריט">
-            <X size={18} className="text-slate-500" />
+          <button 
+            onClick={close} 
+            className="c2s-btn-tap min-w-[44px] min-h-[44px] rounded-xl hover:bg-slate-100 active:scale-95 transition-all shrink-0 flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer outline-none" 
+            aria-label="סגור תפריט"
+          >
+            <X size={19} />
           </button>
         </div>
 
@@ -180,13 +184,13 @@ export default function Sidebar() {
                       href={item.href}
                       prefetch={shouldPrefetch}
                       onClick={close}
-                      className={`${inBottomNav ? 'hidden md:flex' : 'flex'} items-center px-3 py-2 rounded-lg transition-all text-sm font-medium border ${
+                      className={`c2s-btn-tap ${inBottomNav ? 'hidden md:flex' : 'flex'} items-center px-3.5 py-2.5 min-h-[44px] rounded-xl transition-all text-sm font-semibold border ${
                         isActive
-                          ? 'bg-blue-50 text-blue-700 shadow-xs border-blue-100 font-semibold'
-                          : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                          ? 'bg-blue-50 text-blue-700 shadow-2xs border-blue-200/80 font-bold'
+                          : 'border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 active:scale-[0.99]'
                       }`}
                     >
-                      <Icon size={17} className={`ml-2.5 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
+                      <Icon size={18} className={`ml-2.5 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
                       <span className="truncate">{item.name}</span>
                     </Link>
                   );
@@ -197,17 +201,17 @@ export default function Sidebar() {
         </nav>
 
         {/* Bottom pinned settings */}
-        <div className="p-3 border-t border-slate-100 bg-white/80">
+        <div className="p-3 border-t border-slate-100 bg-white/90">
           <Link 
             href="/settings" 
             onClick={close} 
-            className={`flex items-center px-3 py-2 w-full rounded-lg transition-all font-semibold text-xs border ${
+            className={`c2s-btn-tap flex items-center px-3.5 py-2.5 min-h-[44px] w-full rounded-xl transition-all font-bold text-xs border ${
               pathname === '/settings'
-                ? 'bg-blue-50 text-blue-700 shadow-xs border-blue-100'
-                : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-blue-50 text-blue-700 shadow-2xs border-blue-200/80'
+                : 'border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 active:scale-[0.99]'
             }`}
           >
-            <Settings size={16} className={`ml-2.5 shrink-0 ${pathname === '/settings' ? 'text-blue-600' : 'text-slate-400'}`} />
+            <Settings size={17} className={`ml-2.5 shrink-0 ${pathname === '/settings' ? 'text-blue-600' : 'text-slate-400'}`} />
             <span>הגדרות מתקדמות</span>
           </Link>
         </div>

@@ -56,13 +56,13 @@ export default function UnifiedHeader({
   return (
     <div className={`w-full space-y-3 sm:space-y-4 ${className}`}>
       {/* 1. Top Navbar: Branded, Balanced, Centered Logo with ZERO overlaps */}
-      <header className="w-full bg-white border border-slate-200/90 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-xs relative flex items-center justify-between min-h-[58px] sm:min-h-[62px]">
+      <header className="w-full bg-white/95 backdrop-blur-md border border-slate-200/80 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-[0_2px_12px_-3px_rgba(15,23,42,0.05)] relative flex items-center justify-between min-h-[58px] sm:min-h-[62px]">
         {/* Right Side (RTL Start): Hamburger Menu or Back Button */}
         <div className="flex items-center gap-2 z-10 shrink-0">
           {backHref ? (
             <Link
               href={backHref}
-              className="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer"
+              className="c2s-btn-tap min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer flex items-center justify-center focus-visible:ring-2 focus-visible:ring-blue-500/30 outline-none"
               aria-label="חזרה"
               title="חזרה"
             >
@@ -71,7 +71,7 @@ export default function UnifiedHeader({
           ) : onBack ? (
             <button
               onClick={onBack}
-              className="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer"
+              className="c2s-btn-tap min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer flex items-center justify-center focus-visible:ring-2 focus-visible:ring-blue-500/30 outline-none"
               aria-label="חזרה"
               title="חזרה"
             >
@@ -80,7 +80,7 @@ export default function UnifiedHeader({
           ) : (
             <button
               onClick={toggle}
-              className="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer"
+              className="c2s-btn-tap min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer flex items-center justify-center focus-visible:ring-2 focus-visible:ring-blue-500/30 outline-none"
               aria-label="תפריט ניווט"
               title="תפריט ניווט"
             >
@@ -101,7 +101,7 @@ export default function UnifiedHeader({
           ) : onAdd ? (
             <button
               onClick={onAdd}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              className="c2s-btn-tap min-h-[44px] flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
               title={addTitle || addLabel || 'הוסף'}
             >
               <Plus size={18} className="shrink-0 stroke-[2.5]" />
@@ -111,13 +111,13 @@ export default function UnifiedHeader({
             user ? (
               <button
                 onClick={() => setProfileOpen(true)}
-                className="flex items-center gap-2 p-1 pl-2.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer group"
+                className="c2s-btn-tap min-h-[44px] flex items-center gap-2 p-1.5 pl-3 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/90 transition-colors cursor-pointer group focus-visible:ring-2 focus-visible:ring-blue-500/30 outline-none"
                 title="פרופיל אישי"
               >
-                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
                   {user.displayName?.charAt(0) || user.email?.charAt(0) || 'U'}
                 </div>
-                <span className="text-xs font-bold text-slate-700 hidden sm:inline-block max-w-[100px] truncate">
+                <span className="text-xs font-bold text-slate-700 hidden sm:inline-block max-w-[110px] truncate">
                   {user.displayName}
                 </span>
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
@@ -125,9 +125,9 @@ export default function UnifiedHeader({
             ) : (
               <Link
                 href="/auth"
-                className="flex items-center gap-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 px-2.5 py-1.5 rounded-xl transition-colors"
+                className="c2s-btn-tap min-h-[44px] flex items-center gap-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 px-3.5 py-2 rounded-xl transition-colors"
               >
-                <LogIn size={14} />
+                <LogIn size={15} />
                 <span className="hidden sm:inline">התחברות</span>
               </Link>
             )
@@ -140,9 +140,9 @@ export default function UnifiedHeader({
         <div className="flex items-center justify-between gap-2 sm:gap-3 px-1 py-0.5 sm:py-1">
           {/* Title & Icon & Subtitle */}
           {(title || subtitle) && (
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
               {icon && (
-                <div className="p-2 sm:p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs shrink-0 flex items-center justify-center">
+                <div className="min-w-[44px] min-h-[44px] p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] shrink-0 flex items-center justify-center">
                   {icon}
                 </div>
               )}
