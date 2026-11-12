@@ -192,6 +192,7 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
       className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
       role="dialog"
       aria-modal="true"
+      data-modal="true"
       dir="rtl"
     >
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
@@ -205,7 +206,7 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base sm:text-lg font-black text-slate-900">סנכרון נתונים (Google Sheets V3)</h3>
-                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded-full">
+                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded-full tabular-nums">
                   חוזה 16 עמודות
                 </span>
               </div>
@@ -215,8 +216,9 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
             aria-label="סגור"
           >
             <X size={20} />
@@ -246,8 +248,10 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
                 <span>{feedback.message}</span>
               </div>
               <button
+                type="button"
                 onClick={() => setFeedback(null)}
-                className="p-1 hover:bg-black/5 rounded-lg transition-colors"
+                aria-label="סגור הודעה"
+                className="p-1 hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
               >
                 <X size={14} />
               </button>
@@ -271,7 +275,7 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
                 )}
               </div>
               {settings.lastSyncTime && (
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 mt-1 tabular-nums">
                   סנכרון אחרון: {settings.lastSyncTime} {settings.lastStatus ? `(${settings.lastStatus})` : ''}
                 </p>
               )}
@@ -280,17 +284,19 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
             {settings.isConnected && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  type="button"
                   onClick={handleManualSyncNow}
                   disabled={isSyncing}
-                  className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-2 px-3.5 rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                  className="min-h-[38px] flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-2 px-3.5 rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                 >
                   <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} />
                   <span>{isSyncing ? 'מסנכרן...' : 'סנכרן נתונים כעת'}</span>
                 </button>
                 <button
+                  type="button"
                   onClick={handleBuildDashboard}
                   disabled={isBuildingDashboard}
-                  className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-2 px-3.5 rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                  className="min-h-[38px] flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-2 px-3.5 rounded-xl shadow-xs transition-all disabled:opacity-50 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                 >
                   <Database size={14} className={isBuildingDashboard ? 'animate-spin' : ''} />
                   <span>{isBuildingDashboard ? 'יוצר לוח...' : '📊 צור / רענן כלי ניתוח ב-Sheets'}</span>
@@ -320,15 +326,16 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="url"
+                dir="ltr"
                 value={inputUrl}
                 onChange={(e) => setInputUrl(e.target.value)}
                 placeholder="https://script.google.com/macros/s/.../exec"
-                className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-left dir-ltr focus:bg-white focus:border-blue-500 outline-none transition-all placeholder:text-slate-400"
+                className="flex-1 min-h-[42px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-left dir-ltr focus:bg-white focus:border-blue-500 outline-none transition-all placeholder:text-slate-400"
               />
               <button
                 type="submit"
                 disabled={isTesting}
-                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer"
+                className="min-h-[42px] px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer c2s-btn-tap active:scale-[0.98]"
               >
                 <Send size={13} />
                 <span>{isTesting ? 'בודק...' : 'שמור ואמת'}</span>
@@ -364,8 +371,9 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
                   <span className="text-[11px] text-blue-700 font-bold">כולל כלי ניתוח קטגוריות, תרשים עוגה, אמצעי תשלום והשוואת חודשים (v2.0)</span>
                 </div>
                 <button
+                  type="button"
                   onClick={handleCopyScript}
-                  className="flex items-center gap-1.5 bg-white border border-blue-300 hover:bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[34px] flex items-center gap-1.5 bg-white border border-blue-300 hover:bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                 >
                   {copiedScript ? <Check size={13} /> : <Copy size={13} />}
                   <span>{copiedScript ? 'הקוד הועתק!' : 'העתק קוד סקריפט'}</span>
@@ -394,17 +402,19 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <button
+                type="button"
                 onClick={() => exportToGoogleSheetsCSV(allTransactions && allTransactions.length > 0 ? allTransactions : transactions, shifts)}
-                className="flex items-center justify-center gap-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs transition-colors cursor-pointer"
+                className="min-h-[42px] flex items-center justify-center gap-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
               >
                 <Download size={14} className="text-emerald-600" />
                 <span>הורד טבלת DATA (CSV 16 עמודות)</span>
               </button>
 
               <button
+                type="button"
                 onClick={handleExportFullExcel}
                 disabled={isExportingExcel}
-                className="flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                className="min-h-[42px] flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-2xs transition-all cursor-pointer disabled:opacity-50 c2s-btn-tap active:scale-[0.98]"
               >
                 {isExportingExcel ? (
                   <RefreshCw size={14} className="animate-spin" />
@@ -420,7 +430,7 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
               <button
                 type="button"
                 onClick={() => setIsAdvisorModalOpen(true)}
-                className="w-full flex items-center justify-between p-3 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200 rounded-xl transition-colors cursor-pointer text-right"
+                className="w-full flex items-center justify-between p-3 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200 rounded-xl transition-all cursor-pointer text-right c2s-btn-tap active:scale-[0.99]"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 bg-blue-600 text-white rounded-lg shrink-0">
@@ -446,12 +456,13 @@ export default function GoogleSheetsSyncModal({ isOpen, onClose }: Props) {
 
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between shrink-0">
-          <div className="text-[11px] text-slate-500">
+          <div className="text-[11px] text-slate-500 tabular-nums">
             {(allTransactions && allTransactions.length > 0 ? allTransactions.length : transactions.length)} עסקאות | {sharedBudgets.length} תקציבים | {goals.length} יעדים
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            className="min-h-[38px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
           >
             סגור
           </button>

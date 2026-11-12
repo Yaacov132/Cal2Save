@@ -456,7 +456,12 @@ export default function HourlyExportModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      data-modal="true"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
+    >
       <div 
         className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[92dvh] my-auto animate-in fade-in zoom-in-95 duration-200"
         dir="rtl"
@@ -473,8 +478,9 @@ export default function HourlyExportModal({
             </div>
           </div>
           <button 
+            type="button"
             onClick={onClose} 
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
             aria-label="סגור"
           >
             <X size={20} />
@@ -493,7 +499,7 @@ export default function HourlyExportModal({
               <select
                 value={selectedJob}
                 onChange={e => setSelectedJob(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm cursor-pointer"
+                className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm cursor-pointer"
               >
                 <option value="all">כל העבודות ({jobs.length})</option>
                 {jobs.map(j => (
@@ -513,7 +519,7 @@ export default function HourlyExportModal({
               <select
                 value={selectedPeriod}
                 onChange={e => setSelectedPeriod(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm cursor-pointer"
+                className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm cursor-pointer"
               >
                 <option value="current-month">החודש הנוכחי ({periodLabel})</option>
                 <option value="prev-month">חודש שעבר</option>
@@ -536,25 +542,28 @@ export default function HourlyExportModal({
           {/* Quick summary stats pills */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
             <div className="flex items-center gap-2">
-              <span className="bg-blue-50 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-100 flex items-center gap-1">
+              <span className="bg-blue-50 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-100 flex items-center gap-1 tabular-nums">
                 <Clock size={12} />
                 {totalHours} שעות
               </span>
-              <span className="bg-emerald-50 text-emerald-700 font-black px-2.5 py-1 rounded-lg border border-emerald-100">
-                סה״כ: ₪{totalEarned.toLocaleString()}
+              <span className="bg-emerald-50 text-emerald-700 font-black px-2.5 py-1 rounded-lg border border-emerald-100 tabular-nums">
+                סה״כ: <span dir="ltr">₪{totalEarned.toLocaleString()}</span>
               </span>
             </div>
-            <span className="text-slate-500 font-medium">
+            <span className="text-slate-500 font-medium tabular-nums">
               {filteredShifts.length} משמרות נמצאו
             </span>
           </div>
         </div>
 
         {/* Tab switchers */}
-        <div className="flex border-b border-slate-200 bg-white shrink-0">
+        <div role="tablist" className="flex border-b border-slate-200 bg-white shrink-0">
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'whatsapp'}
             onClick={() => setActiveTab('whatsapp')}
-            className={`flex-1 py-3 px-4 font-black text-sm flex items-center justify-center gap-2 border-b-2 transition-all ${
+            className={`flex-1 min-h-[46px] py-3 px-4 font-black text-sm flex items-center justify-center gap-2 border-b-2 transition-all cursor-pointer ${
               activeTab === 'whatsapp'
                 ? 'border-emerald-600 text-emerald-600 bg-emerald-50/40'
                 : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
@@ -565,8 +574,11 @@ export default function HourlyExportModal({
             <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold">מומלץ</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'image'}
             onClick={() => setActiveTab('image')}
-            className={`flex-1 py-3 px-4 font-black text-sm flex items-center justify-center gap-2 border-b-2 transition-all ${
+            className={`flex-1 min-h-[46px] py-3 px-4 font-black text-sm flex items-center justify-center gap-2 border-b-2 transition-all cursor-pointer ${
               activeTab === 'image'
                 ? 'border-blue-600 text-blue-600 bg-blue-50/40'
                 : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
@@ -588,8 +600,9 @@ export default function HourlyExportModal({
                     תצוגה מקדימה של ההודעה ל-WhatsApp
                   </div>
                   <button
+                    type="button"
                     onClick={handleCopyText}
-                    className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-emerald-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-xs active:scale-95 transition-all"
+                    className="min-h-[32px] flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-emerald-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-xs active:scale-[0.98] c2s-btn-tap transition-all cursor-pointer"
                   >
                     {isCopied ? (
                       <>
@@ -616,8 +629,9 @@ export default function HourlyExportModal({
               {/* Action buttons */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <button
+                  type="button"
                   onClick={handleOpenWhatsApp}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 text-sm sm:text-base active:scale-98 transition-all"
+                  className="w-full min-h-[46px] bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 text-sm sm:text-base active:scale-[0.98] c2s-btn-tap transition-all cursor-pointer"
                 >
                   <MessageCircle size={20} />
                   פתח ושלח ב-WhatsApp
@@ -625,16 +639,18 @@ export default function HourlyExportModal({
 
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={handleCopyText}
-                    className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-3 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-xs sm:text-sm active:scale-98 transition-all"
+                    className="flex-1 min-h-[46px] bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-3 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-xs sm:text-sm active:scale-[0.98] c2s-btn-tap transition-all cursor-pointer"
                   >
                     {isCopied ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
                     {isCopied ? 'הועתק בהצלחה!' : 'העתק טקסט'}
                   </button>
 
                   <button
+                    type="button"
                     onClick={handleShareNative}
-                    className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-4 rounded-xl border border-slate-200 flex items-center justify-center gap-1.5 text-xs sm:text-sm active:scale-98 transition-all"
+                    className="min-h-[46px] bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-4 rounded-xl border border-slate-200 flex items-center justify-center gap-1.5 text-xs sm:text-sm active:scale-[0.98] c2s-btn-tap transition-all cursor-pointer"
                     title="שיתוף מהיר במכשיר"
                   >
                     <Share2 size={16} />
@@ -677,18 +693,20 @@ export default function HourlyExportModal({
               {/* Action buttons for Image */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <button
+                  type="button"
                   onClick={handleDownloadImage}
                   disabled={!generatedImageUrl || isGeneratingImage}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-4 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 text-sm sm:text-base active:scale-98 transition-all disabled:opacity-50"
+                  className="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-4 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 text-sm sm:text-base active:scale-[0.98] c2s-btn-tap transition-all disabled:opacity-50 cursor-pointer"
                 >
                   <Download size={20} />
                   הורד תמונה (PNG)
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleShareImage}
                   disabled={!generatedImageUrl || isGeneratingImage}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 text-sm sm:text-base active:scale-98 transition-all disabled:opacity-50"
+                  className="w-full min-h-[46px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 text-sm sm:text-base active:scale-[0.98] c2s-btn-tap transition-all disabled:opacity-50 cursor-pointer"
                 >
                   <Share2 size={18} />
                   שתף תמונה למעסיק
@@ -701,8 +719,9 @@ export default function HourlyExportModal({
         {/* Footer */}
         <div className="p-3 bg-slate-50 border-t border-slate-100 flex justify-end shrink-0">
           <button
+            type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl text-slate-600 hover:bg-slate-200/80 font-bold text-xs sm:text-sm transition-colors"
+            className="min-h-[38px] px-5 py-2 rounded-xl text-slate-600 hover:bg-slate-200/80 font-bold text-xs sm:text-sm transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
           >
             סגור
           </button>

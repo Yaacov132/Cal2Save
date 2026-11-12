@@ -62,7 +62,12 @@ export default function DocumentViewerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      data-modal="true"
+    >
       <div 
         className="bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl"
         dir="rtl"
@@ -87,24 +92,27 @@ export default function DocumentViewerModal({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={handleOpenExternal}
-              className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer c2s-btn-tap active:scale-[0.98]"
               title="פתח בחלון מלא"
+              aria-label="פתח בחלון מלא"
             >
               <ExternalLink size={14} />
               <span className="hidden sm:inline">חלון מלא</span>
             </button>
             <button
               onClick={handleDownload}
-              className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+              className="min-h-[38px] p-2 sm:px-3 sm:py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm c2s-btn-tap active:scale-[0.98]"
               title="הורד קובץ"
+              aria-label="הורד קובץ"
             >
               <Download size={14} />
               <span className="hidden sm:inline">הורדה</span>
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
               title="סגור"
+              aria-label="סגור"
             >
               <X size={18} />
             </button>
@@ -147,18 +155,18 @@ export default function DocumentViewerModal({
         {(document.notes || document.dates) && (
           <div className="p-3 sm:p-4 bg-slate-900/90 border-t border-slate-800 text-xs text-slate-300 space-y-1 shrink-0">
             {document.dates && (
-              <div className="flex flex-wrap gap-3 text-[11px] font-medium text-blue-300">
+              <div className="flex flex-wrap gap-3 text-[11px] font-medium text-blue-300 tabular-nums">
                 {document.dates.departure && (
-                  <span>🛫 המראה: <strong>{document.dates.departure}</strong></span>
+                  <span>🛫 המראה: <strong dir="ltr">{document.dates.departure}</strong></span>
                 )}
                 {document.dates.arrival && (
-                  <span>🛬 נחיתה: <strong>{document.dates.arrival}</strong></span>
+                  <span>🛬 נחיתה: <strong dir="ltr">{document.dates.arrival}</strong></span>
                 )}
                 {document.dates.checkIn && (
-                  <span>🏨 צ&apos;ק-אין: <strong>{document.dates.checkIn}</strong></span>
+                  <span>🏨 צ&apos;ק-אין: <strong dir="ltr">{document.dates.checkIn}</strong></span>
                 )}
                 {document.dates.checkOut && (
-                  <span>🚪 צ&apos;ק-אאוט: <strong>{document.dates.checkOut}</strong></span>
+                  <span>🚪 צ&apos;ק-אאוט: <strong dir="ltr">{document.dates.checkOut}</strong></span>
                 )}
               </div>
             )}

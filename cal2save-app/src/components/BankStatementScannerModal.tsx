@@ -2040,8 +2040,9 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button 
+              type="button"
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
+              className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
               aria-label="סגור חלון"
             >
               <X size={20} />
@@ -2070,10 +2071,13 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
           </div>
 
           {/* Mode Switcher: Excel/CSV/PDF File vs Screenshot vs Pasted Text */}
-          <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto">
+          <div role="tablist" className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto">
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'image'}
               onClick={() => setActiveTab('image')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer c2s-btn-tap active:scale-[0.98] ${
                 activeTab === 'image'
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -2083,8 +2087,11 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
               <span>צילום מסך מהבנק (AI Vision)</span>
             </button>
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'file'}
               onClick={() => setActiveTab('file')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer c2s-btn-tap active:scale-[0.98] ${
                 activeTab === 'file'
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -2094,8 +2101,11 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
               <span>העלאת דוח תנועות (Excel / CSV / PDF)</span>
             </button>
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'text'}
               onClick={() => setActiveTab('text')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
+              className={`min-h-[40px] flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer c2s-btn-tap active:scale-[0.98] ${
                 activeTab === 'text'
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -2339,7 +2349,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                   <Loader2 size={14} className="animate-spin text-blue-600" />
                   {statusMessage || 'מעבד...'}
                 </span>
-                <span>{progressPercent}%</span>
+                <span dir="ltr" className="tabular-nums">{progressPercent}%</span>
               </div>
               <div className="w-full bg-blue-100 rounded-full h-2 overflow-hidden">
                 <div 
@@ -2358,19 +2368,19 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 sm:p-3 flex flex-col sm:flex-row justify-between items-center text-center sm:text-right">
                   <span className="text-[11px] sm:text-xs font-bold text-slate-500">נבחרו</span>
-                  <span className="text-xs sm:text-base font-black text-slate-900">{selectedItems.length}/{scannedItems.length}</span>
+                  <span dir="ltr" className="text-xs sm:text-base font-black text-slate-900 tabular-nums">{selectedItems.length}/{scannedItems.length}</span>
                 </div>
                 <div className="bg-rose-50 border border-rose-200 rounded-2xl p-2.5 sm:p-3 flex flex-col sm:flex-row justify-between items-center text-center sm:text-right">
                   <span className="text-[11px] sm:text-xs font-bold text-rose-700 flex items-center gap-0.5">
                     <ArrowDownLeft size={13} /> הוצאות
                   </span>
-                  <span className="text-xs sm:text-base font-black text-rose-700">₪{totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  <span dir="ltr" className="text-xs sm:text-base font-black text-rose-700 tabular-nums">₪{totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                 </div>
                 <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 sm:p-3 flex flex-col sm:flex-row justify-between items-center text-center sm:text-right">
                   <span className="text-[11px] sm:text-xs font-bold text-emerald-700 flex items-center gap-0.5">
                     <ArrowUpRight size={13} /> הכנסות
                   </span>
-                  <span className="text-xs sm:text-base font-black text-emerald-700">₪{totalIncomes.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  <span dir="ltr" className="text-xs sm:text-base font-black text-emerald-700 tabular-nums">₪{totalIncomes.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                 </div>
               </div>
 
@@ -2398,7 +2408,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                   <button
                     type="button"
                     onClick={addNewItem}
-                    className="px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                    className="min-h-[34px] px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                   >
                     <Plus size={13} />
                     <span>שורה ידנית</span>
@@ -2406,7 +2416,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                   {scannedItems.some(i => i.isDuplicate) && (
                     <>
                       <span className="text-slate-300">•</span>
-                      <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-300/80 px-2 py-1 rounded-xl">
+                      <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-300/80 px-2 py-1 rounded-xl tabular-nums">
                         <span>⚠️</span>
                         <span>{scannedItems.filter(i => i.isDuplicate).length} עסקאות כפולות סומנו ולא ייובאו</span>
                       </div>
@@ -2431,7 +2441,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                   type="button"
                   onClick={handleImportToApp}
                   disabled={selectedItems.length === 0 || isImporting}
-                  className="px-3.5 sm:px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white rounded-xl text-xs sm:text-sm font-black shadow-md shadow-emerald-600/20 flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer whitespace-nowrap active:scale-95 disabled:pointer-events-none"
+                  className="min-h-[40px] px-3.5 sm:px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white rounded-xl text-xs sm:text-sm font-black shadow-md shadow-emerald-600/20 flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98] c2s-btn-tap disabled:pointer-events-none tabular-nums"
                 >
                   {isImporting ? (
                     <>
@@ -2510,9 +2520,10 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                               <input 
                                 type="number"
                                 step="0.01"
+                                dir="ltr"
                                 value={item.amount || ''}
                                 onChange={(e) => updateItem(item.id, { amount: parseFloat(e.target.value) || 0 })}
-                                className={`w-20 bg-slate-50/70 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-lg px-2 py-1 text-xs font-black focus:bg-white focus:outline-none ${
+                                className={`w-20 bg-slate-50/70 border border-slate-200 hover:border-slate-300 focus:border-blue-500 rounded-lg px-2 py-1 text-xs font-black focus:bg-white focus:outline-none tabular-nums text-left ${
                                   item.type === 'expense' ? 'text-rose-600' : 'text-emerald-600'
                                 }`}
                               />
@@ -2530,7 +2541,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                                   category: guessCategory(item.merchant, nextType)
                                 });
                               }}
-                              className={`px-2 py-1 rounded-lg text-[11px] font-black transition-colors ${
+                              className={`px-2 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
                                 item.type === 'expense'
                                   ? 'bg-rose-100 text-rose-800 hover:bg-rose-200'
                                   : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
@@ -2571,7 +2582,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                             <select
                               value={item.category}
                               onChange={(e) => updateItem(item.id, { category: e.target.value })}
-                              className="bg-transparent border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 bg-white"
+                              className="bg-transparent border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 bg-white cursor-pointer"
                             >
                               {(item.type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map(cat => (
                                 <option key={cat} value={cat}>{cat}</option>
@@ -2584,8 +2595,9 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                             <button
                               type="button"
                               onClick={() => deleteItem(item.id)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                              className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer mx-auto"
                               title="הסר שורה זו"
+                              aria-label="הסר שורה זו"
                             >
                               <Trash2 size={14} />
                             </button>
@@ -2602,7 +2614,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
           {/* Success Banner */}
           {importSuccessCount !== null && (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3 text-emerald-900 font-bold text-sm animate-in fade-in">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3 text-emerald-900 font-bold text-sm animate-in fade-in tabular-nums">
               <CheckCircle2 size={20} className="text-emerald-600" />
               <span>{importSuccessCount} תנועות הוכנסו בהצלחה למערכת! סוגר את החלון...</span>
             </div>
@@ -2618,7 +2630,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 c2s-btn-tap active:scale-[0.98]"
           >
             ביטול
           </button>
@@ -2629,7 +2641,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                 type="button"
                 onClick={handleImportToApp}
                 disabled={selectedItems.length === 0 || isImporting}
-                className="px-4 sm:px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 disabled:opacity-50 text-white text-xs sm:text-sm font-black shadow-lg shadow-blue-500/25 flex items-center gap-1.5 sm:gap-2 transition-all hover:scale-[1.02] active:scale-95 cursor-pointer whitespace-nowrap disabled:pointer-events-none"
+                className="min-h-[44px] px-4 sm:px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 disabled:opacity-50 text-white text-xs sm:text-sm font-black shadow-lg shadow-blue-500/25 flex items-center gap-1.5 sm:gap-2 transition-all active:scale-[0.98] c2s-btn-tap cursor-pointer whitespace-nowrap disabled:pointer-events-none tabular-nums"
               >
                 {isImporting ? (
                   <>

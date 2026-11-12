@@ -92,7 +92,12 @@ export default function ApplePayGuideModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      data-modal="true"
+    >
       <div 
         className="bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"
         dir="rtl"
@@ -112,7 +117,8 @@ export default function ApplePayGuideModal({
           </div>
           <button 
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition-colors"
+            aria-label="סגור"
+            className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors c2s-btn-tap active:scale-[0.98]"
           >
             <X size={18} />
           </button>
@@ -154,13 +160,13 @@ export default function ApplePayGuideModal({
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <button
                   onClick={() => setCurrentStep(1)}
-                  className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-all active:scale-95"
+                  className="flex-1 min-h-[46px] bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] c2s-btn-tap"
                 >
                   מתחילים
                 </button>
                 <button
                   onClick={onClose}
-                  className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-4 rounded-xl transition-all"
+                  className="flex-1 min-h-[46px] bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-4 rounded-xl transition-all active:scale-[0.98] c2s-btn-tap"
                 >
                   אחר כך
                 </button>
@@ -172,7 +178,7 @@ export default function ApplePayGuideModal({
           {currentStep === 1 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center">1</span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center tabular-nums">1</span>
                 <h4 className="font-bold text-white text-base">מוסיפים את הקיצור</h4>
               </div>
 
@@ -186,7 +192,7 @@ export default function ApplePayGuideModal({
                   <span className="text-xs font-bold text-blue-300">מפתח הסנכרון האישי שלך:</span>
                   <button
                     onClick={handleCopyToken}
-                    className="flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg transition-colors font-bold"
+                    className="min-h-[32px] flex items-center gap-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg transition-colors font-bold c2s-btn-tap active:scale-[0.98]"
                   >
                     {copiedToken ? <Check size={13} /> : <Copy size={13} />}
                     <span>{copiedToken ? 'הועתק!' : 'העתק מפתח'}</span>
@@ -206,7 +212,7 @@ export default function ApplePayGuideModal({
                   href="https://www.icloud.com/shortcuts/4b4c272cdeff40cc9f5a295ba1231f93"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-95 text-xs sm:text-sm"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] c2s-btn-tap text-xs sm:text-sm"
                 >
                   <ExternalLink size={16} />
                   <span>התקנת הקיצור המוכן (קישור iCloud)</span>
@@ -215,7 +221,7 @@ export default function ApplePayGuideModal({
                 <a
                   href="/Cal2Save.shortcut"
                   download="Cal2Save.shortcut"
-                  className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-4 rounded-xl transition-all text-xs"
+                  className="w-full min-h-[42px] flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-4 rounded-xl transition-all active:scale-[0.98] c2s-btn-tap text-xs"
                 >
                   <Download size={15} />
                   <span>הורדת קובץ ישיר (Cal2Save.shortcut)</span>
@@ -228,7 +234,7 @@ export default function ApplePayGuideModal({
           {currentStep === 2 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center">2</span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center tabular-nums">2</span>
                 <h4 className="font-bold text-white text-base">פותחים אוטומציית ארנק</h4>
               </div>
 
@@ -238,19 +244,19 @@ export default function ApplePayGuideModal({
 
               <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center gap-3 text-slate-200 text-xs">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold">1</div>
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold tabular-nums">1</div>
                   <span>פתחו את אפליקציית <strong>קיצורי דרך (Shortcuts)</strong></span>
                 </div>
                 <div className="flex items-center gap-3 text-slate-200 text-xs">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold">2</div>
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold tabular-nums">2</div>
                   <span>עברו ללשונית <strong>״פעולות אוטומטיות״ (Automation)</strong> בתחתית המסך</span>
                 </div>
                 <div className="flex items-center gap-3 text-slate-200 text-xs">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold">3</div>
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold tabular-nums">3</div>
                   <span>לחצו על כפתור ה־<strong>＋</strong> בפינה העליונה</span>
                 </div>
                 <div className="flex items-center gap-3 text-slate-200 text-xs">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold">4</div>
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold tabular-nums">4</div>
                   <span>גללו מטה ובחרו באפשרות <strong>״עסקה״ (Transaction)</strong> תחת <strong>ארנק (Wallet)</strong></span>
                 </div>
               </div>
@@ -261,7 +267,7 @@ export default function ApplePayGuideModal({
           {currentStep === 3 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center">3</span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center tabular-nums">3</span>
                 <h4 className="font-bold text-white text-base">בוחרים כרטיסים</h4>
               </div>
 
@@ -293,7 +299,7 @@ export default function ApplePayGuideModal({
           {currentStep === 4 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center">4</span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center tabular-nums">4</span>
                 <h4 className="font-bold text-white text-base">מחברים לקיצור המוכן</h4>
               </div>
 
@@ -345,7 +351,7 @@ export default function ApplePayGuideModal({
                 {testStatus === 'idle' && (
                   <button
                     onClick={handleRunTest}
-                    className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl transition-all text-xs shadow-md"
+                    className="w-full min-h-[42px] flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl transition-all text-xs shadow-md c2s-btn-tap active:scale-[0.98]"
                   >
                     <Play size={14} />
                     <span>בדוק תקשורת עם השרת כעת</span>
@@ -374,7 +380,7 @@ export default function ApplePayGuideModal({
                     </div>
                     <button
                       onClick={handleRunTest}
-                      className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-3 rounded-xl transition-all text-xs"
+                      className="w-full min-h-[38px] flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-3 rounded-xl transition-all text-xs c2s-btn-tap active:scale-[0.98]"
                     >
                       <span>נסה שוב</span>
                     </button>
@@ -391,7 +397,7 @@ export default function ApplePayGuideModal({
             {currentStep === 'complete' ? (
               <button
                 onClick={onClose}
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-all active:scale-95 text-xs sm:text-sm"
+                className="w-full min-h-[46px] bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] c2s-btn-tap text-xs sm:text-sm"
               >
                 סיום וסגירה
               </button>
@@ -402,7 +408,7 @@ export default function ApplePayGuideModal({
                     if (currentStep === 1) setCurrentStep('welcome');
                     else if (typeof currentStep === 'number') setCurrentStep((currentStep - 1) as GuideStep);
                   }}
-                  className="flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-white px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors"
+                  className="min-h-[40px] flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-white px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors c2s-btn-tap active:scale-[0.98]"
                 >
                   <ArrowRight size={14} />
                   <span>הקודם</span>
@@ -429,7 +435,7 @@ export default function ApplePayGuideModal({
                     if (currentStep === 4) setCurrentStep('complete');
                     else if (typeof currentStep === 'number') setCurrentStep((currentStep + 1) as GuideStep);
                   }}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl transition-all shadow-md active:scale-95"
+                  className="min-h-[40px] flex items-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl transition-all shadow-md active:scale-[0.98] c2s-btn-tap"
                 >
                   <span>{currentStep === 4 ? 'השלמת הגדרה' : 'הבא'}</span>
                   <ArrowLeft size={14} />

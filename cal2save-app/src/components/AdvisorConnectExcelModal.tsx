@@ -157,6 +157,7 @@ export default function AdvisorConnectExcelModal({
       className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
       role="dialog"
       aria-modal="true"
+      data-modal="true"
       dir="rtl"
     >
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
@@ -174,7 +175,8 @@ export default function AdvisorConnectExcelModal({
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-white transition-colors"
+            aria-label="סגור"
+            className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-xl hover:bg-white transition-colors c2s-btn-tap active:scale-[0.98]"
           >
             <X size={18} />
           </button>
@@ -195,7 +197,7 @@ export default function AdvisorConnectExcelModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-[11px] font-black text-emerald-700 bg-white border border-emerald-200 hover:bg-emerald-100 px-3 py-1.5 rounded-xl transition-colors shrink-0 cursor-pointer shadow-2xs"
+              className="min-h-[34px] text-[11px] font-black text-emerald-700 bg-white border border-emerald-200 hover:bg-emerald-100 px-3 py-1.5 rounded-xl transition-colors shrink-0 cursor-pointer shadow-2xs c2s-btn-tap active:scale-[0.98]"
             >
               החלף קובץ
             </button>
@@ -231,7 +233,7 @@ export default function AdvisorConnectExcelModal({
               value={advisorName}
               onChange={(e) => setAdvisorName(e.target.value)}
               placeholder="לדוגמה: איתיאל מחלב - ייעוץ כלכלי"
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -248,7 +250,8 @@ export default function AdvisorConnectExcelModal({
               type="text"
               readOnly
               value={advisorCode}
-              className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-600 font-mono font-black tracking-wider cursor-not-allowed select-all"
+              dir="ltr"
+              className="w-full min-h-[42px] bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-600 font-mono font-black tracking-wider cursor-not-allowed select-all text-left"
             />
             <p className="text-[10px] text-slate-400">קוד זה קבוע עבורך ומשמש את לקוחותיך להצטרפות בלשונית ‘השתייכות ליועץ’.</p>
           </div>
@@ -265,7 +268,7 @@ export default function AdvisorConnectExcelModal({
               value={advisorEmail}
               onChange={(e) => setAdvisorEmail(e.target.value)}
               placeholder="advisor@example.com"
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -281,7 +284,7 @@ export default function AdvisorConnectExcelModal({
               value={advisorPhone}
               onChange={(e) => setAdvisorPhone(e.target.value)}
               placeholder="050-1234567"
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums"
             />
           </div>
 
@@ -313,7 +316,7 @@ export default function AdvisorConnectExcelModal({
                 {selectedFile ? (
                   <div>
                     <p className="font-black text-slate-900 text-xs">{selectedFile.name}</p>
-                    <span className="text-[10px] text-blue-600 font-bold">קובץ חדש נבחר ({(selectedFile.size / 1024).toFixed(0)} KB)</span>
+                    <span className="text-[10px] text-blue-600 font-bold tabular-nums">קובץ חדש נבחר (<span dir="ltr">{(selectedFile.size / 1024).toFixed(0)} KB</span>)</span>
                   </div>
                 ) : (
                   <div>
@@ -330,7 +333,7 @@ export default function AdvisorConnectExcelModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 text-xs font-bold text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="min-h-[42px] px-4 py-2.5 text-xs font-bold text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
             >
               סגור
             </button>
@@ -338,7 +341,7 @@ export default function AdvisorConnectExcelModal({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="min-h-[42px] px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60 c2s-btn-tap active:scale-[0.98]"
             >
               {isSaving ? (
                 <>

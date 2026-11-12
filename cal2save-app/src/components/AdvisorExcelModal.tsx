@@ -243,6 +243,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
       className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
       role="dialog"
       aria-modal="true"
+      data-modal="true"
       dir="rtl"
     >
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
@@ -269,7 +270,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
             aria-label="סגור"
           >
             <X size={20} />
@@ -277,10 +278,12 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-100 bg-slate-50/50 px-4 pt-2 gap-2 text-xs font-bold">
+        <div className="flex border-b border-slate-100 bg-slate-50/50 px-4 pt-2 gap-2 text-xs font-bold" role="tablist">
           <button
+            role="tab"
+            aria-selected={activeTab === 'export'}
             onClick={() => setActiveTab('export')}
-            className={`pb-2.5 px-3 transition-colors border-b-2 cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-[38px] pb-2.5 px-3 transition-colors border-b-2 cursor-pointer flex items-center gap-1.5 c2s-btn-tap ${
               activeTab === 'export'
                 ? 'border-blue-600 text-blue-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -291,20 +294,24 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
           </button>
 
           <button
+            role="tab"
+            aria-selected={activeTab === 'select'}
             onClick={() => setActiveTab('select')}
-            className={`pb-2.5 px-3 transition-colors border-b-2 cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-[38px] pb-2.5 px-3 transition-colors border-b-2 cursor-pointer flex items-center gap-1.5 c2s-btn-tap ${
               activeTab === 'select'
                 ? 'border-blue-600 text-blue-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <Building2 size={14} />
-            <span>יועצים ותבניות ({profiles.length})</span>
+            <span className="tabular-nums">יועצים ותבניות ({profiles.length})</span>
           </button>
 
           <button
+            role="tab"
+            aria-selected={activeTab === 'upload'}
             onClick={() => setActiveTab('upload')}
-            className={`pb-2.5 px-3 transition-colors border-b-2 cursor-pointer flex items-center gap-1.5 ${
+            className={`min-h-[38px] pb-2.5 px-3 transition-colors border-b-2 cursor-pointer flex items-center gap-1.5 c2s-btn-tap ${
               activeTab === 'upload'
                 ? 'border-blue-600 text-blue-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -339,6 +346,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
               </div>
               <button
                 onClick={() => setFeedback(null)}
+                aria-label="סגור התראה"
                 className="p-1 hover:bg-black/5 rounded-lg transition-colors"
               >
                 <X size={14} />
@@ -370,7 +378,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                     </p>
                   </div>
                   <div className="bg-white border border-blue-200 text-blue-700 px-3 py-1.5 rounded-xl font-mono font-black text-xs shrink-0 shadow-2xs">
-                    קוד: {activeAdvisor.advisorCode}
+                    קוד: <span dir="ltr">{activeAdvisor.advisorCode}</span>
                   </div>
                 </div>
 
@@ -378,11 +386,11 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-blue-200/60 text-xs">
                   <div className="bg-white/80 p-2 rounded-xl">
                     <span className="text-slate-400 text-[10px] block">תקופת הדוח:</span>
-                    <strong className="text-slate-800">{monthName} {curYear}</strong>
+                    <strong className="text-slate-800 tabular-nums">{monthName} {curYear}</strong>
                   </div>
                   <div className="bg-white/80 p-2 rounded-xl">
                     <span className="text-slate-400 text-[10px] block">תנועות חודשיות:</span>
-                    <strong className="text-slate-800">{transactions.length} עסקאות</strong>
+                    <strong className="text-slate-800 tabular-nums">{transactions.length} עסקאות</strong>
                   </div>
                   <div className="bg-white/80 p-2 rounded-xl col-span-2 sm:col-span-1">
                     <span className="text-slate-400 text-[10px] block">סוג תבנית:</span>
@@ -414,11 +422,12 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                     value={advisorInputCode}
                     onChange={(e) => setAdvisorInputCode(e.target.value)}
                     placeholder="לדוגמה: PAAMONIM, MESILA, COACH או קוד פרטי"
-                    className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold focus:border-blue-500 outline-none uppercase placeholder:font-sans placeholder:font-normal"
+                    dir="ltr"
+                    className="flex-1 min-h-[42px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold focus:border-blue-500 outline-none uppercase placeholder:font-sans placeholder:font-normal text-left"
                   />
                   <button
                     onClick={() => handleApplyAdvisorCode()}
-                    className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
+                    className="min-h-[42px] px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shrink-0 c2s-btn-tap active:scale-[0.98]"
                   >
                     עדכן יועץ
                   </button>
@@ -430,7 +439,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                 <button
                   onClick={handleExport}
                   disabled={isExporting}
-                  className="w-full flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-sm py-3.5 px-5 rounded-2xl shadow-md transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full min-h-[48px] flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] c2s-btn-tap text-white font-black text-sm py-3.5 px-5 rounded-2xl shadow-md transition-all cursor-pointer disabled:opacity-50"
                 >
                   {isExporting ? (
                     <RefreshCw size={18} className="animate-spin" />
@@ -447,7 +456,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                 {activeAdvisor.phone && (
                   <button
                     onClick={handleWhatsAppShare}
-                    className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+                    className="w-full min-h-[42px] flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 px-4 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                   >
                     <MessageCircle size={15} className="text-emerald-600" />
                     <span>שלח עדכון חודשי ישירות ליועץ בוואטסאפ</span>
@@ -486,7 +495,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="font-black text-sm text-slate-900">{p.name}</h4>
                           <span className="font-mono text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold">
-                            קוד: {p.advisorCode}
+                            קוד: <span dir="ltr">{p.advisorCode}</span>
                           </span>
                           {p.isCustomUploaded && (
                             <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
@@ -506,7 +515,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                         ) : (
                           <button
                             type="button"
-                            className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition-colors"
+                            className="min-h-[34px] text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition-colors c2s-btn-tap"
                           >
                             בחר
                           </button>
@@ -521,8 +530,9 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                                 setProfiles(getAllAdvisorProfiles());
                               }
                             }}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors c2s-btn-tap"
                             title="מחק תבנית"
+                            aria-label="מחק תבנית"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -562,7 +572,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                       value={uploadName}
                       onChange={(e) => setUploadName(e.target.value)}
                       placeholder="לדוגמה: דוד כהן - ייעוץ משפחתי"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-blue-500 outline-none"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-blue-500 outline-none"
                     />
                   </div>
 
@@ -576,7 +586,8 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                       value={uploadCode}
                       onChange={(e) => setUploadCode(e.target.value.toUpperCase())}
                       placeholder="לדוגמה: DAVID2026 או COACH-VIP"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase focus:bg-white focus:border-blue-500 outline-none"
+                      dir="ltr"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase focus:bg-white focus:border-blue-500 outline-none text-left"
                     />
                   </div>
 
@@ -589,7 +600,8 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                       value={uploadEmail}
                       onChange={(e) => setUploadEmail(e.target.value)}
                       placeholder="advisor@example.com"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-blue-500 outline-none dir-ltr text-right"
+                      dir="ltr"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-blue-500 outline-none text-left"
                     />
                   </div>
 
@@ -602,7 +614,8 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                       value={uploadPhone}
                       onChange={(e) => setUploadPhone(e.target.value)}
                       placeholder="050-1234567"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-blue-500 outline-none dir-ltr text-right"
+                      dir="ltr"
+                      className="w-full min-h-[40px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-blue-500 outline-none text-left tabular-nums"
                     />
                   </div>
                 </div>
@@ -622,8 +635,8 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                     <div className="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
                       <FileSpreadsheet size={24} className="text-blue-500" />
                       {uploadFile ? (
-                        <span className="font-bold text-xs text-blue-700">
-                          קובץ נבחר: {uploadFile.name} ({(uploadFile.size / 1024).toFixed(1)} KB)
+                        <span className="font-bold text-xs text-blue-700 tabular-nums">
+                          קובץ נבחר: {uploadFile.name} (<span dir="ltr">{(uploadFile.size / 1024).toFixed(1)} KB</span>)
                         </span>
                       ) : (
                         <>
@@ -643,7 +656,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
                   <button
                     type="submit"
                     disabled={isSavingCustom}
-                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                    className="min-h-[42px] px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 c2s-btn-tap active:scale-[0.98]"
                   >
                     {isSavingCustom ? 'שומר תבנית...' : 'שמור והפעל תבנית יועץ'}
                   </button>
@@ -661,7 +674,7 @@ export default function AdvisorExcelModal({ isOpen, onClose }: Props) {
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            className="min-h-[38px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
           >
             סגור
           </button>

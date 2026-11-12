@@ -698,8 +698,9 @@ export default function ReceiptScannerModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-all"
+            className="w-10 h-10 flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
             aria-label="סגור"
           >
             <X size={20} />
@@ -726,7 +727,7 @@ export default function ReceiptScannerModal({
               type="button"
               onClick={() => cameraInputRef.current?.click()}
               disabled={isProcessing}
-              className="flex items-center justify-center gap-2.5 p-3.5 bg-blue-50 hover:bg-blue-100 border-2 border-dashed border-blue-300 rounded-2xl text-blue-800 font-bold text-sm transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+              className="min-h-[48px] flex items-center justify-center gap-2.5 p-3.5 bg-blue-50 hover:bg-blue-100 border-2 border-dashed border-blue-300 rounded-2xl text-blue-800 font-bold text-sm transition-all hover:scale-[1.01] active:scale-[0.98] c2s-btn-tap disabled:opacity-50 cursor-pointer"
             >
               <Camera size={20} className="text-blue-600 shrink-0" />
               <span>צלם קבלה במצלמה (AI)</span>
@@ -747,7 +748,7 @@ export default function ReceiptScannerModal({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isProcessing}
-              className="flex items-center justify-center gap-2.5 p-3.5 bg-slate-50 hover:bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl text-slate-800 font-bold text-sm transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+              className="min-h-[48px] flex items-center justify-center gap-2.5 p-3.5 bg-slate-50 hover:bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl text-slate-800 font-bold text-sm transition-all hover:scale-[1.01] active:scale-[0.98] c2s-btn-tap disabled:opacity-50 cursor-pointer"
             >
               <Upload size={20} className="text-slate-600 shrink-0" />
               <span>העלאת תמונה / גלריה (AI)</span>
@@ -758,7 +759,7 @@ export default function ReceiptScannerModal({
               type="button"
               onClick={handleLoadDemoReceipt}
               disabled={isProcessing}
-              className="flex items-center justify-center gap-2.5 p-3.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-2xl text-emerald-800 font-bold text-sm transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+              className="min-h-[48px] flex items-center justify-center gap-2.5 p-3.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-2xl text-emerald-800 font-bold text-sm transition-all hover:scale-[1.01] active:scale-[0.98] c2s-btn-tap disabled:opacity-50 cursor-pointer"
             >
               <Sparkles size={18} className="text-emerald-600 shrink-0" />
               <span>טען קבלת דוגמה</span>
@@ -773,7 +774,7 @@ export default function ReceiptScannerModal({
                   <Loader2 size={16} className="animate-spin text-blue-600" />
                   {statusMessage || 'מעבד תמונה...'}
                 </span>
-                <span>{progressPercent}%</span>
+                <span dir="ltr" className="tabular-nums">{progressPercent}%</span>
               </div>
               <div className="w-full bg-blue-200/60 rounded-full h-2.5 overflow-hidden">
                 <div
@@ -789,7 +790,7 @@ export default function ReceiptScannerModal({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Users size={18} className="text-slate-700" />
-                <span className="text-xs sm:text-sm font-black text-slate-800">
+                <span className="text-xs sm:text-sm font-black text-slate-800 tabular-nums">
                   סועדים בשולחן ({activeDiners.length}):
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -816,12 +817,12 @@ export default function ReceiptScannerModal({
                   value={quickDinerName}
                   onChange={e => setQuickDinerName(e.target.value)}
                   placeholder="שם סועד (למשל: דניאל)"
-                  className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+                  className="min-h-[38px] px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
                 />
                 <button
                   type="submit"
                   disabled={!quickDinerName.trim()}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 shrink-0 flex items-center gap-1"
+                  className="min-h-[38px] px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 shrink-0 flex items-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                 >
                   <Plus size={14} />
                   <span>הוסף</span>
@@ -836,7 +837,7 @@ export default function ReceiptScannerModal({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Utensils size={18} className="text-blue-600 shrink-0" />
-                  <h3 className="text-sm sm:text-base font-black text-slate-900">
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 tabular-nums">
                     מנות שזוהו בקבלה ({scannedDishes.length})
                   </h3>
                   {isAiDetected && (
@@ -850,7 +851,7 @@ export default function ReceiptScannerModal({
                 <button
                   type="button"
                   onClick={handleAddManualDish}
-                  className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition-all"
+                  className="min-h-[36px] flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
                 >
                   <Plus size={14} />
                   <span>הוסף מנה ידנית</span>
@@ -899,7 +900,7 @@ export default function ReceiptScannerModal({
                             value={dish.price || ''}
                             onChange={e => handleUpdateDishPrice(dish.id, e.target.value)}
                             placeholder="0"
-                            className="w-full text-xs sm:text-sm font-black text-slate-900 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="w-full text-xs sm:text-sm font-black text-slate-900 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 tabular-nums"
                             dir="ltr"
                           />
                         </div>
@@ -943,8 +944,9 @@ export default function ReceiptScannerModal({
                         <button
                           type="button"
                           onClick={() => handleRemoveDish(dish.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"
+                          className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
                           title="מחק מנה"
+                          aria-label="מחק מנה"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -959,19 +961,19 @@ export default function ReceiptScannerModal({
                 <div className="flex items-center gap-4 flex-wrap">
                   <div className="text-slate-600 font-medium">
                     <span>סך המנות שחולקו: </span>
-                    <span className="font-black text-slate-900">₪{totalSumDishes.toFixed(0)}</span>
+                    <span dir="ltr" className="font-black text-slate-900 tabular-nums">₪{totalSumDishes.toFixed(0)}</span>
                   </div>
 
                   {detectedTotal && (
                     <div className="text-slate-600 font-medium border-r border-slate-200 pr-4">
                       <span>סך הקבלה שזוהה: </span>
-                      <span className="font-black text-blue-600">₪{detectedTotal.toFixed(0)}</span>
+                      <span dir="ltr" className="font-black text-blue-600 tabular-nums">₪{detectedTotal.toFixed(0)}</span>
                     </div>
                   )}
 
                   {detectedTotal && Math.abs(detectedTotal - totalSumDishes) > 0.5 && (
-                    <div className="text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg font-bold border border-amber-200 text-xs">
-                      הפרש מהקבלה: ₪{Math.abs(detectedTotal - totalSumDishes).toFixed(0)}
+                    <div className="text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg font-bold border border-amber-200 text-xs tabular-nums">
+                      הפרש מהקבלה: <span dir="ltr">₪{Math.abs(detectedTotal - totalSumDishes).toFixed(0)}</span>
                     </div>
                   )}
                 </div>
@@ -1003,7 +1005,7 @@ export default function ReceiptScannerModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm transition-all"
+            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
           >
             ביטול
           </button>
@@ -1013,7 +1015,7 @@ export default function ReceiptScannerModal({
               type="button"
               disabled={scannedDishes.length === 0}
               onClick={handleApplyToBill}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-black text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 disabled:pointer-events-none"
+              className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] c2s-btn-tap text-white font-black text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer tabular-nums"
             >
               <Check size={16} />
               <span>העבר הכל לחשבון המסעדה ({scannedDishes.length} מנות)</span>

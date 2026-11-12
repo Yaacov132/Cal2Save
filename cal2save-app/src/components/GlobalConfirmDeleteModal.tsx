@@ -32,6 +32,9 @@ export default function GlobalConfirmDeleteModal() {
 
   return (
     <div 
+      role="dialog"
+      aria-modal="true"
+      data-modal="true"
       className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
       onClick={cancelDeleteCandidate}
       dir="rtl"
@@ -41,8 +44,9 @@ export default function GlobalConfirmDeleteModal() {
         onClick={e => e.stopPropagation()}
       >
         <button
+          type="button"
           onClick={cancelDeleteCandidate}
-          className="absolute top-4 left-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
+          className="absolute top-4 left-4 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
           title="סגור"
           aria-label="סגור"
         >
@@ -66,7 +70,7 @@ export default function GlobalConfirmDeleteModal() {
             <span className="text-xs font-bold text-slate-600 truncate max-w-[170px]">
               {deleteCandidate.category || 'ללא קטגוריה'}
             </span>
-            <span className={`text-sm font-black ${isExpense ? 'text-rose-600' : 'text-emerald-600'}`}>
+            <span dir="ltr" className={`text-sm font-black tabular-nums ${isExpense ? 'text-rose-600' : 'text-emerald-600'}`}>
               {isExpense ? '-' : '+'}₪{amountStr}
             </span>
           </div>
@@ -76,7 +80,7 @@ export default function GlobalConfirmDeleteModal() {
             </p>
           )}
           {formattedDate && (
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-400 tabular-nums">
               תאריך: {formattedDate}
             </p>
           )}
@@ -86,14 +90,14 @@ export default function GlobalConfirmDeleteModal() {
           <button
             type="button"
             onClick={confirmDeleteCandidate}
-            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-rose-600/25 transition-all text-sm active:scale-95 cursor-pointer"
+            className="flex-1 min-h-[44px] bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-rose-600/25 transition-all text-sm active:scale-[0.98] c2s-btn-tap cursor-pointer"
           >
             כן, מחק
           </button>
           <button
             type="button"
             onClick={cancelDeleteCandidate}
-            className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition-all text-sm active:scale-95 cursor-pointer"
+            className="flex-1 min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition-all text-sm active:scale-[0.98] c2s-btn-tap cursor-pointer"
           >
             ביטול
           </button>

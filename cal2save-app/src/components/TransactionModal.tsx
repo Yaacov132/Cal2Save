@@ -536,6 +536,9 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
   if (isSuccess) {
     return createPortal(
       <div 
+        role="dialog"
+        aria-modal="true"
+        data-modal="true"
         className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-900/65 backdrop-blur-md p-4 w-full h-full overflow-hidden select-none animate-in fade-in duration-200" 
         dir="rtl"
         onClick={handleClose}
@@ -568,7 +571,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
               {editingTransaction ? 'התנועה עודכנה!' : 'התנועה נוספה!'}
             </h3>
             {successSummary && (
-              <p className="text-sm sm:text-base font-bold text-slate-500">
+              <p className="text-sm sm:text-base font-bold text-slate-500 tabular-nums">
                 {successSummary}
               </p>
             )}
@@ -581,6 +584,9 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
 
   return createPortal(
     <div 
+      role="dialog"
+      aria-modal="true"
+      data-modal="true"
       className={`fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4 w-full max-w-full overflow-hidden overscroll-none touch-manipulation ${
         isClosing ? 'c2s-modal-backdrop-out' : 'c2s-modal-backdrop-in'
       }`} 
@@ -598,8 +604,13 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
         
         {/* Header */}
         <div className="flex justify-between items-center px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/50 shrink-0 w-full box-border">
-          <h2 className="text-xl font-bold text-slate-800">הוספת תנועה</h2>
-          <button onClick={handleClose} className="p-2 rounded-full hover:bg-slate-200 transition-colors">
+          <h2 className="text-xl font-bold text-slate-800">{editingTransaction ? 'עריכת תנועה' : 'הוספת תנועה'}</h2>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="סגור"
+            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-slate-200 transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
+          >
             <X size={20} className="text-slate-500" />
           </button>
         </div>
@@ -614,7 +625,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                 <span className="text-base shrink-0">⚡</span>
                 <div className="min-w-0">
                   <span className="font-bold block truncate">עסקה נקלטה מ-Apple Pay / Wallet ({paymentMethod})</span>
-                  <p className="text-[11px] text-blue-700/80 truncate">
+                  <p className="text-[11px] text-blue-700/80 truncate tabular-nums">
                     {occurredAt ? `מועד עסקה מקורי: ${new Date(occurredAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}` : `מועד קליטה: ${new Date(capturedAt || Date.now()).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`}
                     {' '}| סווג קטגוריה ואשר
                   </p>
@@ -643,7 +654,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                   window.dispatchEvent(new CustomEvent('c2s_open_bank_scanner'));
                 }
               }}
-              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+              className="min-h-[36px] flex items-center justify-center px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer c2s-btn-tap active:scale-[0.98]"
             >
               סרוק צילום מסך
             </button>
@@ -653,14 +664,14 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
           <div className="flex p-1 bg-slate-100 rounded-2xl border border-slate-200 w-full">
             <button 
               type="button"
-              className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all ${type === 'expense' ? 'bg-white text-rose-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`flex-1 min-h-[42px] py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer c2s-btn-tap active:scale-[0.98] ${type === 'expense' ? 'bg-white text-rose-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
               onClick={() => { setType('expense'); setSelectedCategory(''); setIsCustomCategory(false); }}
             >
               הוצאה
             </button>
             <button 
               type="button"
-              className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all ${type === 'income' ? 'bg-white text-emerald-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`flex-1 min-h-[42px] py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer c2s-btn-tap active:scale-[0.98] ${type === 'income' ? 'bg-white text-emerald-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-700'}`}
               onClick={() => { setType('income'); setSelectedCategory(''); setIsCustomCategory(false); }}
             >
               הכנסה
@@ -681,7 +692,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                 }}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pr-12 pl-4 text-3xl font-light text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all relative z-20 box-border max-w-full"
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-4 pr-12 pl-4 text-3xl font-light text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all relative z-20 box-border max-w-full tabular-nums"
                 placeholder="0.00"
                 dir="ltr"
                 min="0"
@@ -696,7 +707,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleSelectSuggestion(s)}
-                      className="w-full text-right px-4 py-3 hover:bg-slate-50 flex items-center justify-between border-b border-slate-100 last:border-0 transition-colors"
+                      className="w-full text-right px-4 py-3 hover:bg-slate-50 flex items-center justify-between border-b border-slate-100 last:border-0 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg shrink-0">
@@ -704,7 +715,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                         </div>
                         <span className="text-sm font-semibold text-slate-700 truncate">{s.category}</span>
                       </div>
-                      <span className="text-sm font-bold text-slate-900 shrink-0" dir="ltr">₪{s.amount.toLocaleString()}</span>
+                      <span className="text-sm font-bold text-slate-900 shrink-0 tabular-nums" dir="ltr">₪{s.amount.toLocaleString()}</span>
                     </button>
                   ))}
                 </div>
@@ -720,7 +731,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                 <button 
                   type="button"
                   onClick={() => { setIsFixed(false); setSelectedCategory(''); setIsCustomCategory(false); }} 
-                  className={`flex-1 min-w-0 py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 ${!isFixed ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                  className={`flex-1 min-w-0 min-h-[48px] py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98] ${!isFixed ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
                 >
                   <span>הוצאה משתנה</span>
                   <span className="text-[10px] font-normal opacity-80">חד פעמית</span>
@@ -728,7 +739,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                 <button 
                   type="button"
                   onClick={() => { setIsFixed(true); setSelectedCategory(''); setIsCustomCategory(false); }} 
-                  className={`flex-1 min-w-0 py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 ${isFixed ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                  className={`flex-1 min-w-0 min-h-[48px] py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98] ${isFixed ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
                 >
                   <span>הוצאה קבועה</span>
                   <span className="text-[10px] font-normal opacity-80">חוזרת כל חודש</span>
@@ -824,7 +835,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                 <div className="flex-1 min-w-0">
                   <p className="font-bold">מוגדרת כבר הוצאה קבועה בחודש זה ({existingSameMonthFixedTx.category})</p>
                   <p className="text-[11px] text-amber-700 mt-0.5 leading-relaxed">
-                    הוגדרה הוצאה קבועה של ₪{existingSameMonthFixedTx.amount.toLocaleString()} בעמוד &apos;הוספת הכנסות והוצאות&apos;. שמירת התנועה תעדכן את פרטי החיוב הנוכחי ותמנע כפילות.
+                    הוגדרה הוצאה קבועה של <span dir="ltr" className="tabular-nums font-bold">₪{existingSameMonthFixedTx.amount.toLocaleString()}</span> בעמוד &apos;הוספת הכנסות והוצאות&apos;. שמירת התנועה תעדכן את פרטי החיוב הנוכחי ותמנע כפילות.
                   </p>
                 </div>
               </div>
@@ -839,7 +850,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                   <span>⏱️</span> פרטי עבודה שעתית
                 </span>
                 {hourlyHours && hourlyRate && !isNaN(parseFloat(hourlyHours)) && !isNaN(parseFloat(hourlyRate)) && (
-                  <span className="text-xs font-black text-blue-700 bg-blue-100/90 px-2 py-0.5 rounded-full" dir="ltr">
+                  <span className="text-xs font-black text-blue-700 bg-blue-100/90 px-2 py-0.5 rounded-full tabular-nums" dir="ltr">
                     ₪{(parseFloat(hourlyHours) * parseFloat(hourlyRate)).toLocaleString()}
                   </span>
                 )}
@@ -851,6 +862,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                     type="number"
                     step="0.5"
                     min="0"
+                    dir="ltr"
                     value={hourlyHours}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -863,7 +875,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                       }
                     }}
                     placeholder="לדוגמה: 8"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-500 box-border max-w-full"
+                    className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-500 box-border max-w-full tabular-nums text-left"
                   />
                 </div>
                 <div className="space-y-1 min-w-0">
@@ -872,6 +884,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                     type="number"
                     step="1"
                     min="0"
+                    dir="ltr"
                     value={hourlyRate}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -884,7 +897,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                       }
                     }}
                     placeholder="לדוגמה: 120"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-500 box-border max-w-full"
+                    className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-500 box-border max-w-full tabular-nums text-left"
                   />
                 </div>
               </div>
@@ -902,7 +915,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                   <span>🗓️</span> פרטי משמרת יומית
                 </span>
                 {amount && !isNaN(parseFloat(amount)) && parseFloat(amount) > 0 && (
-                  <span className="text-xs font-black text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-full" dir="ltr">
+                  <span className="text-xs font-black text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-full tabular-nums" dir="ltr">
                     ₪{parseFloat(amount).toLocaleString()} למשמרת
                   </span>
                 )}
@@ -914,6 +927,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                     type="number"
                     step="0.5"
                     min="0"
+                    dir="ltr"
                     value={hourlyHours}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -926,7 +940,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                       }
                     }}
                     placeholder="לדוגמה: 8"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 box-border max-w-full"
+                    className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 box-border max-w-full tabular-nums text-left"
                   />
                 </div>
                 <div className="space-y-1 min-w-0">
@@ -935,6 +949,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                     type="number"
                     step="1"
                     min="0"
+                    dir="ltr"
                     value={hourlyRate}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -947,7 +962,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                       }
                     }}
                     placeholder="לדוגמה: 62.5"
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 box-border max-w-full"
+                    className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 box-border max-w-full tabular-nums text-left"
                   />
                 </div>
               </div>
@@ -983,7 +998,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                     ? 'לדוגמה: קריאת שירות ללקוח, תיקון תקלה, התקנה, ייעוץ...' 
                     : 'לדוגמה: משכורת חודשית, לקוח, החזר, העברה...') 
                 : 'לדוגמה: שופרסל, כוורת, זארה, קפה לנדוור, ארוחה עם חברים...'}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base sm:text-sm font-medium text-slate-700 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all placeholder:text-slate-400 box-border max-w-full"
+              className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base sm:text-sm font-medium text-slate-700 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all placeholder:text-slate-400 box-border max-w-full"
             />
           </div>
 
@@ -996,7 +1011,8 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                   type="date"
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 py-2.5 px-3 text-base sm:text-sm font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:border-blue-500 box-border max-w-full"
+                  dir="ltr"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 py-2.5 px-3 text-base sm:text-sm font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:border-blue-500 box-border max-w-full tabular-nums"
                 />
               </div>
             </div>
@@ -1018,7 +1034,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                       }
                     }
                   }}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 py-2.5 pr-10 pl-8 text-base sm:text-sm font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:border-blue-500 appearance-none box-border truncate max-w-full"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 py-2.5 pr-10 pl-8 text-base sm:text-sm font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:border-blue-500 appearance-none box-border truncate max-w-full cursor-pointer"
                 >
                   {(type === 'income'
                     ? ['העברה בנקאית', 'מזומן', 'Bit / PayBox']
@@ -1046,13 +1062,14 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                     inputMode="numeric"
                     pattern="[0-9]*"
                     maxLength={4}
+                    dir="ltr"
                     value={cardLast4 || ''}
                     onChange={e => {
                       const val = e.target.value.replace(/\D/g, '').slice(0, 4);
                       setCardLast4(val);
                     }}
                     placeholder="4092"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 py-2.5 pr-20 pl-3 text-base sm:text-sm font-mono font-bold tracking-widest text-slate-800 hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:bg-white box-border transition-all"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl h-11 py-2.5 pr-20 pl-3 text-base sm:text-sm font-mono font-bold tracking-widest text-slate-800 hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:bg-white box-border transition-all tabular-nums text-left"
                   />
                   {cardLast4 && cardLast4.length === 4 && (
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 pointer-events-none">
@@ -1076,7 +1093,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                 promptDeleteTransaction(editingTransaction);
                 handleClose();
               }}
-              className="px-4 sm:px-6 py-3.5 sm:py-4 rounded-2xl font-bold text-base sm:text-lg border-2 border-rose-500 text-rose-500 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
+              className="min-h-[52px] px-4 sm:px-6 py-3.5 sm:py-4 rounded-2xl font-bold text-base sm:text-lg border-2 border-rose-500 text-rose-500 hover:bg-rose-50 transition-all shrink-0 cursor-pointer c2s-btn-tap active:scale-[0.98]"
             >
               מחק
             </button>
@@ -1085,7 +1102,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
             type="button"
             onClick={handleSave}
             disabled={!amount || (!selectedCategory && !isCustomCategory) || (isCustomCategory && !customCategory)}
-            className={`flex-1 text-white rounded-2xl py-3.5 sm:py-4 font-bold text-base sm:text-lg transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`flex-1 min-h-[52px] text-white rounded-2xl py-3.5 sm:py-4 font-bold text-base sm:text-lg transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer c2s-btn-tap active:scale-[0.98] ${
               type === 'expense' ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
             }`}
           >

@@ -282,7 +282,12 @@ export default function TravelDocumentPouchModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
+        role="dialog"
+        aria-modal="true"
+        data-modal="true"
+      >
         <div 
           className="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
           dir="rtl"
@@ -301,7 +306,7 @@ export default function TravelDocumentPouchModal({
                   <span className="bg-blue-500/30 text-blue-200 border border-blue-400/30 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">
                     {trip.destination}
                   </span>
-                  <span className="bg-emerald-500/20 text-emerald-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">
+                  <span className="bg-emerald-500/20 text-emerald-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full tabular-nums">
                     {documents.length} מסמכים שמורים
                   </span>
                 </div>
@@ -314,7 +319,7 @@ export default function TravelDocumentPouchModal({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setIsAddingNew(!isAddingNew)}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 shadow-md active:scale-95 cursor-pointer"
+                className="min-h-[40px] bg-blue-600 hover:bg-blue-500 text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 shadow-md active:scale-[0.98] c2s-btn-tap cursor-pointer"
               >
                 <Plus size={16} />
                 <span className="hidden sm:inline">הוסף מסמך חדש</span>
@@ -322,7 +327,8 @@ export default function TravelDocumentPouchModal({
               </button>
               <button
                 onClick={onClose}
-                className="text-slate-300 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+                aria-label="סגור"
+                className="w-10 h-10 flex items-center justify-center text-slate-300 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
               >
                 <X size={20} />
               </button>
@@ -339,7 +345,8 @@ export default function TravelDocumentPouchModal({
                 </div>
                 <button 
                   onClick={() => setIsAddingNew(false)}
-                  className="text-slate-400 hover:text-slate-600 p-1"
+                  aria-label="סגור טופס"
+                  className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-white/60 transition-colors"
                 >
                   <X size={16} />
                 </button>
@@ -352,7 +359,7 @@ export default function TravelDocumentPouchModal({
                   <select
                     value={docCategory}
                     onChange={(e: any) => setDocCategory(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-blue-500"
+                    className="w-full min-h-[42px] bg-white border border-slate-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="flight">✈️ כרטיס טיסה / כרטיס עלייה למטוס</option>
                     <option value="hotel">🏨 אישור הזמנת מלון / וואוצ&apos;ר</option>
@@ -377,7 +384,7 @@ export default function TravelDocumentPouchModal({
                       docCategory === 'insurance' ? 'לדוגמה: פוליסת ביטוח הראל' :
                       'לדוגמה: כרטיסים לדיסנילנד'
                     }
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-blue-500"
+                    className="w-full min-h-[42px] bg-white border border-slate-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
@@ -394,7 +401,8 @@ export default function TravelDocumentPouchModal({
                           type="datetime-local"
                           value={flightDep}
                           onChange={(e) => setFlightDep(e.target.value)}
-                          className="w-full bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full"
+                          dir="ltr"
+                          className="w-full min-h-[40px] bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full tabular-nums"
                         />
                       </div>
                       <div className="min-w-0">
@@ -406,7 +414,8 @@ export default function TravelDocumentPouchModal({
                           type="datetime-local"
                           value={flightArr}
                           onChange={(e) => setFlightArr(e.target.value)}
-                          className="w-full bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full"
+                          dir="ltr"
+                          className="w-full min-h-[40px] bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full tabular-nums"
                         />
                       </div>
                     </div>
@@ -422,7 +431,8 @@ export default function TravelDocumentPouchModal({
                         type="date"
                         value={hotelCheckIn}
                         onChange={(e) => setHotelCheckIn(e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs font-medium"
+                        dir="ltr"
+                        className="w-full min-h-[40px] bg-white border border-slate-300 rounded-xl p-2 text-xs font-medium tabular-nums"
                       />
                     </div>
                     <div>
@@ -431,7 +441,8 @@ export default function TravelDocumentPouchModal({
                         type="date"
                         value={hotelCheckOut}
                         onChange={(e) => setHotelCheckOut(e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs font-medium"
+                        dir="ltr"
+                        className="w-full min-h-[40px] bg-white border border-slate-300 rounded-xl p-2 text-xs font-medium tabular-nums"
                       />
                     </div>
                   </>
@@ -445,7 +456,8 @@ export default function TravelDocumentPouchModal({
                     value={docPrice}
                     onChange={(e) => setDocPrice(e.target.value)}
                     placeholder="1200"
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs sm:text-sm font-medium"
+                    dir="ltr"
+                    className="w-full min-h-[40px] bg-white border border-slate-300 rounded-xl p-2 text-xs sm:text-sm font-medium tabular-nums text-left"
                   />
                   {docPrice && parseFloat(docPrice) > 0 && (
                     <label className="flex items-center gap-2 mt-1.5 cursor-pointer text-[11px] font-bold text-blue-700">
@@ -468,7 +480,7 @@ export default function TravelDocumentPouchModal({
                     value={docNotes}
                     onChange={(e) => setDocNotes(e.target.value)}
                     placeholder="לדוגמה: מושבים 14A, 14B • טרמינל 3"
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs sm:text-sm font-medium"
+                    className="w-full min-h-[40px] bg-white border border-slate-300 rounded-xl p-2 text-xs sm:text-sm font-medium"
                   />
                 </div>
               </div>
@@ -491,25 +503,26 @@ export default function TravelDocumentPouchModal({
                       </div>
                       <div className="min-w-0">
                         <p className="font-bold text-xs sm:text-sm text-slate-900 truncate">{fileName}</p>
-                        <p className="text-[11px] text-slate-500">{fileType === 'pdf' ? 'קובץ PDF' : 'קובץ תמונה'} • {formatFileSize(fileSize)}</p>
+                        <p className="text-[11px] text-slate-500 tabular-nums">{fileType === 'pdf' ? 'קובץ PDF' : 'קובץ תמונה'} • <span dir="ltr">{formatFileSize(fileSize)}</span></p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="text-xs font-bold text-blue-600 hover:text-blue-700 px-2 py-1 rounded-lg hover:bg-blue-50 transition-colors"
+                        className="min-h-[32px] text-xs font-bold text-blue-600 hover:text-blue-700 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition-colors c2s-btn-tap"
                       >
                         החלף
                       </button>
                       <button
                         type="button"
+                        aria-label="הסר קובץ"
                         onClick={() => {
                           setFileDataUrl('');
                           setFileName('');
                           setFileSize(0);
                         }}
-                        className="text-slate-400 hover:text-rose-600 p-1"
+                        className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
                       >
                         <X size={16} />
                       </button>
@@ -547,7 +560,7 @@ export default function TravelDocumentPouchModal({
                 <button
                   type="button"
                   onClick={() => setIsAddingNew(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                 >
                   ביטול
                 </button>
@@ -555,7 +568,7 @@ export default function TravelDocumentPouchModal({
                   type="button"
                   onClick={handleSaveDocument}
                   disabled={!docName.trim() || !fileDataUrl || isUploading}
-                  className="bg-blue-600 hover:bg-blue-500 disabled:bg-blue-300 text-white px-5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-95 cursor-pointer"
+                  className="min-h-[40px] bg-blue-600 hover:bg-blue-500 disabled:bg-blue-300 text-white px-5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-[0.98] c2s-btn-tap cursor-pointer"
                 >
                   שמור מסמך בפאוץ&apos;
                 </button>
@@ -573,12 +586,13 @@ export default function TravelDocumentPouchModal({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="חפש במסמכים לפי שם, חברת תעופה, מלון או הערה..."
-                className="w-full bg-white border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-xs font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full min-h-[40px] bg-white border border-slate-200 rounded-xl pr-9 pl-8 py-2 text-xs font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label="נקה חיפוש"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                 >
                   <X size={14} />
                 </button>
@@ -597,7 +611,7 @@ export default function TravelDocumentPouchModal({
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all border cursor-pointer ${
+                    className={`min-h-[34px] flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all border cursor-pointer c2s-btn-tap active:scale-[0.98] ${
                       isSelected
                         ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -606,7 +620,7 @@ export default function TravelDocumentPouchModal({
                     <span>{cat.icon}</span>
                     <span>{cat.label}</span>
                     {count > 0 && (
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums ${
                         isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                       }`}>
                         {count}
@@ -635,7 +649,7 @@ export default function TravelDocumentPouchModal({
                 </p>
                 <button
                   onClick={() => setIsAddingNew(true)}
-                  className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+                  className="min-h-[40px] bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm c2s-btn-tap active:scale-[0.98]"
                 >
                   <Plus size={14} />
                   <span>הוסף מסמך ראשון לפאוץ&apos;</span>
@@ -663,15 +677,17 @@ export default function TravelDocumentPouchModal({
                           <div className="flex items-center gap-1">
                             <button
                               onClick={() => setPreviewDoc(doc)}
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                              className="w-8 h-8 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer c2s-btn-tap"
                               title="צפה במסמך"
+                              aria-label="צפה במסמך"
                             >
                               <Eye size={15} />
                             </button>
                             <button
                               onClick={() => downloadDataUrl(doc.dataUrl, doc.fileName || doc.name)}
-                              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                              className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer c2s-btn-tap"
                               title="הורד קובץ"
+                              aria-label="הורד קובץ"
                             >
                               <Download size={15} />
                             </button>
@@ -681,8 +697,9 @@ export default function TravelDocumentPouchModal({
                                   onDeleteDocument(doc.id);
                                 }
                               }}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer c2s-btn-tap"
                               title="מחק מסמך"
+                              aria-label="מחק מסמך"
                             >
                               <Trash2 size={15} />
                             </button>
@@ -697,37 +714,37 @@ export default function TravelDocumentPouchModal({
                           <h4 className="font-black text-slate-900 text-sm leading-snug truncate">
                             {doc.name}
                           </h4>
-                          <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
+                          <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 truncate tabular-nums">
                             <span>{isPdf ? '📄 מסמך PDF' : '🖼️ תמונה'}</span>
-                            {doc.fileSize && <span>• {formatFileSize(doc.fileSize)}</span>}
+                            {doc.fileSize && <span dir="ltr">• {formatFileSize(doc.fileSize)}</span>}
                           </p>
                         </div>
 
                         {/* Dates info if available */}
                         {doc.dates && (doc.dates.departure || doc.dates.checkIn || doc.dates.date) && (
-                          <div className="mt-2 bg-slate-50 p-2 rounded-xl text-[11px] text-slate-600 space-y-0.5">
+                          <div className="mt-2 bg-slate-50 p-2 rounded-xl text-[11px] text-slate-600 space-y-0.5 tabular-nums">
                             {doc.dates.departure && (
                               <p className="flex items-center gap-1 truncate">
                                 <span>🛫 המראה:</span>
-                                <strong>{doc.dates.departure}</strong>
+                                <strong dir="ltr">{doc.dates.departure}</strong>
                               </p>
                             )}
                             {doc.dates.arrival && (
                               <p className="flex items-center gap-1 truncate text-slate-500">
                                 <span>🛬 נחיתה:</span>
-                                <strong>{doc.dates.arrival}</strong>
+                                <strong dir="ltr">{doc.dates.arrival}</strong>
                               </p>
                             )}
                             {doc.dates.checkIn && (
                               <p className="flex items-center gap-1 truncate">
                                 <span>🏨 צ&apos;ק-אין:</span>
-                                <strong>{doc.dates.checkIn}</strong>
+                                <strong dir="ltr">{doc.dates.checkIn}</strong>
                               </p>
                             )}
                             {doc.dates.checkOut && (
                               <p className="flex items-center gap-1 truncate text-slate-500">
                                 <span>🚪 צ&apos;ק-אאוט:</span>
-                                <strong>{doc.dates.checkOut}</strong>
+                                <strong dir="ltr">{doc.dates.checkOut}</strong>
                               </p>
                             )}
                           </div>
@@ -744,18 +761,18 @@ export default function TravelDocumentPouchModal({
                       {/* Bottom row: Thumbnail / Open Button */}
                       <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
                         {doc.price ? (
-                          <span className="text-xs font-bold text-slate-700" dir="ltr">
+                          <span className="text-xs font-bold text-slate-700 tabular-nums" dir="ltr">
                             ₪{doc.price.toLocaleString()}
                           </span>
                         ) : (
-                          <span className="text-[11px] text-slate-400">
-                            נוסף {new Date(doc.uploadedAt).toLocaleDateString('he-IL')}
+                          <span className="text-[11px] text-slate-400 tabular-nums">
+                            נוסף <span dir="ltr">{new Date(doc.uploadedAt).toLocaleDateString('he-IL')}</span>
                           </span>
                         )}
 
                         <button
                           onClick={() => setPreviewDoc(doc)}
-                          className="text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
+                          className="min-h-[34px] text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                         >
                           <Eye size={13} />
                           <span>צפה במסמך</span>
@@ -773,7 +790,7 @@ export default function TravelDocumentPouchModal({
             <span>טיפ: כל המסמכים נשמרים ומסונכרנים בענן לחשבונך.</span>
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold cursor-pointer transition-colors"
+              className="min-h-[38px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold cursor-pointer transition-colors c2s-btn-tap active:scale-[0.98]"
             >
               סגור
             </button>

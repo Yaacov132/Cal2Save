@@ -133,8 +133,10 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
             <h3 className="font-bold text-slate-800 text-sm">פרופיל משתמש ומסד נתונים</h3>
           </div>
           <button 
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-white text-slate-400 hover:text-slate-600 transition-colors"
+            aria-label="סגור"
+            className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white text-slate-400 hover:text-slate-600 transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
           >
             <X size={18} />
           </button>
@@ -156,27 +158,31 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                         type="text"
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
-                        className="text-xs font-bold border border-blue-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500 w-full"
+                        className="min-h-[36px] text-xs font-bold border border-blue-300 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500 w-full"
                         autoFocus
                       />
                       <button 
+                        type="button"
                         onClick={handleSaveName}
                         disabled={saving}
-                        className="p-1 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 shrink-0"
+                        aria-label="שמור שם"
+                        className="w-9 h-9 flex items-center justify-center rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 shrink-0 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                       >
                         <Check size={14} />
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <h4 className="font-black text-slate-800 text-base truncate">{user.displayName}</h4>
                       <button 
+                        type="button"
                         onClick={() => {
                           setNewName(user.displayName);
                           setEditingName(true);
                         }}
-                        className="text-slate-400 hover:text-blue-600"
+                        className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
                         title="ערוך שם"
+                        aria-label="ערוך שם"
                       >
                         <Edit2 size={13} />
                       </button>
@@ -205,7 +211,7 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                 </p>
                 <p className="flex justify-between">
                   <span>מזהה משתמש:</span>
-                  <span className="font-mono text-[10px] text-slate-500">{user.uid.slice(0, 14)}...</span>
+                  <span dir="ltr" className="font-mono text-[10px] text-slate-500">{user.uid.slice(0, 14)}...</span>
                 </p>
               </div>
 
@@ -228,14 +234,14 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                     {user.advisorFirm && <p className="truncate"><strong>עסק / משרד:</strong> {user.advisorFirm}</p>}
                     <p className="flex items-center justify-between">
                       <span><strong>קוד יועץ אישי:</strong></span>
-                      <code className="bg-white px-2 py-0.5 rounded border border-blue-200 font-mono font-black text-blue-900">
+                      <code dir="ltr" className="bg-white px-2 py-0.5 rounded border border-blue-200 font-mono font-black text-blue-900 tabular-nums">
                         {user.advisorCode || `ADV-${user.username?.toUpperCase() || user.uid.slice(0, 6)}`}
                       </code>
                     </p>
                     <Link 
                       href="/advisor" 
                       onClick={onClose}
-                      className="mt-2 w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-colors block text-center shadow-xs cursor-pointer"
+                      className="mt-2 w-full min-h-[42px] py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all text-center shadow-xs cursor-pointer c2s-btn-tap active:scale-[0.98]"
                     >
                       <Briefcase size={14} />
                       <span>כניסה למרחב יועץ פיננסי ←</span>
@@ -262,7 +268,7 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                           setIsActivatingAdvisor(false);
                         }
                       }}
-                      className="w-full py-2.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-2xs disabled:opacity-60"
+                      className="w-full min-h-[42px] py-2.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-2xs disabled:opacity-60 c2s-btn-tap active:scale-[0.98]"
                     >
                       {isActivatingAdvisor ? (
                         <>
@@ -283,7 +289,7 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                   type="button"
                   onClick={handleLogout}
                   disabled={isLoggingOut}
-                  className="w-full py-2.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 font-bold rounded-2xl border border-slate-200 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-2xs"
+                  className="w-full min-h-[44px] py-2.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 font-bold rounded-2xl border border-slate-200 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-2xs c2s-btn-tap active:scale-[0.98]"
                 >
                   {isLoggingOut ? (
                     <>
@@ -300,11 +306,12 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
 
                 {!showDeleteConfirm ? (
                   <button
+                    type="button"
                     onClick={() => {
                       setShowDeleteConfirm(true);
                       setDeleteError(null);
                     }}
-                    className="w-full py-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 font-medium rounded-xl transition-colors text-[11px] flex items-center justify-center gap-1.5"
+                    className="w-full min-h-[38px] py-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 font-medium rounded-xl transition-colors text-[11px] flex items-center justify-center gap-1.5 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                   >
                     <Trash2 size={13} />
                     מחיקת החשבון וכל הנתונים לצמיתות
@@ -331,7 +338,7 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                         placeholder="סיסמת החשבון הנוכחית"
                         value={deletePassword}
                         onChange={(e) => setDeletePassword(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-rose-200 rounded-xl bg-white focus:outline-none focus:ring-1 focus:ring-rose-500 text-slate-800"
+                        className="w-full min-h-[40px] text-xs px-3 py-1.5 border border-rose-200 rounded-xl bg-white focus:outline-none focus:ring-1 focus:ring-rose-500 text-slate-800"
                       />
                     </div>
 
@@ -343,9 +350,10 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
 
                     <div className="flex items-center gap-2 pt-1">
                       <button
+                        type="button"
                         onClick={handleDeleteAccount}
                         disabled={isDeleting}
-                        className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50"
+                        className="flex-1 min-h-[40px] py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                       >
                         {isDeleting ? (
                           <>
@@ -360,13 +368,14 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                         )}
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setShowDeleteConfirm(false);
                           setDeletePassword('');
                           setDeleteError(null);
                         }}
                         disabled={isDeleting}
-                        className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-600 font-bold rounded-xl border border-slate-200 text-xs transition-colors"
+                        className="min-h-[40px] py-2 px-3 bg-white hover:bg-slate-100 text-slate-600 font-bold rounded-xl border border-slate-200 text-xs transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                       >
                         בטל
                       </button>
@@ -390,7 +399,7 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
               <Link
                 href="/auth"
                 onClick={onClose}
-                className="inline-flex items-center justify-center gap-2 w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md transition-all"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs shadow-md transition-all c2s-btn-tap active:scale-[0.98]"
               >
                 מעבר להתחברות / הרשמה
                 <ExternalLink size={14} />
