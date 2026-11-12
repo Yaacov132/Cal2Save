@@ -152,8 +152,9 @@ export default function SubscriptionPage() {
         action={
           <button
             onClick={() => refreshSubscription()}
-            className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+            className="c2s-btn-tap active:scale-[0.98] p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer min-h-[40px]"
             title="רענן מצב מנוי מהשרת"
+            aria-label="רענן מצב מנוי מהשרת"
           >
             <RefreshCw size={14} className={subLoading ? 'animate-spin text-blue-600' : ''} />
             <span className="hidden sm:inline">רענן</span>
@@ -195,9 +196,9 @@ export default function SubscriptionPage() {
             )}
 
             {isTrial && (
-              <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
-                <Sparkles size={13} className="text-blue-300" />
-                תקופת ניסיון ({trialDaysLeft} ימים)
+              <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 tabular-nums">
+                <Sparkles size={13} className="text-blue-300 shrink-0" />
+                <span>תקופת ניסיון (<span dir="ltr">{trialDaysLeft}</span> ימים)</span>
               </span>
             )}
 
@@ -216,15 +217,15 @@ export default function SubscriptionPage() {
                 <p className="font-semibold text-slate-200">
                   הנך נמצא בתקופת ניסיון חינמית ל-45 ימים ללא כרטיס אשראי.
                 </p>
-                <p className="text-slate-400 text-[11px] mt-0.5">
-                  תקופת הניסיון מסתיימת ב-{subscription?.trialEndsAt ? new Date(subscription.trialEndsAt).toLocaleDateString('he-IL') : '45 יום'}.
+                <p className="text-slate-400 text-[11px] mt-0.5 tabular-nums">
+                  תקופת הניסיון מסתיימת ב-<span dir="ltr">{subscription?.trialEndsAt ? new Date(subscription.trialEndsAt).toLocaleDateString('he-IL') : '45 יום'}</span>.
                   בסיום הניסיון לא יבוצע שום חיוב אוטומטי אלא אם תבחר להפעיל מנוי.
                 </p>
               </div>
             )}
 
             {subscription?.status === 'active' && (
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 tabular-nums">
                 <div className="flex justify-between items-center text-slate-300">
                   <span>ערוץ רכישה:</span>
                   <span className="font-bold text-white">
@@ -242,13 +243,13 @@ export default function SubscriptionPage() {
                 )}
                 <div className="flex justify-between items-center text-slate-300">
                   <span>{subscription.autoRenew ? 'מועד החיוב הבא:' : 'מועד סיום הגישה:'}</span>
-                  <span className="font-bold text-white">
+                  <span className="font-bold text-white" dir="ltr">
                     {subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString('he-IL') : '-'}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-slate-300">
                   <span>מחיר חודשי:</span>
-                  <span className="font-bold text-emerald-400">19.90 ₪ / חודש</span>
+                  <span className="font-bold text-emerald-400" dir="ltr">₪19.90 / חודש</span>
                 </div>
               </div>
             )}
@@ -265,7 +266,7 @@ export default function SubscriptionPage() {
             <div className="pt-1 flex justify-end">
               <button
                 onClick={() => setShowCancelModal(true)}
-                className="text-xs text-slate-400 hover:text-rose-300 underline font-medium transition-colors cursor-pointer"
+                className="text-xs text-slate-400 hover:text-rose-300 underline font-medium transition-colors cursor-pointer py-1 px-2"
               >
                 ביטול חידוש אוטומטי
               </button>
@@ -283,7 +284,7 @@ export default function SubscriptionPage() {
               <p className="text-xs text-slate-500 mt-0.5">כל הכלים המתקדמים לחיסכון, מעקב ושליטה פיננסית</p>
             </div>
             <div className="text-right sm:text-left">
-              <div className="text-2xl font-black text-blue-600">19.90 ₪</div>
+              <div className="text-2xl font-black text-blue-600 tabular-nums" dir="ltr">₪19.90</div>
               <div className="text-[11px] text-slate-400 font-medium">חיוב חודשי אוטומטי • ביטול בכל עת</div>
             </div>
           </div>
@@ -340,7 +341,7 @@ export default function SubscriptionPage() {
             <button
               onClick={handlePrimaryPurchase}
               disabled={initiatingCheckout}
-              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-sm"
+              className="c2s-btn-tap active:scale-[0.98] w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-sm min-h-[48px]"
             >
               {initiatingCheckout ? (
                 <>
@@ -350,7 +351,7 @@ export default function SubscriptionPage() {
               ) : (
                 <>
                   <CreditCard size={18} />
-                  <span>הפעל מנוי חודשי ב-19.90 ₪</span>
+                  <span>הפעל מנוי חודשי ב-<span dir="ltr" className="tabular-nums">₪19.90</span></span>
                 </>
               )}
             </button>
@@ -364,37 +365,39 @@ export default function SubscriptionPage() {
       {/* Cancellation Modal */}
       {showCancelModal && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
           role="dialog"
           aria-modal="true"
+          data-modal="true"
         >
           <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2 text-rose-600">
-                <AlertCircle size={22} />
+                <AlertCircle size={22} className="shrink-0" />
                 <h3 className="font-black text-slate-800 text-base">ביטול חידוש מנוי אוטומטי</h3>
               </div>
               <button
                 onClick={() => { setShowCancelModal(false); setCancelResult(null); }}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="c2s-btn-tap active:scale-[0.98] w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-sm font-bold cursor-pointer"
+                aria-label="סגור"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed tabular-nums">
               האם אתה בטוח שברצונך לבטל את החידוש האוטומטי?
               <br />
-              <strong>לתשומת לבך:</strong> הגישה לכל תכונות הפרימיום תישאר פתוחה עד לסיום החודש שכבר שילמת עליו (עד {subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString('he-IL') : 'סוף התקופה'}).
+              <strong>לתשומת לבך:</strong> הגישה לכל תכונות הפרימיום תישאר פתוחה עד לסיום החודש שכבר שילמת עליו (עד <span dir="ltr">{subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString('he-IL') : 'סוף התקופה'}</span>).
               לא יבוצע חיוב בחודש הבא.
             </p>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-600">סיבת הביטול (אופציונלי):</label>
+              <label className="text-[11px] font-bold text-slate-600 block">סיבת הביטול (אופציונלי):</label>
               <select
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-blue-500"
+                className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-blue-500 min-h-[44px]"
               >
                 <option value="לא זקוק לזה כרגע">לא זקוק לזה כרגע</option>
                 <option value="מחיר גבוה מדי">מחיר גבוה מדי</option>
@@ -414,7 +417,7 @@ export default function SubscriptionPage() {
               <button
                 type="button"
                 onClick={() => { setShowCancelModal(false); setCancelResult(null); }}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="c2s-btn-tap active:scale-[0.98] px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all cursor-pointer min-h-[42px]"
               >
                 חזור (השאר מנוי פעיל)
               </button>
@@ -424,7 +427,7 @@ export default function SubscriptionPage() {
                   type="button"
                   onClick={handleConfirmCancel}
                   disabled={canceling}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="c2s-btn-tap active:scale-[0.98] px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[42px]"
                 >
                   {canceling ? <Loader2 size={14} className="animate-spin" /> : null}
                   <span>אשר ביטול חידוש</span>

@@ -195,22 +195,22 @@ function CheckoutContent() {
         </div>
 
         {/* Receipt Box */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs space-y-2 text-right">
+        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs space-y-2 text-right tabular-nums">
           <div className="flex justify-between text-slate-600">
             <span>מספר אסמכתא:</span>
-            <span className="font-mono font-bold text-slate-800">{completedOrder?.orderId || 'TRAN-SUCCESS'}</span>
+            <span className="font-mono font-bold text-slate-800" dir="ltr">{completedOrder?.orderId || 'TRAN-SUCCESS'}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>סכום שחויב:</span>
-            <span className="font-bold text-slate-800">19.90 ₪</span>
+            <span className="font-bold text-slate-800" dir="ltr">₪19.90</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>אמצעי תשלום:</span>
-            <span className="font-mono text-slate-800">**** {completedOrder?.cardLast4 || '4092'}</span>
+            <span className="font-mono text-slate-800" dir="ltr">**** {completedOrder?.cardLast4 || '4092'}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>מועד החידוש הבא:</span>
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-slate-800" dir="ltr">
               {completedOrder?.nextPeriodEnd ? new Date(completedOrder.nextPeriodEnd).toLocaleDateString('he-IL') : 'בעוד חודש'}
             </span>
           </div>
@@ -220,13 +220,13 @@ function CheckoutContent() {
         <div className="space-y-2 pt-2">
           <a
             href="cal2save://subscription-return?status=success"
-            className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-md text-xs transition-all"
+            className="c2s-btn-tap active:scale-[0.98] w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-md text-xs transition-all min-h-[46px]"
           >
             חזרה לאפליקציית Cal2Save
           </a>
           <Link
             href="/"
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
+            className="c2s-btn-tap active:scale-[0.98] w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors min-h-[42px]"
           >
             או המשך לשימוש בדפדפן
           </Link>
@@ -244,7 +244,7 @@ function CheckoutContent() {
           <Logo size="lg" />
         </div>
         <h1 className="text-xl sm:text-2xl font-black text-slate-800 flex items-center justify-center gap-2">
-          <Lock size={20} className="text-emerald-600" />
+          <Lock size={20} className="text-emerald-600 shrink-0" />
           עמוד תשלום מאובטח (Tranzila)
         </h1>
         <p className="text-xs text-slate-500">
@@ -257,18 +257,18 @@ function CheckoutContent() {
         <div className="flex justify-between items-center border-b border-slate-100 pb-3">
           <div>
             <h2 className="font-black text-slate-800 text-sm">Cal2Save פרימיום חודשי</h2>
-            <p className="text-[11px] text-slate-400">חשבון משויך: {sessionData?.email || user?.email || 'משתמש Cal2Save'}</p>
+            <p className="text-[11px] text-slate-400">חשבון משויך: <span dir="ltr">{sessionData?.email || user?.email || 'משתמש Cal2Save'}</span></p>
           </div>
           <div className="text-left">
-            <span className="text-lg font-black text-blue-600">19.90 ₪</span>
+            <span className="text-lg font-black text-blue-600 tabular-nums" dir="ltr">₪19.90</span>
             <span className="text-[10px] text-slate-400 block">/ חודש</span>
           </div>
         </div>
 
-        <div className="text-[11px] text-slate-500 space-y-1">
+        <div className="text-[11px] text-slate-500 space-y-1 tabular-nums">
           <div className="flex justify-between">
             <span>חיוב מיידי:</span>
-            <span className="font-bold text-slate-700">19.90 ₪</span>
+            <span className="font-bold text-slate-700" dir="ltr">₪19.90</span>
           </div>
           <div className="flex justify-between">
             <span>תדירות חיוב:</span>
@@ -295,7 +295,7 @@ function CheckoutContent() {
           <button
             type="button"
             onClick={() => setTestCard('success')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+            className={`c2s-btn-tap active:scale-[0.98] px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer min-h-[36px] ${
               testScenario === 'success' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'
             }`}
           >
@@ -304,7 +304,7 @@ function CheckoutContent() {
           <button
             type="button"
             onClick={() => setTestCard('decline')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+            className={`c2s-btn-tap active:scale-[0.98] px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer min-h-[36px] ${
               testScenario === 'decline' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'
             }`}
           >
@@ -313,7 +313,7 @@ function CheckoutContent() {
           <button
             type="button"
             onClick={() => setTestCard('expired')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+            className={`c2s-btn-tap active:scale-[0.98] px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer min-h-[36px] ${
               testScenario === 'expired' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-700 border-slate-200'
             }`}
           >
@@ -325,7 +325,7 @@ function CheckoutContent() {
       {/* Payment Form */}
       <form onSubmit={handleSubmitPayment} className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-3 text-slate-800">
-          <CreditCard size={18} className="text-blue-600" />
+          <CreditCard size={18} className="text-blue-600 shrink-0" />
           <h3 className="font-black text-sm">פרטי אמצעי תשלום</h3>
         </div>
 
@@ -338,7 +338,7 @@ function CheckoutContent() {
               placeholder="ישראל ישראלי"
               value={cardHolder}
               onChange={(e) => setCardHolder(e.target.value)}
-              className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50"
+              className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50 min-h-[44px]"
             />
           </div>
 
@@ -351,7 +351,7 @@ function CheckoutContent() {
               placeholder="4580 **** **** 4092"
               value={cardNumber}
               onChange={(e) => setCardNumber(e.target.value)}
-              className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50 font-mono text-left"
+              className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50 font-mono tabular-nums text-left min-h-[44px]"
             />
           </div>
 
@@ -365,7 +365,7 @@ function CheckoutContent() {
                 placeholder="12/29"
                 value={cardExpiry}
                 onChange={(e) => setCardExpiry(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50 font-mono text-center"
+                className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50 font-mono tabular-nums text-center min-h-[44px]"
               />
             </div>
             <div>
@@ -378,7 +378,7 @@ function CheckoutContent() {
                 placeholder="•••"
                 value={cardCvv}
                 onChange={(e) => setCardCvv(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50 font-mono text-center"
+                className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500 bg-slate-50/50 font-mono tabular-nums text-center min-h-[44px]"
               />
             </div>
           </div>
@@ -386,7 +386,7 @@ function CheckoutContent() {
 
         {/* Mandatory User Consent Checkbox */}
         <div className="pt-2 border-t border-slate-100">
-          <label className="flex items-start gap-2.5 cursor-pointer select-none">
+          <label className="flex items-start gap-2.5 cursor-pointer select-none py-1">
             <input
               type="checkbox"
               required
@@ -395,7 +395,7 @@ function CheckoutContent() {
               className="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-4 w-4 shrink-0"
             />
             <span className="text-[11px] text-slate-600 leading-relaxed">
-              אני מאשר/ת את תנאי המנוי, חיוב חודשי אוטומטי של 19.90 ₪, ומאשר/ת שקראתי את מדיניות הביטול לפיה ניתן לבטל את המנוי בכל עת.
+              אני מאשר/ת את תנאי המנוי, חיוב חודשי אוטומטי של <span dir="ltr" className="tabular-nums font-bold">₪19.90</span>, ומאשר/ת שקראתי את מדיניות הביטול לפיה ניתן לבטל את המנוי בכל עת.
             </span>
           </label>
         </div>
@@ -410,7 +410,7 @@ function CheckoutContent() {
         <button
           type="submit"
           disabled={submitting || !termsAccepted}
-          className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-xs sm:text-sm"
+          className="c2s-btn-tap active:scale-[0.98] w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-xs sm:text-sm min-h-[48px]"
         >
           {submitting ? (
             <>
@@ -420,7 +420,7 @@ function CheckoutContent() {
           ) : (
             <>
               <Lock size={16} />
-              <span>אישור תשלום 19.90 ₪ והפעלת מנוי</span>
+              <span>אישור תשלום <span dir="ltr" className="tabular-nums">₪19.90</span> והפעלת מנוי</span>
             </>
           )}
         </button>
