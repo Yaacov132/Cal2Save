@@ -146,10 +146,10 @@ export default function WishlistPage() {
       {/* Settings Bar */}
       <div className="bg-white border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm">
         <div className="flex items-center gap-2">
-          <Sparkles className="text-rose-500" size={18} />
+          <Sparkles className="text-rose-500 shrink-0" size={18} />
           <span className="text-sm font-bold text-slate-700">שכר שעתי אישי לחישוב שעות עבודה פר רכישה:</span>
         </div>
-        <div className="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus-within:ring-2 focus-within:ring-rose-500 w-full sm:w-48">
+        <div className="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus-within:ring-2 focus-within:ring-rose-500 w-full sm:w-48 min-h-[44px]">
           <span className="text-slate-500 font-bold ml-2">₪</span>
           <input 
             type="number" 
@@ -158,7 +158,8 @@ export default function WishlistPage() {
               setHourlyWage(e.target.value);
               saveWishlist(items, e.target.value);
             }}
-            className="bg-transparent w-full focus:outline-none font-bold text-base text-slate-800"
+            dir="ltr"
+            className="bg-transparent w-full focus:outline-none font-bold text-base text-slate-800 tabular-nums"
             placeholder="50"
           />
         </div>
@@ -171,19 +172,20 @@ export default function WishlistPage() {
           placeholder="מה בא לך לקנות? (למשל: סמארטפון, נעלי ריצה, גאדג'ט...)"
           value={newItemName}
           onChange={e => setNewItemName(e.target.value)}
-          className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium text-slate-800 text-sm"
+          className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium text-slate-800 text-sm min-h-[46px]"
         />
         <input
           type="number"
           placeholder="מחיר משוער (₪)"
           value={newItemPrice}
           onChange={e => setNewItemPrice(e.target.value)}
-          className="w-full sm:w-48 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium text-slate-800 text-sm"
+          dir="ltr"
+          className="w-full sm:w-48 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-500 font-bold text-slate-800 text-sm tabular-nums min-h-[46px]"
           min="1"
         />
         <button
           type="submit"
-          className="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-6 rounded-xl transition-colors shadow-md shadow-rose-500/20 whitespace-nowrap flex items-center justify-center gap-2 cursor-pointer"
+          className="c2s-btn-tap active:scale-[0.98] bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md shadow-rose-500/20 whitespace-nowrap flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
         >
           <Plus size={18} />
           הוסף להשהייה
@@ -204,17 +206,17 @@ export default function WishlistPage() {
 
           return (
             <div key={item.id} className={`bg-white border-2 rounded-3xl p-6 shadow-sm flex flex-col transition-all ${isReady ? 'border-emerald-200' : 'border-rose-100'}`}>
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="font-bold text-lg text-slate-800">{item.name}</h3>
-                  <div className="text-2xl font-black text-slate-800 mt-1">₪{item.price.toLocaleString()}</div>
+              <div className="flex justify-between items-start mb-4 gap-3">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-bold text-lg text-slate-800 truncate" title={item.name}>{item.name}</h3>
+                  <div className="text-2xl font-black text-slate-800 mt-1 tabular-nums" dir="ltr">₪{item.price.toLocaleString()}</div>
                 </div>
                 {isReady ? (
-                  <div className="bg-emerald-100 text-emerald-600 p-3 rounded-xl">
+                  <div className="bg-emerald-100 text-emerald-600 p-3 rounded-xl shrink-0">
                     <Unlock size={24} />
                   </div>
                 ) : (
-                  <div className="bg-rose-100 text-rose-600 p-3 rounded-xl">
+                  <div className="bg-rose-100 text-rose-600 p-3 rounded-xl shrink-0">
                     <Lock size={24} />
                   </div>
                 )}
@@ -224,7 +226,7 @@ export default function WishlistPage() {
               <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100">
                 <p className="text-sm font-bold text-slate-700 mb-1">מדד שעות עבודה:</p>
                 <p className="text-slate-600 text-sm">
-                  כדי לקנות את זה, תצטרך לעבוד <strong className="text-indigo-600 text-lg mx-1">{workHoursCost.toFixed(1)}</strong> שעות נטו.
+                  כדי לקנות את זה, תצטרך לעבוד <strong className="text-indigo-600 text-lg mx-1 tabular-nums" dir="ltr">{workHoursCost.toFixed(1)}</strong> שעות נטו.
                 </p>
               </div>
 
@@ -236,21 +238,21 @@ export default function WishlistPage() {
                       הסתיים זמן ההמתנה! עדיין רוצה לקנות?
                     </div>
                     <div className="flex gap-2">
-                      <button onClick={() => removeItem(item.id)} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition-colors cursor-pointer text-sm">
+                      <button onClick={() => removeItem(item.id)} className="c2s-btn-tap active:scale-[0.98] flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition-all cursor-pointer text-sm min-h-[44px]">
                         קניתי
                       </button>
-                      <button onClick={() => removeItem(item.id)} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition-colors cursor-pointer text-sm">
+                      <button onClick={() => removeItem(item.id)} className="c2s-btn-tap active:scale-[0.98] flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl transition-all cursor-pointer text-sm min-h-[44px]">
                         ויתרתי וחסכתי!
                       </button>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="flex items-center text-rose-600 font-bold mb-4 bg-rose-50 p-3 rounded-xl text-xs sm:text-sm">
+                    <div className="flex items-center text-rose-600 font-bold mb-4 bg-rose-50 p-3 rounded-xl text-xs sm:text-sm tabular-nums">
                       <Clock className="ml-2 shrink-0" size={18} />
-                      נעול להשהייה: {hoursLeft} שעות ו-{minutesLeft} דקות
+                      <span>נעול להשהייה: <span dir="ltr">{hoursLeft}</span> שעות ו-<span dir="ltr">{minutesLeft}</span> דקות</span>
                     </div>
-                    <button onClick={() => removeItem(item.id)} className="w-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm">
+                    <button onClick={() => removeItem(item.id)} className="c2s-btn-tap active:scale-[0.98] w-full bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer text-sm min-h-[44px]">
                       <Trash2 size={16} />
                       התחרטתי ומחקתי
                     </button>
