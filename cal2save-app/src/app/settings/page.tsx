@@ -105,7 +105,7 @@ export default function SettingsPage() {
               e.stopPropagation();
               setIsProfileModalOpen(true);
             }}
-            className="text-blue-600 font-bold text-xs bg-white border border-blue-200 px-3 py-1.5 rounded-xl shadow-2xs hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
+            className="min-h-[36px] flex items-center justify-center text-blue-600 font-bold text-xs bg-white border border-blue-200 px-3 py-1.5 rounded-xl shadow-2xs hover:bg-blue-600 hover:text-white transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
           >
             ערוך
           </button>
@@ -129,7 +129,7 @@ export default function SettingsPage() {
                   </span>
                 )}
                 {isTrial && (
-                  <span className="bg-blue-100 text-blue-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                  <span className="bg-blue-100 text-blue-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full tabular-nums">
                     ניסיון ({trialDaysLeft} ימים)
                   </span>
                 )}
@@ -137,7 +137,7 @@ export default function SettingsPage() {
               <p className="text-[11px] text-slate-500">ניהול מסלול פרימיום, תאריכי חיוב וביטול מנוי</p>
             </div>
           </div>
-          <span className="text-amber-600 font-bold text-xs bg-white border border-amber-200 px-3 py-1.5 rounded-xl shadow-2xs group-hover:bg-amber-500 group-hover:text-white transition-all">
+          <span className="min-h-[36px] flex items-center justify-center text-amber-600 font-bold text-xs bg-white border border-amber-200 px-3 py-1.5 rounded-xl shadow-2xs group-hover:bg-amber-500 group-hover:text-white transition-all">
             נהל
           </span>
         </Link>
@@ -182,7 +182,7 @@ export default function SettingsPage() {
                     <span className="text-sm font-bold text-white">מפתח סנכרון אישי (Sync Token):</span>
                     <span className="text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/40 px-2 py-0.5 rounded-full font-mono">פרטי</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5 font-mono">{syncToken || 'טוען מפתח...'}</p>
+                  <p dir="ltr" className="text-xs text-slate-400 mt-0.5 font-mono tabular-nums text-left">{syncToken || 'טוען מפתח...'}</p>
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                   <button
@@ -191,7 +191,7 @@ export default function SettingsPage() {
                       setCopiedToken(true);
                       setTimeout(() => setCopiedToken(false), 2000);
                     }}
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition-colors"
+                    className="flex-1 sm:flex-none min-h-[38px] flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                   >
                     <Copy size={13} />
                     <span>{copiedToken ? 'הועתק!' : 'העתק מפתח'}</span>
@@ -202,8 +202,9 @@ export default function SettingsPage() {
                         regenerateSyncToken();
                       }
                     }}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
+                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                     title="רענן מפתח"
+                    aria-label="רענן מפתח"
                   >
                     <RefreshCw size={14} />
                   </button>
@@ -213,7 +214,7 @@ export default function SettingsPage() {
               {/* Guide Modal Trigger Button */}
               <button
                 onClick={() => setIsGuideModalOpen(true)}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-3 px-4 rounded-2xl shadow-lg transition-all active:scale-[0.98] text-xs sm:text-sm cursor-pointer"
+                className="w-full min-h-[46px] flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-3 px-4 rounded-2xl shadow-lg transition-all active:scale-[0.98] c2s-btn-tap text-xs sm:text-sm cursor-pointer"
               >
                 <Sparkles size={16} />
                 <span>פתח מדריך התקנה מלא שלב־אחר־שלב (4 שלבים)</span>
@@ -231,7 +232,7 @@ export default function SettingsPage() {
                       <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">סימולציה</span>
                     </div>
                     <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                      בודק שהאפליקציה מקבלת סכום (49.90 ₪), מזינה את בית העסק ("סופר-פארם") ישירות להערה, קולטת תאריך ומבצעת מניעת כפילויות.
+                      בודק שהאפליקציה מקבלת סכום (<span dir="ltr" className="tabular-nums">₪49.90</span>), מזינה את בית העסק ("סופר-פארם") ישירות להערה, קולטת תאריך ומבצעת מניעת כפילויות.
                       <span className="block text-[11px] text-amber-300/90 mt-0.5">
                         ⚠️ שים לב: בדיקה זו בודקת את האפליקציה בלבד, ואינה מהווה בדיקה לחילוץ נתונים מ-Wallet במכשיר.
                       </span>
@@ -240,7 +241,7 @@ export default function SettingsPage() {
                 </div>
                 <button
                   onClick={handleRunSimulation}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all active:scale-95 shrink-0"
+                  className="w-full sm:w-auto min-h-[40px] flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98] c2s-btn-tap shrink-0 cursor-pointer"
                 >
                   <span>הרץ סימולציית קליטה</span>
                 </button>
@@ -272,7 +273,7 @@ export default function SettingsPage() {
                     href="https://www.icloud.com/shortcuts/4b4c272cdeff40cc9f5a295ba1231f93"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs sm:text-sm py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98]"
+                    className="min-h-[46px] flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs sm:text-sm py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] c2s-btn-tap"
                   >
                     <svg className="w-4 h-4 text-white" viewBox="0 0 384 512" fill="currentColor">
                       <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
@@ -284,7 +285,7 @@ export default function SettingsPage() {
                   <a 
                     href="/Cal2Save.shortcut"
                     download="Cal2Save.shortcut"
-                    className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98]"
+                    className="min-h-[46px] flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] c2s-btn-tap"
                   >
                     <span>📥</span>
                     <span>הורדת קובץ קיצור ישיר (.shortcut)</span>
@@ -345,7 +346,7 @@ export default function SettingsPage() {
                       setCopiedUrl(true);
                       setTimeout(() => setCopiedUrl(false), 2000);
                     }}
-                    className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded-lg text-xs font-bold"
+                    className="min-h-[34px] flex items-center justify-center bg-blue-600 hover:bg-blue-500 text-white px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                   >
                     {copiedUrl ? 'הועתק!' : 'העתק כתובת'}
                   </button>
@@ -383,7 +384,7 @@ export default function SettingsPage() {
                         regenerateSyncToken();
                       }
                     }}
-                    className="bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-colors shrink-0 cursor-pointer shadow-sm"
+                    className="min-h-[38px] flex items-center justify-center bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-colors shrink-0 cursor-pointer shadow-sm c2s-btn-tap active:scale-[0.98]"
                   >
                     פסילת מפתח והחלפה בחדש
                   </button>
@@ -407,7 +408,7 @@ export default function SettingsPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="font-bold text-slate-800 text-xs sm:text-sm">מיפוי כרטיסי אשראי ואמצעי תשלום</h3>
-                  <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
+                  <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-1.5 py-0.2 rounded-full tabular-nums">
                     {paymentCards.length} כרטיסים
                   </span>
                 </div>
@@ -432,13 +433,13 @@ export default function SettingsPage() {
                 {paymentCards.map(c => (
                   <div key={c.id} className="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-mono font-bold text-slate-700 text-xs shadow-sm">
+                      <div dir="ltr" className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-mono font-bold text-slate-700 text-xs shadow-sm tabular-nums">
                         *{c.last4}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="font-bold text-slate-800 text-sm">{c.name}</h4>
-                          <span className="font-mono text-[9px] bg-slate-200/80 text-slate-600 px-1.5 py-0.5 rounded" title="מזהה קבוע לאוטומציה">
+                          <span dir="ltr" className="font-mono text-[9px] bg-slate-200/80 text-slate-600 px-1.5 py-0.5 rounded tabular-nums" title="מזהה קבוע לאוטומציה">
                             ID: {c.id}
                           </span>
                         </div>
@@ -453,7 +454,7 @@ export default function SettingsPage() {
                           navigator.clipboard.writeText(`card_id=${c.id}`);
                           alert(`הפרמטר card_id=${c.id} הועתק! הדבק אותו באוטומציה של כרטיס זה.`);
                         }}
-                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg text-xs font-bold"
+                        className="min-h-[36px] px-2.5 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded-lg text-xs font-bold transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                         title="העתק פרמטר card_id לקיצורים"
                       >
                         העתק ID
@@ -464,8 +465,9 @@ export default function SettingsPage() {
                             deletePaymentCard(c.id);
                           }
                         }}
-                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                        className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                         title="מחק כרטיס"
+                        aria-label={`מחק כרטיס ${c.name}`}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -480,7 +482,7 @@ export default function SettingsPage() {
                   <span>💡</span> פתרון לשני כרטיסים מאותו מותג (למשל שני כרטיסי Mastercard):
                 </p>
                 <p className="text-[11px] text-amber-800/90 leading-relaxed">
-                  אם שניהם מחזירים מ-Wallet את אותו השם, באפליקציית הקיצורים צור אוטומציה נפרדת לכל כרטיס ב-Wallet, והוסף בקישור של כל אוטומציה את הפרמטר הייעודי שלו: <code className="bg-amber-100 px-1 rounded font-mono">card_id=card-1</code> לראשון ו-<code className="bg-amber-100 px-1 rounded font-mono">card_id=card-2</code> לשני. כך האפליקציה תדע להבדיל ביניהם בוודאות מלאה!
+                  אם שניהם מחזירים מ-Wallet את אותו השם, באפליקציית הקיצורים צור אוטומציה נפרדת לכל כרטיס ב-Wallet, והוסף בקישור של כל אוטומציה את הפרמטר הייעודי שלו: <code dir="ltr" className="bg-amber-100 px-1 rounded font-mono">card_id=card-1</code> לראשון ו-<code dir="ltr" className="bg-amber-100 px-1 rounded font-mono">card_id=card-2</code> לשני. כך האפליקציה תדע להבדיל ביניהם בוודאות מלאה!
                 </p>
               </div>
 
@@ -497,7 +499,7 @@ export default function SettingsPage() {
                         value={newCardName}
                         onChange={e => setNewCardName(e.target.value)}
                         placeholder="שם הכרטיס..."
-                        className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+                        className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
                       />
                     </div>
                     <div>
@@ -509,7 +511,8 @@ export default function SettingsPage() {
                         value={newCardLast4}
                         onChange={e => setNewCardLast4(e.target.value)}
                         placeholder="למשל 4092"
-                        className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+                        dir="ltr"
+                        className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500 font-mono tabular-nums text-left"
                       />
                     </div>
                     <div>
@@ -519,7 +522,7 @@ export default function SettingsPage() {
                         value={newCardWalletLabel}
                         onChange={e => setNewCardWalletLabel(e.target.value)}
                         placeholder="למשל Mastercard / Cal"
-                        className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+                        className="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
                       />
                     </div>
                   </div>
@@ -527,13 +530,13 @@ export default function SettingsPage() {
                     <button 
                       type="button" 
                       onClick={() => setIsAddingCard(false)}
-                      className="px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-700"
+                      className="min-h-[38px] px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer c2s-btn-tap active:scale-[0.98]"
                     >
                       ביטול
                     </button>
                     <button 
                       type="submit" 
-                      className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-1.5 rounded-xl transition-colors"
+                      className="min-h-[38px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-1.5 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
                     >
                       שמור כרטיס
                     </button>
@@ -542,7 +545,7 @@ export default function SettingsPage() {
               ) : (
                 <button
                   onClick={() => setIsAddingCard(true)}
-                  className="w-full py-2.5 border border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/50 rounded-2xl text-xs font-bold text-slate-600 hover:text-emerald-700 flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full min-h-[44px] py-2.5 border border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/50 rounded-2xl text-xs font-bold text-slate-600 hover:text-emerald-700 flex items-center justify-center gap-1.5 transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
                 >
                   <Plus size={15} />
                   <span>הוסף כרטיס אשראי למיפוי</span>
@@ -619,7 +622,7 @@ export default function SettingsPage() {
                             navigator.clipboard.writeText("https://cal2save.web.app/?raw_text=[not_title] [not_ticker]");
                             alert('הקישור לאנדרואיד הועתק ללוח! הדבק אותו בפעולה ב-MacroDroid.');
                           }}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold w-fit"
+                          className="min-h-[34px] bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold w-fit cursor-pointer c2s-btn-tap active:scale-[0.98]"
                         >
                           העתק קישור
                         </button>
@@ -657,7 +660,7 @@ export default function SettingsPage() {
               </p>
             </div>
           </div>
-          <span className="text-blue-600 font-bold text-xs bg-white border border-blue-200 px-3 py-1.5 rounded-xl shadow-2xs hover:bg-blue-50 transition-all">
+          <span className="min-h-[36px] flex items-center justify-center text-blue-600 font-bold text-xs bg-white border border-blue-200 px-3 py-1.5 rounded-xl shadow-2xs hover:bg-blue-50 transition-all">
             {currentAdvisorLabel}
           </span>
         </div>
@@ -678,7 +681,7 @@ export default function SettingsPage() {
           </div>
           <button 
             type="button"
-            className={`font-bold text-xs px-3 py-1.5 rounded-xl border shadow-2xs transition-colors ${
+            className={`min-h-[36px] flex items-center justify-center font-bold text-xs px-3 py-1.5 rounded-xl border shadow-2xs transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98] ${
               gSheetConnected 
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -702,7 +705,7 @@ export default function SettingsPage() {
               <p className="text-[11px] text-slate-500">אבטחת מידע, סריקות עו״ש, תנאי שימוש וזכויות משתמש</p>
             </div>
           </div>
-          <span className="text-xs text-blue-600 font-bold flex items-center gap-1">
+          <span className="min-h-[36px] px-2.5 flex items-center gap-1 text-xs text-blue-600 font-bold">
             צפה <ExternalLink size={12} />
           </span>
         </Link>

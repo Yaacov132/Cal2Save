@@ -274,7 +274,7 @@ export default function AutoSyncSettings() {
             onClick={() => {
               alert('להתקנה באנדרואיד דרך כרום:\n1. לחץ על שלוש הנקודות (⋮) בפינה העליונה בדפדפן.\n2. בחר "התקנת אפליקציה" (או "הוסף למסך הבית").\n3. האפליקציה תותקן כאפליקציית אנדרואיד מלאה במסך הבית שלך!');
             }}
-            className="flex items-center justify-center gap-2 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98]"
+            className="min-h-[42px] flex items-center justify-center gap-2 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] c2s-btn-tap cursor-pointer"
           >
             <Smartphone size={16} />
             <span>התקנה מהירה מהדפדפן (PWA)</span>
@@ -299,7 +299,7 @@ export default function AutoSyncSettings() {
                 )}
               </h4>
               <p className="text-xs text-slate-300 mt-0.5">
-                שליחת תזכורת באנדרואיד כל 48 שעות כדי לבדוק את התנועות האחרונות, לסווג קטגוריות ולוודא שהתקציב מעודכן.
+                שליחת תזכורת באנדרואיד כל <span className="tabular-nums">48</span> שעות כדי לבדוק את התנועות האחרונות, לסווג קטגוריות ולוודא שהתקציב מעודכן.
               </p>
             </div>
           </div>
@@ -332,7 +332,7 @@ export default function AutoSyncSettings() {
               <button
                 type="button"
                 onClick={handleRequestPermission}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs transition-colors"
+                className="min-h-[36px] px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
               >
                 אפשר התראות
               </button>
@@ -341,7 +341,7 @@ export default function AutoSyncSettings() {
               type="button"
               onClick={handleTestNotification}
               disabled={isTestingReminder}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl font-bold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              className="min-h-[36px] px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl font-bold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer c2s-btn-tap active:scale-[0.98]"
             >
               <Send size={13} />
               <span>{isTestingReminder ? 'שולח...' : 'שלח התראת בדיקה כעת'}</span>
@@ -373,14 +373,14 @@ export default function AutoSyncSettings() {
           <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
             <button
               onClick={handleOpenNotificationSettings}
-              className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs md:text-sm py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98]"
+              className="flex-1 min-h-[44px] flex items-center justify-center gap-2 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs md:text-sm py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] c2s-btn-tap cursor-pointer"
             >
               <ExternalLink size={16} />
               <span>פתח הגדרות התראות באנדרואיד</span>
             </button>
             <button
               onClick={checkPermission}
-              className="bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs py-3 px-3.5 rounded-xl transition-colors"
+              className="min-h-[44px] bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs py-3 px-3.5 rounded-xl transition-colors cursor-pointer c2s-btn-tap active:scale-[0.98]"
               title="רענן סטטוס הרשאה"
             >
               רענן
@@ -411,7 +411,7 @@ export default function AutoSyncSettings() {
             <select
               value={selectedSimulation}
               onChange={(e) => setSelectedSimulation(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-blue-500"
+              className="w-full min-h-[42px] bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               {simulationSamples.map((sample, idx) => (
                 <option key={idx} value={idx}>
@@ -425,7 +425,7 @@ export default function AutoSyncSettings() {
 
             <button
               onClick={handleRunSelectedSimulation}
-              className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs md:text-sm py-2.5 px-4 rounded-xl shadow-md transition-all active:scale-[0.98]"
+              className="w-full min-h-[42px] flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs md:text-sm py-2.5 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] c2s-btn-tap cursor-pointer"
             >
               <Play size={15} />
               <span>הזרק התראת דמה כעת</span>
@@ -438,7 +438,7 @@ export default function AutoSyncSettings() {
       <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl overflow-hidden transition-all">
         <button
           onClick={() => setShowGuide(!showGuide)}
-          className="w-full p-4 flex items-center justify-between text-amber-300 hover:bg-amber-500/10 transition-colors text-xs md:text-sm font-bold"
+          className="w-full p-4 flex items-center justify-between text-amber-300 hover:bg-amber-500/10 transition-colors text-xs md:text-sm font-bold cursor-pointer"
         >
           <div className="flex items-center gap-2">
             <HelpCircle size={18} />
@@ -467,7 +467,7 @@ export default function AutoSyncSettings() {
       <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl overflow-hidden transition-all">
         <button
           onClick={() => setShowWebhookSection(!showWebhookSection)}
-          className="w-full p-4 flex items-center justify-between text-slate-300 hover:bg-slate-800 transition-colors text-xs md:text-sm font-bold"
+          className="w-full p-4 flex items-center justify-between text-slate-300 hover:bg-slate-800 transition-colors text-xs md:text-sm font-bold cursor-pointer"
         >
           <div className="flex items-center gap-2">
             <Globe size={18} className="text-teal-400" />
@@ -493,7 +493,8 @@ export default function AutoSyncSettings() {
                   placeholder="https://your-domain.com/api/transaction-webhook"
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-teal-500 font-mono text-left dir-ltr"
+                  dir="ltr"
+                  className="w-full min-h-[42px] bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-teal-500 font-mono text-left dir-ltr"
                 />
               </div>
 
@@ -506,7 +507,8 @@ export default function AutoSyncSettings() {
                   placeholder="Bearer your-secret-token"
                   value={webhookToken}
                   onChange={(e) => setWebhookToken(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-teal-500 font-mono text-left dir-ltr"
+                  dir="ltr"
+                  className="w-full min-h-[42px] bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-teal-500 font-mono text-left dir-ltr"
                 />
               </div>
             </div>
@@ -514,7 +516,7 @@ export default function AutoSyncSettings() {
             <div className="flex justify-end pt-1">
               <button
                 type="submit"
-                className="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs py-2 px-4 rounded-xl transition-all"
+                className="min-h-[38px] flex items-center gap-1.5 bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs py-2 px-4 rounded-xl transition-all cursor-pointer c2s-btn-tap active:scale-[0.98]"
               >
                 {isSavedWebhook ? <Check size={14} /> : <Save size={14} />}
                 <span>{isSavedWebhook ? 'ההגדרות נשמרו!' : 'שמור הגדרות Webhook'}</span>
@@ -529,19 +531,19 @@ export default function AutoSyncSettings() {
         <div className="p-3.5 bg-slate-800/40 border border-slate-700/50 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <span className="text-emerald-400 font-bold">עסקה אחרונה שנקלטה:</span>
-            <span className="font-bold text-white">₪{lastCapturedTx.amount.toFixed(2)}</span>
+            <span dir="ltr" className="font-bold text-white tabular-nums">₪{lastCapturedTx.amount.toFixed(2)}</span>
             <span className="text-slate-400">ב-{lastCapturedTx.merchant}</span>
           </div>
-          <span className="text-[11px] text-slate-400 font-mono">
-            מקור: {lastCapturedTx.source} | {new Date(lastCapturedTx.timestamp).toLocaleTimeString('he-IL')}
+          <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+            מקור: {lastCapturedTx.source} | <span dir="ltr">{new Date(lastCapturedTx.timestamp).toLocaleTimeString('he-IL')}</span>
           </span>
         </div>
       )}
 
       {/* Google Play Prominent Disclosure Modal for Notification Listener */}
       {showDisclosureModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200" dir="rtl">
-          <div className="bg-slate-900 border border-slate-700/80 rounded-3xl p-5 md:p-6 max-w-lg w-full text-slate-100 shadow-2xl space-y-4">
+        <div role="dialog" aria-modal="true" data-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200" dir="rtl">
+          <div className="bg-slate-900 border border-slate-700/80 rounded-3xl p-5 md:p-6 max-w-lg w-full max-h-[92dvh] overflow-y-auto text-slate-100 shadow-2xl space-y-4">
             <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
               <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
                 <ShieldCheck size={22} />
@@ -596,7 +598,7 @@ export default function AutoSyncSettings() {
               <button
                 type="button"
                 onClick={handleConfirmDisclosure}
-                className="flex-1 py-3 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-98 text-white font-black text-xs md:text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 min-h-[44px] py-3 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] c2s-btn-tap text-white font-black text-xs md:text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <CheckCircle2 size={16} />
                 <span>הבנתי ומסכים, המשך להגדרות</span>
@@ -604,7 +606,7 @@ export default function AutoSyncSettings() {
               <button
                 type="button"
                 onClick={() => setShowDisclosureModal(false)}
-                className="py-3 px-4 bg-slate-800 hover:bg-slate-700 active:scale-98 text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer text-center"
+                className="min-h-[44px] py-3 px-4 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] c2s-btn-tap text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center"
               >
                 ביטול / לא כעת
               </button>
