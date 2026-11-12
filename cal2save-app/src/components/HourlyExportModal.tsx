@@ -24,6 +24,9 @@ export interface ShiftItem {
   rate: number;
   total: number;
   description: string;
+  startTime?: string;
+  endTime?: string;
+  breakMinutes?: number;
 }
 
 export interface JobItem {
@@ -149,7 +152,8 @@ export default function HourlyExportModal({
         const parts = s.date.split('-');
         const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : s.date;
         const jobTag = selectedJob === 'all' && s.description ? ` (${s.description})` : '';
-        lines.push(`• ${formattedDate}: ${s.hours} שע׳ × ₪${s.rate} = *₪${s.total.toLocaleString()}*${jobTag}`);
+        const timeTag = s.startTime && s.endTime ? ` [${s.startTime}-${s.endTime}]` : '';
+        lines.push(`• ${formattedDate}${timeTag}: ${s.hours} שע׳ × ₪${s.rate} = *₪${s.total.toLocaleString()}*${jobTag}`);
       });
     }
 

@@ -44,6 +44,9 @@ export interface Shift {
   total: number;
   description: string;
   transactionId?: string;
+  startTime?: string;
+  endTime?: string;
+  breakMinutes?: number;
 }
 
 interface AppContextType {
