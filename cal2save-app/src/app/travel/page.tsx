@@ -557,39 +557,47 @@ export default function TravelPage() {
           icon={<Plane className="text-blue-600 shrink-0" size={20} />}
           onBack={() => setActiveTripId(null)}
           action={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button 
+                type="button"
                 onClick={() => setIsPouchOpen(true)}
-                className="bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700 px-3 py-1.5 rounded-xl hover:bg-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700 px-3 py-2 rounded-xl hover:bg-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/40"
                 title="פאוץ' מסמכים לחו״ל"
+                aria-label="פאוץ' מסמכים לחו״ל"
               >
                 <span>👝</span>
                 <span className="hidden sm:inline">פאוץ&apos; מסמכים</span>
-                <span className="bg-blue-500/30 text-blue-300 text-[10px] px-1.5 py-0.2 rounded-full font-bold">
+                <span className="bg-blue-500/30 text-blue-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums">
                   {tripDocuments.length}
                 </span>
               </button>
               <button 
+                type="button"
                 onClick={(e) => handleOpenEditTrip(activeTrip, e)}
-                className="text-slate-600 border border-slate-200 px-3 py-1.5 rounded-xl hover:bg-slate-50 font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer"
+                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] min-w-[40px] text-slate-700 bg-white border border-slate-200/90 px-3 py-2 rounded-xl hover:bg-slate-50 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
                 title="ערוך תקציב ויעד"
+                aria-label="ערוך תקציב ויעד"
               >
-                <Edit2 size={13} />
+                <Edit2 size={14} />
                 <span className="hidden sm:inline">עריכה</span>
               </button>
               <button 
+                type="button"
                 onClick={(e) => handleDeleteTrip(activeTrip.id, activeTrip.destination, e)}
-                className="text-rose-600 border border-rose-200 bg-rose-50/60 px-3 py-1.5 rounded-xl hover:bg-rose-100 font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer"
+                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] min-w-[40px] text-rose-600 border border-rose-200 bg-rose-50/70 px-3 py-2 rounded-xl hover:bg-rose-100 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30"
                 title="מחק יעד"
+                aria-label="מחק יעד"
               >
-                <Trash2 size={13} />
+                <Trash2 size={14} />
                 <span className="hidden sm:inline">מחיקה</span>
               </button>
               <button 
+                type="button"
                 onClick={() => setActiveTripId(null)}
-                className="text-blue-600 border border-blue-200 bg-blue-50/60 px-3 py-1.5 rounded-xl hover:bg-blue-100 font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer"
+                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] min-w-[40px] text-blue-600 border border-blue-200 bg-blue-50/70 px-3 py-2 rounded-xl hover:bg-blue-100 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
+                aria-label="חזור ליעדים"
               >
-                <ArrowRight size={13} />
+                <ArrowRight size={14} />
                 <span className="hidden sm:inline">חזור ליעדים</span>
               </button>
             </div>
@@ -600,17 +608,18 @@ export default function TravelPage() {
       {/* Content */}
       {!activeTrip ? (
         trips.length === 0 ? (
-          <div className="bg-white border border-slate-200 p-8 sm:p-12 rounded-3xl shadow-sm text-center flex flex-col items-center justify-center">
+          <div className="bg-white border border-slate-200/80 p-8 sm:p-12 rounded-3xl shadow-xs text-center flex flex-col items-center justify-center">
             <div className="bg-blue-50 p-5 rounded-2xl mb-4 border border-blue-100">
               <MapPin size={40} className="text-blue-500" />
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-800 mb-2">אין נסיעות מתוכננות כרגע</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">אין נסיעות מתוכננות כרגע</h2>
             <p className="text-slate-500 text-xs sm:text-sm max-w-md mb-6 leading-relaxed">
               הגדר יעד טיול, תאריכים ותקציב כולל. המערכת תחשב לך את התקציב היומי, תעקוב אחרי כל הוצאה, ותאחסן את כל כרטיסי הטיסה והמלונות בפאוץ&apos; הדיגיטלי שלך.
             </p>
             <button 
+              type="button"
               onClick={() => setIsNewTripOpen(true)}
-              className="bg-blue-600 text-white px-6 py-2.5 rounded-xl hover:bg-blue-700 font-bold text-sm shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
+              className="c2s-btn-tap min-h-[48px] bg-blue-600 text-white px-6 py-3 rounded-2xl hover:bg-blue-700 font-black text-sm shadow-sm transition-all flex items-center gap-2 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
             >
               <Plus size={18} />
               <span>פתח תקציב טיול ראשון</span>
@@ -629,49 +638,51 @@ export default function TravelPage() {
                 <div 
                   key={trip.id} 
                   onClick={() => setActiveTripId(trip.id)}
-                  className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all group flex flex-col relative"
+                  className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs cursor-pointer hover:border-blue-300 hover:shadow-md transition-all group flex flex-col relative"
                 >
                   <div 
-                    className="h-36 sm:h-44 bg-cover bg-center relative"
+                    className="h-40 sm:h-44 bg-cover bg-center relative"
                     style={{ backgroundImage: `url(${trip.image || PRESET_TRIP_IMAGES[0].url})` }}
                   >
                     {/* Destination Action Buttons: Edit & Delete */}
-                    <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
+                    <div className="absolute top-3 left-3 z-20 flex items-center gap-2">
                       <button
                         type="button"
                         onClick={(e) => handleOpenEditTrip(trip, e)}
-                        className="px-2.5 py-1 rounded-xl bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-md border border-white/20 transition-all flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer active:scale-95"
+                        className="c2s-btn-tap min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900/75 hover:bg-slate-900 text-white backdrop-blur-md border border-white/20 transition-all flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer active:scale-95"
                         title="ערוך יעד"
+                        aria-label={`ערוך יעד ${trip.destination}`}
                       >
-                        <Edit2 size={12} />
+                        <Edit2 size={13} />
                         <span>עריכה</span>
                       </button>
                       <button
                         type="button"
                         onClick={(e) => handleDeleteTrip(trip.id, trip.destination, e)}
-                        className="px-2.5 py-1 rounded-xl bg-rose-950/70 hover:bg-rose-600 text-white backdrop-blur-md border border-white/20 transition-all flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer active:scale-95"
+                        className="c2s-btn-tap min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-950/75 hover:bg-rose-600 text-white backdrop-blur-md border border-white/20 transition-all flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer active:scale-95"
                         title="מחק יעד"
+                        aria-label={`מחק יעד ${trip.destination}`}
                       >
-                        <Trash2 size={12} />
+                        <Trash2 size={13} />
                         <span>מחיקה</span>
                       </button>
                     </div>
 
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/30 to-transparent flex items-end p-4 sm:p-5">
-                      <div className="w-full flex items-center justify-between">
-                        <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-1.5 drop-shadow-xs">
-                          <MapPin className="text-blue-400" size={18} /> 
-                          <span>{trip.destination}</span>
+                      <div className="w-full flex items-center justify-between gap-2">
+                        <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-1.5 drop-shadow-xs truncate">
+                          <MapPin className="text-blue-400 shrink-0" size={18} /> 
+                          <span className="truncate">{trip.destination}</span>
                         </h3>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           {docCount > 0 && (
-                            <span className="text-[10px] font-bold text-white bg-slate-800/80 border border-slate-600/80 px-2 py-0.5 rounded-full backdrop-blur-xs flex items-center gap-1">
+                            <span className="text-[10px] font-bold text-white bg-slate-800/80 border border-slate-600/80 px-2 py-0.5 rounded-full backdrop-blur-xs flex items-center gap-1 tabular-nums">
                               <span>👝</span>
                               <span>{docCount} מסמכים</span>
                             </span>
                           )}
                           {trip.startDate && trip.endDate && (
-                            <span className="text-[11px] font-bold text-white/90 bg-black/40 px-2.5 py-1 rounded-full backdrop-blur-xs">
+                            <span className="text-[11px] font-bold text-white/95 bg-black/45 px-2.5 py-1 rounded-full backdrop-blur-xs tabular-nums" dir="ltr">
                               {trip.startDate.slice(5)} - {trip.endDate.slice(5)}
                             </span>
                           )}
@@ -680,7 +691,7 @@ export default function TravelPage() {
                     </div>
                   </div>
                   
-                  <div className="p-4 sm:p-5 space-y-3.5 flex-1 flex flex-col justify-between">
+                  <div className="p-4 sm:p-5 space-y-3.5 flex-1 flex flex-col justify-between tabular-nums">
                     <div className="flex justify-between items-center text-xs sm:text-sm">
                       <span className="font-bold text-slate-500">תקציב כולל:</span>
                       <span className="font-black text-slate-900 text-base sm:text-lg" dir="ltr">
@@ -690,14 +701,20 @@ export default function TravelPage() {
 
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs sm:text-sm font-bold">
-                        <span className="text-rose-600">בוזבז: ₪{spent.toLocaleString()}</span>
+                        <span className="text-rose-600">
+                          בוזבז: <span dir="ltr">₪{spent.toLocaleString()}</span>
+                        </span>
                         <span className={left >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
-                          {left >= 0 ? `נותר: ₪${left.toLocaleString()}` : `חריגה: ₪${Math.abs(left).toLocaleString()}`}
+                          {left >= 0 ? (
+                            <>נותר: <span dir="ltr">₪{left.toLocaleString()}</span></>
+                          ) : (
+                            <>חריגה: <span dir="ltr">₪{Math.abs(left).toLocaleString()}</span></>
+                          )}
                         </span>
                       </div>
                       <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
                         <div 
-                          className={`h-full transition-all duration-700 ease-out ${percentage > 90 ? 'bg-rose-500' : percentage > 70 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                          className={`h-full transition-all duration-700 ease-out rounded-full ${percentage > 90 ? 'bg-rose-500' : percentage > 70 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
@@ -716,13 +733,15 @@ export default function TravelPage() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             
             {/* 1. Remaining Budget Card */}
-            <div className="bg-white border border-slate-200 p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl shadow-sm text-center flex flex-col justify-between min-w-0 relative group">
+            <div className="bg-white border border-slate-200/80 p-4 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl shadow-xs text-center flex flex-col justify-between min-w-0 relative group tabular-nums">
               <button
+                type="button"
                 onClick={() => handleOpenEditTrip(activeTrip)}
-                className="absolute top-2.5 left-2.5 p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                className="c2s-btn-tap absolute top-2.5 left-2.5 min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                 title="ערוך תקציב"
+                aria-label="ערוך תקציב"
               >
-                <Edit2 size={13} />
+                <Edit2 size={15} />
               </button>
 
               <div>
@@ -738,49 +757,60 @@ export default function TravelPage() {
                 >
                   ₪{Math.max(0, remainingBudget).toLocaleString()}
                 </p>
-                <div className="text-[10px] sm:text-xs text-slate-400 font-medium mb-2">
-                  מתוך ₪{(activeTrip.budget || 0).toLocaleString()}
+                <div className="text-[10px] sm:text-xs text-slate-500 font-medium mb-2">
+                  מתוך <span dir="ltr">₪{(activeTrip.budget || 0).toLocaleString()}</span>
                 </div>
               </div>
 
-              <div className="inline-block bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-1 rounded-full truncate border border-emerald-100/60 max-w-full">
-                ₪{Math.round(Math.max(0, dailyBudget)).toLocaleString()} ליום ({daysLength} ימים)
+              <div className="inline-block bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full truncate border border-emerald-200/60 max-w-full">
+                <span dir="ltr">₪{Math.round(Math.max(0, dailyBudget)).toLocaleString()}</span> ליום ({daysLength} ימים)
               </div>
             </div>
 
             {/* 2. Add Expense Button Card */}
-            <div 
+            <button
+              type="button"
               onClick={() => setIsExpenseOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl shadow-sm text-center flex flex-col items-center justify-center cursor-pointer transition-colors group select-none min-w-0"
+              className="c2s-btn-tap bg-blue-600 hover:bg-blue-700 text-white p-4 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl shadow-xs text-center flex flex-col items-center justify-center cursor-pointer transition-all group select-none min-w-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
             >
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
                 <Plus size={24} className="text-white" />
               </div>
-              <p className="font-bold text-xs sm:text-base">הוסף הוצאת טיול</p>
+              <p className="font-black text-xs sm:text-base">הוסף הוצאת טיול</p>
               <p className="text-[10px] sm:text-xs text-blue-100 font-medium mt-0.5 hidden sm:block">
                 ירד אוטומטית מתקציב הנסיעה
               </p>
-            </div>
+            </button>
           </div>
 
           {/* Expenses Breakdown Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden">
-            <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Wallet size={18} className="text-blue-600" />
-                <h3 className="font-black text-slate-800 text-xs sm:text-base">
+          <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
+            <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Wallet size={18} className="text-blue-600 shrink-0" />
+                <h3 className="font-black text-slate-900 text-xs sm:text-base truncate">
                   פירוט הוצאות ({activeTrip.destination})
                 </h3>
               </div>
-              <span className="text-xs font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
                 {activeTrip.expenses?.length || 0} הוצאות
               </span>
             </div>
 
             <div className="p-0">
               {(!activeTrip.expenses || activeTrip.expenses.length === 0) ? (
-                <div className="text-center py-12 px-4 text-slate-400 text-xs sm:text-sm">
-                  אין הוצאות רשומות ביעד זה עדיין. לחץ על &quot;הוסף הוצאת טיול&quot; כדי להתחיל.
+                <div className="text-center py-12 px-4 text-slate-500 text-xs sm:text-sm flex flex-col items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+                    <Wallet size={20} />
+                  </div>
+                  <p className="font-bold text-slate-700">אין הוצאות רשומות ביעד זה עדיין</p>
+                  <button
+                    type="button"
+                    onClick={() => setIsExpenseOpen(true)}
+                    className="c2s-btn-tap min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer"
+                  >
+                    + הוסף הוצאת טיול ראשונה
+                  </button>
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100">
@@ -790,7 +820,7 @@ export default function TravelPage() {
                     return (
                       <div 
                         key={exp.id} 
-                        className="flex justify-between items-center p-3 sm:p-4 hover:bg-slate-50/80 transition-colors group"
+                        className="flex justify-between items-center p-3.5 sm:p-4 hover:bg-slate-50/80 transition-colors group gap-2"
                       >
                         <div className="min-w-0 flex-1 pr-1">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -798,15 +828,16 @@ export default function TravelPage() {
                               {exp.category}
                             </p>
                             {exp.description && (
-                              <span className="text-xs text-slate-600 font-medium">
+                              <span className="text-xs text-slate-600 font-medium truncate">
                                 • {exp.description}
                               </span>
                             )}
                             {/* Clickable Attachment Badge */}
                             {linkedDoc && (
                               <button
+                                type="button"
                                 onClick={() => setViewerDoc(linkedDoc)}
-                                className="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
+                                className="c2s-btn-tap min-h-[30px] inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                                 title="לחץ לצפייה בכרטיס / שובר המצורף"
                               >
                                 <Paperclip size={11} className="text-blue-600" />
@@ -817,50 +848,56 @@ export default function TravelPage() {
 
                           {/* Extra Flight / Hotel Dates */}
                           {(exp.departureDate || exp.checkInDate) && (
-                            <p className="text-[11px] text-slate-400 truncate mt-0.5 flex items-center gap-2">
-                              {exp.departureDate && <span>🛫 המראה: {exp.departureDate}</span>}
-                              {exp.arrivalDate && <span>🛬 נחיתה: {exp.arrivalDate}</span>}
-                              {exp.checkInDate && <span>🏨 צ׳ק-אין: {exp.checkInDate}</span>}
-                              {exp.checkOutDate && <span>🚪 צ׳ק-אאוט: {exp.checkOutDate}</span>}
+                            <p className="text-[11px] text-slate-500 truncate mt-1 flex items-center gap-2 flex-wrap tabular-nums">
+                              {exp.departureDate && <span>🛫 המראה: <span dir="ltr">{exp.departureDate}</span></span>}
+                              {exp.arrivalDate && <span>🛬 נחיתה: <span dir="ltr">{exp.arrivalDate}</span></span>}
+                              {exp.checkInDate && <span>🏨 צ׳ק-אין: <span dir="ltr">{exp.checkInDate}</span></span>}
+                              {exp.checkOutDate && <span>🚪 צ׳ק-אאוט: <span dir="ltr">{exp.checkOutDate}</span></span>}
                             </p>
                           )}
 
                           {exp.notes && (
-                            <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">
                               הערה: {exp.notes}
                             </p>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0 mr-2">
-                          <span className="font-black text-xs sm:text-base text-rose-600" dir="ltr">
+                        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                          <span className="font-black text-xs sm:text-base text-rose-600 tabular-nums" dir="ltr">
                             -₪{(Number(exp.amount) || 0).toLocaleString()}
                           </span>
 
-                          {/* Action Buttons: Edit & Delete */}
-                          <div className="flex items-center gap-1 border-r border-slate-200 pr-2">
+                          {/* Action Buttons: View, Edit & Delete */}
+                          <div className="flex items-center gap-1 border-r border-slate-200 pr-1.5 sm:pr-2">
                             {linkedDoc && (
                               <button
+                                type="button"
                                 onClick={() => setViewerDoc(linkedDoc)}
-                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                                className="c2s-btn-tap min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
                                 title="צפה במסמך המצורף"
+                                aria-label="צפה במסמך המצורף"
                               >
-                                <Eye size={14} />
+                                <Eye size={15} />
                               </button>
                             )}
                             <button
+                              type="button"
                               onClick={() => handleOpenEditExpense(exp)}
-                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                              className="c2s-btn-tap min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
                               title="ערוך הוצאה"
+                              aria-label={`ערוך הוצאה ${exp.description || exp.category}`}
                             >
-                              <Edit2 size={14} />
+                              <Edit2 size={15} />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDeleteExpense(exp.id)}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              className="c2s-btn-tap min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                               title="מחק הוצאה"
+                              aria-label={`מחק הוצאה ${exp.description || exp.category}`}
                             >
-                              <Trash2 size={14} />
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         </div>
@@ -873,7 +910,7 @@ export default function TravelPage() {
 
             {/* Total Spent Footer */}
             {activeTrip.expenses && activeTrip.expenses.length > 0 && (
-              <div className="p-3.5 sm:p-4 bg-slate-50/80 border-t border-slate-100 flex justify-between items-center text-xs sm:text-sm font-bold text-slate-700">
+              <div className="p-3.5 sm:p-4 bg-slate-50/80 border-t border-slate-100 flex justify-between items-center text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
                 <span>סך כל ההוצאות בטיול:</span>
                 <span className="font-black text-slate-900 text-sm sm:text-base" dir="ltr">
                   ₪{totalSpent.toLocaleString()}
@@ -886,50 +923,65 @@ export default function TravelPage() {
 
       {/* New Trip Modal */}
       {isNewTripOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          data-modal="true"
+        >
           <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
-              <h2 className="font-bold text-slate-800 text-sm sm:text-base">יעד טיול חדש</h2>
-              <button onClick={() => setIsNewTripOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={18}/></button>
+            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
+              <h2 className="font-black text-slate-900 text-sm sm:text-base">יעד טיול חדש</h2>
+              <button
+                type="button"
+                onClick={() => setIsNewTripOpen(false)}
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                aria-label="סגור"
+              >
+                <X size={18}/>
+              </button>
             </div>
-            <div className="p-4 space-y-3.5">
+            <div className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600">יעד / מדינה</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">יעד / מדינה</label>
                 <input 
                   type="text" 
                   value={newTripDest} 
                   onChange={e => setNewTripDest(e.target.value)} 
                   placeholder="לדוגמה: יפן, אפריל 2027" 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600">תקציב כולל לטיול (₪)</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">תקציב כולל לטיול (₪)</label>
                 <input 
                   type="number" 
                   value={newTripBudget} 
                   onChange={e => setNewTripBudget(e.target.value)} 
                   placeholder="50000"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                  dir="ltr"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600">המראה / התחלה</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">המראה / התחלה</label>
                   <input 
                     type="date" 
                     value={newTripStartDate} 
                     onChange={e => setNewTripStartDate(e.target.value)} 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 mt-1 text-xs font-medium" 
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                    dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600">נחיתה / סיום</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">נחיתה / סיום</label>
                   <input 
                     type="date" 
                     value={newTripEndDate} 
                     onChange={e => setNewTripEndDate(e.target.value)} 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 mt-1 text-xs font-medium" 
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                    dir="ltr"
                   />
                 </div>
               </div>
@@ -941,13 +993,13 @@ export default function TravelPage() {
                     <ImageIcon size={14} className="text-blue-600" />
                     <span>תמונת רקע ליעד</span>
                   </span>
-                  <span className="text-[11px] text-slate-400 font-normal">בחר או העלה מהגלריה</span>
+                  <span className="text-[11px] text-slate-500 font-normal">בחר או העלה מהגלריה</span>
                 </label>
 
                 {/* Upload Button & Preview */}
-                <div className="flex items-center gap-3 mb-2.5 p-2 bg-slate-50 border border-slate-200/80 rounded-2xl">
+                <div className="flex items-center gap-3 mb-2.5 p-2.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
                   <div 
-                    className="w-13 h-13 rounded-xl bg-cover bg-center border border-slate-200 shrink-0 relative overflow-hidden shadow-2xs"
+                    className="w-14 h-14 rounded-xl bg-cover bg-center border border-slate-200 shrink-0 relative overflow-hidden shadow-2xs"
                     style={{ backgroundImage: `url(${newTripImage})` }}
                   >
                     <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
@@ -956,7 +1008,7 @@ export default function TravelPage() {
                   </div>
                   
                   <div className="flex-1 min-w-0">
-                    <label className="flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-2xs">
+                    <label className="c2s-btn-tap min-h-[42px] flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-2xs">
                       <Upload size={14} className="text-blue-600" />
                       <span>העלה תמונה מהגלריה</span>
                       <input 
@@ -966,7 +1018,7 @@ export default function TravelPage() {
                         className="sr-only" 
                       />
                     </label>
-                    <span className="text-[10px] text-slate-400 block mt-1 text-center">
+                    <span className="text-[10px] text-slate-500 block mt-1 text-center">
                       תומך בכל קובץ תמונה מהמכשיר
                     </span>
                   </div>
@@ -974,7 +1026,7 @@ export default function TravelPage() {
 
                 {/* Preset Thumbnails */}
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 block mb-1.5">
+                  <span className="text-[10px] font-bold text-slate-500 block mb-1.5">
                     תמונות יעדים פופולריות:
                   </span>
                   <div className="grid grid-cols-5 gap-1.5">
@@ -991,6 +1043,7 @@ export default function TravelPage() {
                               : 'border-slate-200 hover:border-slate-300'
                           }`}
                           title={preset.label}
+                          aria-label={preset.label}
                         >
                           <div 
                             className="w-full h-full bg-cover bg-center"
@@ -1014,9 +1067,10 @@ export default function TravelPage() {
               </div>
 
               <button 
+                type="button"
                 onClick={handleCreateTrip} 
                 disabled={!newTripDest.trim() || !newTripBudget}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl py-3 font-bold text-sm transition-colors shadow-sm cursor-pointer"
+                className="c2s-btn-tap w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-2xl py-3 font-black text-sm transition-all shadow-sm cursor-pointer active:scale-[0.98]"
               >
                 פתיחת ארנק טיול
               </button>
@@ -1027,48 +1081,63 @@ export default function TravelPage() {
 
       {/* Edit Trip Modal */}
       {isEditTripOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          data-modal="true"
+        >
           <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
-              <h2 className="font-bold text-slate-800 text-sm sm:text-base">עריכת תקציב ויעד</h2>
-              <button onClick={() => setIsEditTripOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={18}/></button>
+            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
+              <h2 className="font-black text-slate-900 text-sm sm:text-base">עריכת תקציב ויעד</h2>
+              <button
+                type="button"
+                onClick={() => setIsEditTripOpen(false)}
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                aria-label="סגור"
+              >
+                <X size={18}/>
+              </button>
             </div>
-            <div className="p-4 space-y-3.5">
+            <div className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600">יעד</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">יעד</label>
                 <input 
                   type="text" 
                   value={editTripDest} 
                   onChange={e => setEditTripDest(e.target.value)} 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600">תקציב כולל (₪)</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">תקציב כולל (₪)</label>
                 <input 
                   type="number" 
                   value={editTripBudget} 
                   onChange={e => setEditTripBudget(e.target.value)} 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                  dir="ltr"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600">המראה</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">המראה</label>
                   <input 
                     type="date" 
                     value={editTripStartDate} 
                     onChange={e => setEditTripStartDate(e.target.value)} 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 mt-1 text-xs font-medium" 
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                    dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600">נחיתה</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">נחיתה</label>
                   <input 
                     type="date" 
                     value={editTripEndDate} 
                     onChange={e => setEditTripEndDate(e.target.value)} 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 mt-1 text-xs font-medium" 
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                    dir="ltr"
                   />
                 </div>
               </div>
@@ -1080,13 +1149,13 @@ export default function TravelPage() {
                     <ImageIcon size={14} className="text-blue-600" />
                     <span>תמונת רקע ליעד</span>
                   </span>
-                  <span className="text-[11px] text-slate-400 font-normal">בחר או העלה מהגלריה</span>
+                  <span className="text-[11px] text-slate-500 font-normal">בחר או העלה מהגלריה</span>
                 </label>
 
                 {/* Upload Button & Preview */}
-                <div className="flex items-center gap-3 mb-2.5 p-2 bg-slate-50 border border-slate-200/80 rounded-2xl">
+                <div className="flex items-center gap-3 mb-2.5 p-2.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
                   <div 
-                    className="w-13 h-13 rounded-xl bg-cover bg-center border border-slate-200 shrink-0 relative overflow-hidden shadow-2xs"
+                    className="w-14 h-14 rounded-xl bg-cover bg-center border border-slate-200 shrink-0 relative overflow-hidden shadow-2xs"
                     style={{ backgroundImage: `url(${editTripImage})` }}
                   >
                     <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
@@ -1095,7 +1164,7 @@ export default function TravelPage() {
                   </div>
                   
                   <div className="flex-1 min-w-0">
-                    <label className="flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-2xs">
+                    <label className="c2s-btn-tap min-h-[42px] flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-2xs">
                       <Upload size={14} className="text-blue-600" />
                       <span>העלה תמונה מהגלריה</span>
                       <input 
@@ -1124,6 +1193,7 @@ export default function TravelPage() {
                               : 'border-slate-200 hover:border-slate-300'
                           }`}
                           title={preset.label}
+                          aria-label={preset.label}
                         >
                           <div 
                             className="w-full h-full bg-cover bg-center"
@@ -1139,19 +1209,21 @@ export default function TravelPage() {
                 </div>
               </div>
 
-              <div className="pt-2 flex flex-col gap-2">
+              <div className="pt-2 flex flex-col gap-2.5">
                 <button 
+                  type="button"
                   onClick={handleSaveEditTrip} 
                   disabled={!editTripBudget}
-                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl py-2.5 font-bold text-sm transition-colors shadow-sm cursor-pointer"
+                  className="c2s-btn-tap w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-2xl py-3 font-black text-sm transition-all shadow-sm cursor-pointer active:scale-[0.98]"
                 >
                   שמור שינויים
                 </button>
                 <button 
+                  type="button"
                   onClick={handleDeleteActiveTrip}
-                  className="w-full text-rose-600 hover:bg-rose-50 rounded-xl py-2 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="c2s-btn-tap w-full min-h-[44px] text-rose-600 hover:bg-rose-50 rounded-xl py-2.5 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={14} />
                   <span>מחק תקציב טיול זה</span>
                 </button>
               </div>
@@ -1162,33 +1234,45 @@ export default function TravelPage() {
 
       {/* Add Expense Modal with Flight & Hotel Dedicated Inputs & File Attachment */}
       {isExpenseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          data-modal="true"
+        >
           <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
+            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <div className="flex items-center gap-2">
                 {expenseCategory === 'טיסות' ? <Plane className="text-blue-600" size={18} /> :
                  expenseCategory === 'מלונות' ? <Hotel className="text-indigo-600" size={18} /> :
                  <Wallet className="text-blue-600" size={18} />}
-                <h2 className="font-bold text-slate-800 text-sm sm:text-base">
+                <h2 className="font-black text-slate-900 text-sm sm:text-base">
                   {expenseCategory === 'טיסות' ? 'הוספת טיסה וכרטיס' :
                    expenseCategory === 'מלונות' ? 'הוספת מלון ואישור הזמנה' :
                    'הוספת הוצאה בחו"ל'}
                 </h2>
               </div>
-              <button onClick={() => setIsExpenseOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={18}/></button>
+              <button
+                type="button"
+                onClick={() => setIsExpenseOpen(false)}
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                aria-label="סגור"
+              >
+                <X size={18}/>
+              </button>
             </div>
             
-            <div className="p-4 space-y-3.5">
+            <div className="p-4 sm:p-5 space-y-4">
               {/* Category Selector */}
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1.5 block">קטגוריה</label>
+                <label className="text-xs font-bold text-slate-700 mb-1.5 block">קטגוריה</label>
                 <div className="flex flex-wrap gap-1.5">
                   {expenseCategories.map(cat => (
                     <button 
                       type="button"
                       key={cat.name} 
                       onClick={() => setExpenseCategory(cat.name)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border cursor-pointer ${
+                      className={`c2s-btn-tap min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer active:scale-[0.97] ${
                         expenseCategory === cat.name ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -1200,7 +1284,7 @@ export default function TravelPage() {
 
               {/* Price / Amount */}
               <div>
-                <label className="text-xs font-bold text-slate-700">
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
                   {expenseCategory === 'טיסות' ? 'מחיר הטיסה (₪)' :
                    expenseCategory === 'מלונות' ? 'מחיר ההזמנה במלון (₪)' :
                    'סכום (₪)'}
@@ -1211,13 +1295,14 @@ export default function TravelPage() {
                   onChange={e => setExpenseAmount(e.target.value)} 
                   placeholder="250"
                   autoFocus
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                  dir="ltr"
                 />
               </div>
 
               {/* Title / Description */}
               <div>
-                <label className="text-xs font-bold text-slate-700">
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
                   {expenseCategory === 'טיסות' ? 'חברת תעופה / פרטי טיסה' :
                    expenseCategory === 'מלונות' ? 'שם המלון' :
                    'תיאור (אופציונלי)'}
@@ -1231,7 +1316,7 @@ export default function TravelPage() {
                     expenseCategory === 'מלונות' ? 'לדוגמה: מלון הילטון טוקיו' :
                     'לדוגמה: כרטיסי רכבת לקיוטו'
                   }
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
                 />
               </div>
 
@@ -1248,7 +1333,8 @@ export default function TravelPage() {
                         type="datetime-local" 
                         value={flightDep} 
                         onChange={e => setFlightDep(e.target.value)} 
-                        className="w-full bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                     <div className="min-w-0">
@@ -1260,7 +1346,8 @@ export default function TravelPage() {
                         type="datetime-local" 
                         value={flightArr} 
                         onChange={e => setFlightArr(e.target.value)} 
-                        className="w-full bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                   </div>
@@ -1280,7 +1367,8 @@ export default function TravelPage() {
                         type="date" 
                         value={hotelCheckIn} 
                         onChange={e => setHotelCheckIn(e.target.value)} 
-                        className="w-full bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                     <div className="min-w-0">
@@ -1292,7 +1380,8 @@ export default function TravelPage() {
                         type="date" 
                         value={hotelCheckOut} 
                         onChange={e => setHotelCheckOut(e.target.value)} 
-                        className="w-full bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                   </div>
@@ -1301,7 +1390,7 @@ export default function TravelPage() {
 
               {/* Notes Field */}
               <div>
-                <label className="text-xs font-bold text-slate-700">הערה / פרטים נוספים</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">הערה / פרטים נוספים</label>
                 <input 
                   type="text" 
                   value={expenseNotes} 
@@ -1311,7 +1400,7 @@ export default function TravelPage() {
                     expenseCategory === 'מלונות' ? 'מספר הזמנה Booking, כולל ארוחת בוקר' :
                     'הערה כללית'
                   }
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 mt-1 text-xs font-medium" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
                 />
               </div>
 
@@ -1326,7 +1415,7 @@ export default function TravelPage() {
                        'צרף קבלה או מסמך (אופציונלי)'}
                     </span>
                   </span>
-                  <span className="text-[11px] text-slate-400">PDF או תמונה</span>
+                  <span className="text-[11px] text-slate-500">PDF או תמונה</span>
                 </label>
 
                 <input
@@ -1338,21 +1427,21 @@ export default function TravelPage() {
                 />
 
                 {attachmentDataUrl ? (
-                  <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">
+                  <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
                         {attachmentFileType === 'pdf' ? <FileText size={16} /> : <FileCheck size={16} />}
                       </div>
                       <div className="min-w-0">
                         <p className="font-bold text-xs text-slate-900 truncate">{attachmentFileName}</p>
-                        <p className="text-[10px] text-slate-500">{attachmentFileType === 'pdf' ? 'מסמך PDF' : 'תמונה'} • {formatFileSize(attachmentFileSize)}</p>
+                        <p className="text-[10px] text-slate-500 tabular-nums">{attachmentFileType === 'pdf' ? 'מסמך PDF' : 'תמונה'} • {formatFileSize(attachmentFileSize)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="text-xs font-bold text-blue-600 hover:text-blue-700 px-2 py-1 rounded"
+                        className="min-h-[36px] text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg cursor-pointer"
                       >
                         החלף
                       </button>
@@ -1363,9 +1452,10 @@ export default function TravelPage() {
                           setAttachmentFileName('');
                           setAttachmentFileSize(0);
                         }}
-                        className="text-slate-400 hover:text-rose-600 p-1"
+                        className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        aria-label="הסר קובץ מצורף"
                       >
-                        <X size={15} />
+                        <X size={16} />
                       </button>
                     </div>
                   </div>
@@ -1373,7 +1463,7 @@ export default function TravelPage() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/40 rounded-xl p-3 text-center transition-colors flex items-center justify-center gap-2 cursor-pointer text-slate-600"
+                    className="c2s-btn-tap w-full min-h-[52px] border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/40 rounded-2xl p-3.5 text-center transition-colors flex items-center justify-center gap-2 cursor-pointer text-slate-600"
                   >
                     <Upload size={16} className="text-blue-600" />
                     <span className="text-xs font-bold">
@@ -1390,7 +1480,7 @@ export default function TravelPage() {
                 )}
                 
                 {attachmentDataUrl && (
-                  <p className="text-[11px] text-blue-600 mt-1 flex items-center gap-1">
+                  <p className="text-[11px] text-blue-600 mt-1.5 flex items-center gap-1">
                     <span>💡</span>
                     <span>הקובץ יישמר אוטומטית גם בתוך פאוץ׳ המסמכים של הטיול!</span>
                   </p>
@@ -1398,9 +1488,10 @@ export default function TravelPage() {
               </div>
 
               <button 
+                type="button"
                 onClick={handleAddExpense} 
                 disabled={!expenseAmount || !expenseCategory || isUploadingAttachment} 
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-3 font-bold text-sm transition-colors disabled:opacity-50 shadow-sm cursor-pointer"
+                className="c2s-btn-tap w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 text-white rounded-2xl py-3 font-black text-sm transition-all disabled:opacity-50 shadow-sm cursor-pointer active:scale-[0.98]"
               >
                 שמור והורד מהתקציב
               </button>
@@ -1411,29 +1502,42 @@ export default function TravelPage() {
 
       {/* Edit Expense Modal */}
       {editingExpenseId !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          data-modal="true"
+        >
           <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
-              <h2 className="font-bold text-slate-800 text-sm sm:text-base">עריכת הוצאה</h2>
-              <button onClick={() => setEditingExpenseId(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={18}/></button>
+            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
+              <h2 className="font-black text-slate-900 text-sm sm:text-base">עריכת הוצאה</h2>
+              <button
+                type="button"
+                onClick={() => setEditingExpenseId(null)}
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                aria-label="סגור"
+              >
+                <X size={18}/>
+              </button>
             </div>
-            <div className="p-4 space-y-3.5">
+            <div className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600">סכום (₪)</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">סכום (₪)</label>
                 <input 
                   type="number" 
                   value={editExpenseAmount} 
                   onChange={e => setEditExpenseAmount(e.target.value)} 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                  dir="ltr"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600">תיאור / ספק</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">תיאור / ספק</label>
                 <input 
                   type="text" 
                   value={editExpenseDesc} 
                   onChange={e => setEditExpenseDesc(e.target.value)} 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 mt-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
                 />
               </div>
 
@@ -1450,7 +1554,8 @@ export default function TravelPage() {
                         type="datetime-local" 
                         value={editFlightDep} 
                         onChange={e => setEditFlightDep(e.target.value)} 
-                        className="w-full bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                     <div className="min-w-0">
@@ -1462,7 +1567,8 @@ export default function TravelPage() {
                         type="datetime-local" 
                         value={editFlightArr} 
                         onChange={e => setEditFlightArr(e.target.value)} 
-                        className="w-full bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-blue-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                   </div>
@@ -1482,7 +1588,8 @@ export default function TravelPage() {
                         type="date" 
                         value={editHotelCheckIn} 
                         onChange={e => setEditHotelCheckIn(e.target.value)} 
-                        className="w-full bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                     <div className="min-w-0">
@@ -1494,7 +1601,8 @@ export default function TravelPage() {
                         type="date" 
                         value={editHotelCheckOut} 
                         onChange={e => setEditHotelCheckOut(e.target.value)} 
-                        className="w-full bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        className="w-full min-h-[44px] bg-white border border-indigo-200/90 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0 max-w-full" 
+                        dir="ltr"
                       />
                     </div>
                   </div>
@@ -1502,18 +1610,18 @@ export default function TravelPage() {
               )}
 
               <div>
-                <label className="text-xs font-bold text-slate-600">הערות</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">הערות</label>
                 <input 
                   type="text" 
                   value={editExpenseNotes} 
                   onChange={e => setEditExpenseNotes(e.target.value)} 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 mt-1 text-xs font-medium" 
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
                 />
               </div>
 
               {/* Attachment in Edit */}
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">מסמך מצורף</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">מסמך מצורף</label>
                 <input
                   ref={editFileInputRef}
                   type="file"
@@ -1523,9 +1631,9 @@ export default function TravelPage() {
                 />
 
                 {editAttachmentDataUrl ? (
-                  <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-2.5 rounded-xl">
+                  <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-2.5 rounded-xl gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
                         {editAttachmentFileType === 'pdf' ? <FileText size={16} /> : <FileCheck size={16} />}
                       </div>
                       <div className="min-w-0">
@@ -1537,7 +1645,7 @@ export default function TravelPage() {
                       <button
                         type="button"
                         onClick={() => editFileInputRef.current?.click()}
-                        className="text-xs font-bold text-blue-600 hover:text-blue-700 px-2 py-1 rounded"
+                        className="min-h-[36px] text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg cursor-pointer"
                       >
                         החלף
                       </button>
@@ -1548,9 +1656,10 @@ export default function TravelPage() {
                           setEditAttachmentFileName('');
                           setEditAttachmentFileSize(0);
                         }}
-                        className="text-slate-400 hover:text-rose-600 p-1"
+                        className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        aria-label="הסר קובץ מצורף"
                       >
-                        <X size={15} />
+                        <X size={16} />
                       </button>
                     </div>
                   </div>
@@ -1558,23 +1667,23 @@ export default function TravelPage() {
                   <button
                     type="button"
                     onClick={() => editFileInputRef.current?.click()}
-                    className="w-full border border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 rounded-xl p-2.5 text-center flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer"
+                    className="c2s-btn-tap w-full min-h-[48px] border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 rounded-2xl p-3 text-center flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer"
                   >
-                    <Upload size={14} className="text-blue-600" />
+                    <Upload size={15} className="text-blue-600" />
                     <span>{isEditUploadingAttachment ? 'מעלה...' : 'צרף קובץ PDF או תמונה'}</span>
                   </button>
                 )}
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1.5 block">קטגוריה</label>
+                <label className="text-xs font-bold text-slate-700 mb-1.5 block">קטגוריה</label>
                 <div className="flex flex-wrap gap-1.5">
                   {expenseCategories.map(cat => (
                     <button 
                       type="button"
                       key={cat.name} 
                       onClick={() => setEditExpenseCategory(cat.name)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border cursor-pointer ${
+                      className={`c2s-btn-tap min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer active:scale-[0.97] ${
                         editExpenseCategory === cat.name ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -1585,9 +1694,10 @@ export default function TravelPage() {
               </div>
 
               <button 
+                type="button"
                 onClick={handleSaveEditExpense} 
                 disabled={!editExpenseAmount || !editExpenseCategory} 
-                className="w-full bg-blue-600 text-white rounded-xl py-3 font-bold text-sm hover:bg-blue-700 transition-colors disabled:opacity-50 shadow-sm cursor-pointer"
+                className="c2s-btn-tap w-full min-h-[48px] bg-blue-600 text-white rounded-2xl py-3 font-black text-sm hover:bg-blue-700 transition-all disabled:opacity-50 shadow-sm cursor-pointer active:scale-[0.98]"
               >
                 שמור שינויים
               </button>
