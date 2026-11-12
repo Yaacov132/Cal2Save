@@ -49,59 +49,71 @@ export default function CalculatorsPage() {
       />
 
       {/* Tabs */}
-      <div className="flex overflow-x-auto gap-2 pb-2 hide-scrollbar shrink-0">
+      <div className="flex overflow-x-auto gap-2 pb-2 hide-scrollbar shrink-0" role="tablist" aria-label="מחשבונים פיננסיים">
         <button
+          role="tab"
+          aria-selected={activeTab === 'split'}
           onClick={() => setActiveTab('split')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
+          className={`c2s-btn-tap active:scale-[0.98] flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-all min-h-[44px] cursor-pointer ${
             activeTab === 'split' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <Users size={18} />
+          <Users size={18} className="shrink-0" />
           חלוקת חשבון
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === 'salary'}
           onClick={() => setActiveTab('salary')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
+          className={`c2s-btn-tap active:scale-[0.98] flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-all min-h-[44px] cursor-pointer ${
             activeTab === 'salary' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <Banknote size={18} />
+          <Banknote size={18} className="shrink-0" />
           שכר נטו/ברוטו
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === 'compound'}
           onClick={() => setActiveTab('compound')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
+          className={`c2s-btn-tap active:scale-[0.98] flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-all min-h-[44px] cursor-pointer ${
             activeTab === 'compound' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <LineChart size={18} />
+          <LineChart size={18} className="shrink-0" />
           ריבית דריבית
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === 'emergency'}
           onClick={() => setActiveTab('emergency')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
+          className={`c2s-btn-tap active:scale-[0.98] flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-all min-h-[44px] cursor-pointer ${
             activeTab === 'emergency' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <ShieldAlert size={18} />
+          <ShieldAlert size={18} className="shrink-0" />
           קרן חירום
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === 'fire'}
           onClick={() => setActiveTab('fire')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
+          className={`c2s-btn-tap active:scale-[0.98] flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-all min-h-[44px] cursor-pointer ${
             activeTab === 'fire' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <Percent size={18} />
+          <Percent size={18} className="shrink-0" />
           עצמאות כלכלית (FIRE)
         </button>
         <button
+          role="tab"
+          aria-selected={activeTab === 'inflation'}
           onClick={() => setActiveTab('inflation')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
+          className={`c2s-btn-tap active:scale-[0.98] flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap transition-all min-h-[44px] cursor-pointer ${
             activeTab === 'inflation' ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <TrendingDown size={18} />
+          <TrendingDown size={18} className="shrink-0" />
           שחיקת אינפלציה
         </button>
       </div>
@@ -166,27 +178,27 @@ function SalaryCalculator() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-xl font-bold text-slate-800">מחשבון שכר נטו</h2>
+        <h2 className="text-xl font-black text-slate-800">מחשבון שכר נטו</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">שכר ברוטו (₪)</label>
-            <input type="number" value={gross} onChange={e => setGross(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={gross} onChange={e => setGross(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">נקודות זיכוי</label>
-            <input type="number" step="0.25" value={points} onChange={e => setPoints(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" step="0.25" value={points} onChange={e => setPoints(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           
           <div className="pt-2 space-y-3">
-            <label className="flex items-center gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
-              <input type="checkbox" checked={hasPension} onChange={e => setHasPension(e.target.checked)} className="w-4 h-4 text-blue-600 rounded" />
+            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors min-h-[48px]">
+              <input type="checkbox" checked={hasPension} onChange={e => setHasPension(e.target.checked)} className="w-4 h-4 text-blue-600 rounded shrink-0" />
               <span className="font-bold text-slate-700 text-sm">הפרשה לפנסיה (6% עובד)</span>
             </label>
-            <label className="flex items-center gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
-              <input type="checkbox" checked={hasKeren} onChange={e => setHasKeren(e.target.checked)} className="w-4 h-4 text-blue-600 rounded" />
+            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors min-h-[48px]">
+              <input type="checkbox" checked={hasKeren} onChange={e => setHasKeren(e.target.checked)} className="w-4 h-4 text-blue-600 rounded shrink-0" />
               <span className="font-bold text-slate-700 text-sm">קרן השתלמות (2.5% עובד)</span>
             </label>
           </div>
@@ -194,29 +206,29 @@ function SalaryCalculator() {
 
         <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col justify-center">
           <h3 className="text-slate-500 font-bold mb-4 text-center">השכר שלך נטו</h3>
-          <div className="text-5xl font-black text-emerald-600 text-center mb-8">
+          <div className="text-4xl sm:text-5xl font-black text-emerald-600 text-center mb-8 tabular-nums" dir="ltr">
             ₪{Math.round(results.net).toLocaleString()}
           </div>
           
           <div className="space-y-3 border-t border-slate-200 pt-6">
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">מס הכנסה:</span>
-              <span className="font-bold text-slate-700">₪{Math.round(results.tax).toLocaleString()}</span>
+              <span className="font-bold text-slate-700 tabular-nums" dir="ltr">₪{Math.round(results.tax).toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">ביטוח לאומי ובריאות:</span>
-              <span className="font-bold text-slate-700">₪{Math.round(results.bl).toLocaleString()}</span>
+              <span className="font-bold text-slate-700 tabular-nums" dir="ltr">₪{Math.round(results.bl).toLocaleString()}</span>
             </div>
             {hasPension && (
               <div className="flex justify-between text-sm">
                 <span className="text-slate-500">הפרשה לפנסיה:</span>
-                <span className="font-bold text-slate-700">₪{Math.round(results.pensionDeduction).toLocaleString()}</span>
+                <span className="font-bold text-slate-700 tabular-nums" dir="ltr">₪{Math.round(results.pensionDeduction).toLocaleString()}</span>
               </div>
             )}
             {hasKeren && (
               <div className="flex justify-between text-sm">
                 <span className="text-slate-500">קרן השתלמות:</span>
-                <span className="font-bold text-slate-700">₪{Math.round(results.kerenDeduction).toLocaleString()}</span>
+                <span className="font-bold text-slate-700 tabular-nums" dir="ltr">₪{Math.round(results.kerenDeduction).toLocaleString()}</span>
               </div>
             )}
           </div>
@@ -254,49 +266,49 @@ function CompoundCalculator() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-xl font-bold text-slate-800">פלא הריבית הדריבית</h2>
+        <h2 className="text-xl font-black text-slate-800">פלא הריבית הדריבית</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">הפקדה ראשונית (₪)</label>
-            <input type="number" value={initial} onChange={e => setInitial(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={initial} onChange={e => setInitial(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">הפקדה חודשית (₪)</label>
-            <input type="number" value={monthly} onChange={e => setMonthly(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={monthly} onChange={e => setMonthly(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">תקופה (בשנים)</label>
-            <input type="number" value={years} onChange={e => setYears(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={years} onChange={e => setYears(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">תשואה שנתית (%)</label>
-            <input type="number" value={rate} onChange={e => setRate(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={rate} onChange={e => setRate(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
         </div>
 
         <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col justify-center text-center">
           <h3 className="text-slate-500 font-bold mb-2">סכום סופי צפוי</h3>
-          <div className="text-4xl sm:text-5xl font-black text-blue-600 mb-6">
+          <div className="text-4xl sm:text-5xl font-black text-blue-600 mb-6 tabular-nums" dir="ltr">
             ₪{Math.round(totalAmount).toLocaleString()}
           </div>
           
           <div className="flex items-center justify-between gap-2 text-sm px-1">
             <div className="flex-1">
               <p className="text-slate-500 text-xs sm:text-sm">סך הפקדות</p>
-              <p className="font-bold text-slate-700">₪{Math.round(totalInvested).toLocaleString()}</p>
+              <p className="font-bold text-slate-700 tabular-nums" dir="ltr">₪{Math.round(totalInvested).toLocaleString()}</p>
             </div>
             <div className="w-px h-8 bg-slate-200"></div>
             <div className="flex-1">
               <p className="text-emerald-500 font-bold text-xs sm:text-sm">רווח ריבית</p>
-              <p className="font-black text-emerald-600">₪{Math.round(totalInterest).toLocaleString()}</p>
+              <p className="font-black text-emerald-600 tabular-nums" dir="ltr">₪{Math.round(totalInterest).toLocaleString()}</p>
             </div>
             <div className="w-px h-8 bg-slate-200"></div>
             <div className="flex-1">
               <p className="text-blue-500 font-bold text-xs sm:text-sm">תשואה</p>
-              <p className="font-black text-blue-600">{totalInvested > 0 ? ((totalInterest / totalInvested) * 100).toFixed(1) : 0}%</p>
+              <p className="font-black text-blue-600 tabular-nums" dir="ltr">{totalInvested > 0 ? ((totalInterest / totalInvested) * 100).toFixed(1) : 0}%</p>
             </div>
           </div>
         </div>
@@ -315,19 +327,19 @@ function EmergencyCalculator() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-xl font-bold text-slate-800">קרן חירום</h2>
+        <h2 className="text-xl font-black text-slate-800">קרן חירום</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">הוצאות חודשיות בסיסיות (₪)</label>
-            <input type="number" value={expenses} onChange={e => setExpenses(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={expenses} onChange={e => setExpenses(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1">חודשי ביטחון ({months} חודשים)</label>
-            <input type="range" min="1" max="12" step="1" value={months} onChange={e => setMonths(e.target.value)} className="w-full accent-blue-600" />
-            <div className="flex justify-between text-xs text-slate-400 mt-1">
+            <label className="block text-sm font-bold text-slate-700 mb-1">חודשי ביטחון (<span dir="ltr" className="tabular-nums">{months}</span> חודשים)</label>
+            <input type="range" min="1" max="12" step="1" value={months} onChange={e => setMonths(e.target.value)} className="w-full accent-blue-600 cursor-pointer" />
+            <div className="flex justify-between text-xs text-slate-400 mt-1 tabular-nums">
               <span>1</span>
               <span>3</span>
               <span>6</span>
@@ -340,7 +352,7 @@ function EmergencyCalculator() {
         <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-200 flex flex-col justify-center text-center">
           <ShieldAlert size={40} className="text-emerald-500 mx-auto mb-4" />
           <h3 className="text-emerald-700 font-bold mb-2">יעד קרן החירום</h3>
-          <div className="text-5xl font-black text-emerald-600 mb-2">
+          <div className="text-4xl sm:text-5xl font-black text-emerald-600 mb-2 tabular-nums" dir="ltr">
             ₪{Math.round(required).toLocaleString()}
           </div>
         </div>
@@ -382,36 +394,36 @@ function FireCalculator() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-xl font-bold text-slate-800">עצמאות כלכלית (FIRE)</h2>
+        <h2 className="text-xl font-black text-slate-800">עצמאות כלכלית (FIRE)</h2>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
             <label className="block text-sm font-bold text-slate-700 mb-1">הוצאה שנתית צפויה בפרישה (₪)</label>
-            <input type="number" value={annualSpend} onChange={e => setAnnualSpend(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={annualSpend} onChange={e => setAnnualSpend(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">הון עצמי נוכחי (₪)</label>
-            <input type="number" value={currentNetWorth} onChange={e => setCurrentNetWorth(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={currentNetWorth} onChange={e => setCurrentNetWorth(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">חיסכון חודשי (₪)</label>
-            <input type="number" value={monthlySaving} onChange={e => setMonthlySaving(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={monthlySaving} onChange={e => setMonthlySaving(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">משיכה בטוחה (%)</label>
-            <input type="number" step="0.5" value={withdrawalRate} onChange={e => setWithdrawalRate(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" step="0.5" value={withdrawalRate} onChange={e => setWithdrawalRate(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-sm font-bold text-slate-700 mb-1">תשואה ריאלית (%)</label>
-            <input type="number" step="0.5" value={returnRate} onChange={e => setReturnRate(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" step="0.5" value={returnRate} onChange={e => setReturnRate(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
         </div>
 
         <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col justify-center">
           <h3 className="text-slate-500 font-bold mb-4 text-center">הון נדרש לפרישה</h3>
-          <div className="text-4xl font-black text-indigo-600 text-center mb-6">
+          <div className="text-4xl font-black text-indigo-600 text-center mb-6 tabular-nums" dir="ltr">
             ₪{Math.round(fireNumber).toLocaleString()}
           </div>
           
@@ -422,7 +434,7 @@ function FireCalculator() {
             ) : yearsToFire >= 100 ? (
               <p className="text-lg font-bold text-rose-500">מעל 100 שנה</p>
             ) : (
-              <p className="text-3xl font-black text-slate-800">{yearsToFire.toFixed(1)} שנים</p>
+              <p className="text-3xl font-black text-slate-800 tabular-nums"><span dir="ltr">{yearsToFire.toFixed(1)}</span> שנים</p>
             )}
           </div>
         </div>
@@ -448,32 +460,32 @@ function InflationCalculator() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div>
-        <h2 className="text-xl font-bold text-slate-800">שחיקת אינפלציה</h2>
+        <h2 className="text-xl font-black text-slate-800">שחיקת אינפלציה</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="grid grid-cols-1 gap-4">
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">סכום נוכחי (₪)</label>
-            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">אינפלציה שנתית ממוצעת (%)</label>
-            <input type="number" step="0.5" value={inflationRate} onChange={e => setInflationRate(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" step="0.5" value={inflationRate} onChange={e => setInflationRate(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-1">תקופה (שנים)</label>
-            <input type="number" value={years} onChange={e => setYears(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium" />
+            <input type="number" value={years} onChange={e => setYears(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold tabular-nums min-h-[46px]" />
           </div>
         </div>
 
         <div className="bg-rose-50 rounded-2xl p-6 border border-rose-200 flex flex-col justify-center text-center">
           <h3 className="text-rose-800 font-bold mb-2">כוח הקנייה העתידי</h3>
-          <div className="text-5xl font-black text-rose-600 mb-4">
+          <div className="text-4xl sm:text-5xl font-black text-rose-600 mb-4 tabular-nums" dir="ltr">
             ₪{Math.round(realValue).toLocaleString()}
           </div>
-          <p className="text-rose-700 text-sm px-4 font-bold">
-            הפסד כוח קנייה: ₪{Math.round(lostPower).toLocaleString()} ({Math.round((lostPower/amt)*100) || 0}%)
+          <p className="text-rose-700 text-sm px-4 font-bold tabular-nums">
+            הפסד כוח קנייה: <span dir="ltr">₪{Math.round(lostPower).toLocaleString()}</span> (<span dir="ltr">{Math.round((lostPower/amt)*100) || 0}%</span>)
           </p>
         </div>
       </div>
@@ -1302,8 +1314,9 @@ function SplitCalculator() {
 
           <button
             onClick={handleReset}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 border border-slate-200 rounded-xl transition-all shrink-0 cursor-pointer"
+            className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 border border-slate-200 rounded-xl transition-all shrink-0 cursor-pointer min-h-[38px]"
             title="איפוס והתחלת חשבון חדש"
+            aria-label="איפוס והתחלת חשבון חדש"
           >
             <RotateCcw size={13} />
             <span>איפוס</span>
@@ -1313,7 +1326,7 @@ function SplitCalculator() {
         {/* Large Prominent Scan Receipt Button */}
         <button
           onClick={() => setIsReceiptScannerOpen(true)}
-          className="w-full flex items-center justify-center gap-2.5 py-3.5 px-5 bg-blue-600 hover:bg-blue-700 text-white font-black text-sm sm:text-base rounded-2xl shadow-md shadow-blue-500/20 hover:shadow-blue-500/30 transition-all duration-200 active:scale-[0.99] cursor-pointer"
+          className="c2s-btn-tap active:scale-[0.99] w-full flex items-center justify-center gap-2.5 py-3.5 px-5 bg-blue-600 hover:bg-blue-700 text-white font-black text-sm sm:text-base rounded-2xl shadow-md shadow-blue-500/20 hover:shadow-blue-500/30 transition-all duration-200 cursor-pointer min-h-[48px]"
           title="סריקת קבלה חכמה ממצלמה או גלריה"
         >
           <Camera size={20} className="shrink-0" />
@@ -1335,7 +1348,7 @@ function SplitCalculator() {
                 <span>הוספת מנה ומי אכל אותה</span>
               </h3>
               {allKnownDishDiners.length > 0 && (
-                <span className="text-[11px] text-slate-500 font-bold">
+                <span className="text-[11px] text-slate-500 font-bold tabular-nums">
                   {allKnownDishDiners.length} סועדים רשומים בשולחן
                 </span>
               )}
@@ -1353,7 +1366,7 @@ function SplitCalculator() {
                     value={newDishName}
                     onChange={e => setNewDishName(e.target.value)}
                     placeholder="לדוגמה: פיצה מרגריטה, המבורגר, בקבוק יין, צ'יפס..."
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[44px]"
                   />
                 </div>
 
@@ -1369,7 +1382,7 @@ function SplitCalculator() {
                       value={newDishPrice}
                       onChange={e => setNewDishPrice(e.target.value)}
                       placeholder="מחיר"
-                      className="w-full bg-white border border-slate-200 rounded-xl pr-7 pl-3 py-2 text-xs sm:text-sm font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl pr-7 pl-3 py-2.5 text-xs sm:text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[44px]"
                       dir="ltr"
                     />
                   </div>
@@ -1392,13 +1405,13 @@ function SplitCalculator() {
                     value={newDishDinersText}
                     onChange={e => setNewDishDinersText(e.target.value)}
                     placeholder="הקלד שמות (למשל: יעקב אביעד ואיתיאל)"
-                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[44px]"
                   />
 
                   <button
                     type="submit"
                     disabled={!newDishPrice}
-                    className="px-4 sm:px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95"
+                    className="c2s-btn-tap active:scale-[0.98] px-4 sm:px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer min-h-[44px]"
                   >
                     <Plus size={16} />
                     <span>הוסף מנה</span>
@@ -1420,7 +1433,7 @@ function SplitCalculator() {
                       </span>
                     ))}
                     {parseFloat(newDishPrice) > 0 && (
-                      <span className="text-emerald-700 font-black mr-auto" dir="ltr">
+                      <span className="text-emerald-700 font-black mr-auto tabular-nums" dir="ltr">
                         ➔ ₪{(parseFloat(newDishPrice) / detectedDinersInInput.length).toFixed(1)} לכל סועד
                       </span>
                     )}
@@ -1435,7 +1448,7 @@ function SplitCalculator() {
                     <button
                       type="button"
                       onClick={handleSelectAllDinersForDish}
-                      className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer"
+                      className="c2s-btn-tap active:scale-[0.98] px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer min-h-[32px]"
                       title="חלק מנה זו שווה בין כל הסועדים הקיימים"
                     >
                       <Users size={12} />
@@ -1450,7 +1463,7 @@ function SplitCalculator() {
                           type="button"
                           onClick={() => handleAppendDinerToDishInput(dinerName)}
                           disabled={isAlreadyIncluded}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 border cursor-pointer ${
+                          className={`c2s-btn-tap active:scale-[0.98] px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 border cursor-pointer min-h-[32px] ${
                             isAlreadyIncluded
                               ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-default'
                               : 'bg-white hover:bg-blue-50 text-slate-700 border-slate-200 hover:border-blue-300'
@@ -1475,8 +1488,8 @@ function SplitCalculator() {
                 <span>המנות שהוזמנו ({dishItems.length})</span>
               </h3>
               {dishItems.length > 0 && (
-                <span className="text-[11px] sm:text-xs text-slate-500 font-bold">
-                  סה״כ מנות: ₪{totalDishFoodBill.toFixed(0)}
+                <span className="text-[11px] sm:text-xs text-slate-500 font-bold tabular-nums">
+                  סה״כ מנות: <span dir="ltr">₪{totalDishFoodBill.toFixed(0)}</span>
                 </span>
               )}
             </div>
@@ -1503,8 +1516,9 @@ function SplitCalculator() {
                         <button
                           type="button"
                           onClick={() => handleRemoveTableDiner(name)}
-                          className="text-blue-400 hover:text-rose-600 rounded-full p-0.5 transition-colors cursor-pointer"
+                          className="text-blue-400 hover:text-rose-600 rounded-full p-1 transition-colors cursor-pointer"
                           title={`הסר את ${name} מהשולחן`}
+                          aria-label={`הסר את ${name} מהשולחן`}
                         >
                           <X size={12} />
                         </button>
@@ -1520,12 +1534,12 @@ function SplitCalculator() {
                     value={newTableDinerInput}
                     onChange={e => setNewTableDinerInput(e.target.value)}
                     placeholder="הוסף סועדים (למשל: דני, נועה, רועי)"
-                    className="flex-1 sm:w-60 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="flex-1 sm:w-60 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[40px]"
                   />
                   <button
                     type="submit"
                     disabled={!newTableDinerInput.trim()}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="c2s-btn-tap active:scale-[0.98] px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1 shrink-0 cursor-pointer min-h-[40px]"
                   >
                     <Plus size={14} />
                     <span>הוסף לשולחן</span>
@@ -1742,11 +1756,11 @@ function SplitCalculator() {
           {/* 4. TIP SELECTOR */}
           <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-xs sm:text-sm font-black text-slate-800 block">
-                טיפ לשולחן ({dishTipPercent}%)
+              <span className="text-xs sm:text-sm font-black text-slate-800 block tabular-nums">
+                טיפ לשולחן (<span dir="ltr">{dishTipPercent}%</span>)
               </span>
-              <span className="text-[11px] text-slate-400 font-medium">
-                סה״כ טיפ: ₪{Math.round(totalDishTipBill).toLocaleString()}
+              <span className="text-[11px] text-slate-400 font-medium tabular-nums">
+                סה״כ טיפ: <span dir="ltr">₪{Math.round(totalDishTipBill).toLocaleString()}</span>
               </span>
             </div>
 
@@ -1756,13 +1770,13 @@ function SplitCalculator() {
                   key={tipPct}
                   type="button"
                   onClick={() => setDishTipPercent(tipPct)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`c2s-btn-tap active:scale-[0.98] px-3 py-2 rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer min-h-[38px] ${
                     dishTipPercent === tipPct
                       ? 'bg-blue-600 text-white font-black shadow-xs'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  {tipPct}%
+                  <span dir="ltr">{tipPct}%</span>
                 </button>
               ))}
             </div>
@@ -1774,19 +1788,19 @@ function SplitCalculator() {
             <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
               <div className="bg-slate-50 border border-slate-100 rounded-xl p-2.5 sm:p-3">
                 <span className="text-[11px] font-bold text-slate-400 block mb-0.5">אוכל</span>
-                <span className="text-sm sm:text-base font-black text-slate-700" dir="ltr">
+                <span className="text-sm sm:text-base font-black text-slate-700 tabular-nums" dir="ltr">
                   ₪{Math.round(totalDishFoodBill).toLocaleString()}
                 </span>
               </div>
               <div className="bg-slate-50 border border-slate-100 rounded-xl p-2.5 sm:p-3">
-                <span className="text-[11px] font-bold text-slate-400 block mb-0.5">טיפ ({dishTipPercent}%)</span>
-                <span className="text-sm sm:text-base font-black text-slate-700" dir="ltr">
+                <span className="text-[11px] font-bold text-slate-400 block mb-0.5 tabular-nums">טיפ (<span dir="ltr">{dishTipPercent}%</span>)</span>
+                <span className="text-sm sm:text-base font-black text-slate-700 tabular-nums" dir="ltr">
                   ₪{Math.round(totalDishTipBill).toLocaleString()}
                 </span>
               </div>
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-2.5 sm:p-3">
                 <span className="text-[11px] font-bold text-blue-500 block mb-0.5">סה״כ לתשלום</span>
-                <span className="text-base sm:text-lg font-black text-blue-700" dir="ltr">
+                <span className="text-base sm:text-lg font-black text-blue-700 tabular-nums" dir="ltr">
                   ₪{Math.round(grandTotalDishBill).toLocaleString()}
                 </span>
               </div>
@@ -1796,7 +1810,7 @@ function SplitCalculator() {
             {dishDinersSummary.length > 0 && (
               <div className="pt-2 border-t border-slate-100 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-slate-800 block">
+                  <span className="text-xs font-black text-slate-800 block tabular-nums">
                     כמה כל אחד משלם ({dishDinersSummary.length} סועדים):
                   </span>
                 </div>
@@ -1817,7 +1831,7 @@ function SplitCalculator() {
                           </span>
                         </div>
                         <div className="text-left shrink-0">
-                          <span className="text-lg font-black text-emerald-600 block leading-tight" dir="ltr">
+                          <span className="text-lg font-black text-emerald-600 block leading-tight tabular-nums" dir="ltr">
                             ₪{Math.round(diner.finalTotal).toLocaleString()}
                           </span>
                           <span className="text-[10px] text-slate-400 font-medium block">
@@ -1828,9 +1842,9 @@ function SplitCalculator() {
 
                       {/* Dishes breakdown for this person */}
                       <div className="space-y-1 text-xs">
-                        <div className="flex justify-between text-[11px] text-slate-500 font-medium">
-                          <span>אוכל: ₪{Math.round(diner.foodTotal)}</span>
-                          <span>טיפ: ₪{Math.round(diner.tipAmount)}</span>
+                        <div className="flex justify-between text-[11px] text-slate-500 font-medium tabular-nums">
+                          <span>אוכל: <span dir="ltr">₪{Math.round(diner.foodTotal)}</span></span>
+                          <span>טיפ: <span dir="ltr">₪{Math.round(diner.tipAmount)}</span></span>
                         </div>
 
                         <div className="space-y-1 pt-1 max-h-36 overflow-y-auto">
@@ -1842,12 +1856,12 @@ function SplitCalculator() {
                               <span className="text-slate-800 font-bold truncate">
                                 {dish.dishName}
                                 {dish.count > 1 && (
-                                  <span className="text-[10px] text-slate-400 font-normal mr-1">
+                                  <span className="text-[10px] text-slate-400 font-normal mr-1 tabular-nums" dir="ltr">
                                     (1/{dish.count})
                                   </span>
                                 )}
                               </span>
-                              <span className="font-black text-blue-600 shrink-0" dir="ltr">
+                              <span className="font-black text-blue-600 shrink-0 tabular-nums" dir="ltr">
                                 ₪{Math.round(dish.sharePrice)}
                               </span>
                             </div>
@@ -1864,7 +1878,7 @@ function SplitCalculator() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100">
               <button
                 onClick={handleShareDishWhatsApp}
-                className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-xl text-xs sm:text-sm font-black transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="c2s-btn-tap active:scale-[0.98] flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-black transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
                 title="פותח ישירות את וואטסאפ עם פירוט החשבון"
               >
                 <Share2 size={16} />
@@ -1873,7 +1887,7 @@ function SplitCalculator() {
 
               <button
                 onClick={handleCopyDishOnly}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer"
+                className="c2s-btn-tap active:scale-[0.98] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-200 cursor-pointer min-h-[46px]"
                 title="העתק ללוח בלבד"
               >
                 <Copy size={15} />
@@ -1882,7 +1896,7 @@ function SplitCalculator() {
 
               <button
                 onClick={handleReset}
-                className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-200 shrink-0 cursor-pointer"
+                className="c2s-btn-tap active:scale-[0.98] px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-200 shrink-0 cursor-pointer min-h-[46px]"
                 title="איפוס והתחלת חשבון חדש"
               >
                 <RotateCcw size={14} />
