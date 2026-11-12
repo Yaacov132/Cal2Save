@@ -453,7 +453,7 @@ export default function LoansPage() {
       />
 
       {/* Main Mortgage Card */}
-      <div className="bg-white border border-slate-200 p-4 sm:p-6 md:p-8 rounded-2xl md:rounded-3xl shadow-sm">
+      <div className="bg-white border border-slate-200/80 p-4 sm:p-6 md:p-8 rounded-2xl md:rounded-3xl shadow-xs">
         
         {/* Header: Title & Lender Badge */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b border-slate-100 pb-4">
@@ -463,7 +463,7 @@ export default function LoansPage() {
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-black text-slate-800">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900">
                   {loanData ? loanData.loanTitle : 'ניהול ומעקב משכנתא'}
                 </h2>
                 {loanData?.lender && (
@@ -482,7 +482,7 @@ export default function LoansPage() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 מעקב יתרות, החזרים חודשיים, מסלולי ריבית ולוחות סילוקין
               </p>
             </div>
@@ -491,8 +491,9 @@ export default function LoansPage() {
           <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
             {loanData && (
               <button
+                type="button"
                 onClick={handleResetData}
-                className="text-xs text-slate-400 hover:text-rose-600 font-medium transition-colors cursor-pointer"
+                className="c2s-btn-tap min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-rose-50 text-xs text-slate-500 hover:text-rose-600 border border-slate-200/80 hover:border-rose-200 font-bold transition-colors cursor-pointer active:scale-[0.98]"
               >
                 {loanData.isDemo ? 'סגור דוגמה' : 'איפוס ומחיקת נתונים'}
               </button>
@@ -502,7 +503,7 @@ export default function LoansPage() {
 
         {/* Error Notification */}
         {errorMessage && (
-          <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-700 p-3.5 rounded-xl text-xs flex items-center gap-2">
+          <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-700 p-3.5 rounded-xl text-xs font-medium flex items-center gap-2">
             <AlertCircle size={16} className="shrink-0" />
             <span>{errorMessage}</span>
           </div>
@@ -510,10 +511,10 @@ export default function LoansPage() {
 
         {/* Sync Success Alert */}
         {showSyncSuccess && loanData && (
-          <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 p-3.5 rounded-xl text-xs flex items-center justify-between">
+          <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 p-3.5 rounded-xl text-xs font-bold flex items-center justify-between tabular-nums">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
-              <span>ההחזר החודשי (₪{loanData.monthlyPayment.toLocaleString()}) נוסף בהצלחה לרשימת ההוצאות!</span>
+              <span>ההחזר החודשי (<span dir="ltr">₪{loanData.monthlyPayment.toLocaleString()}</span>) נוסף בהצלחה לרשימת ההוצאות!</span>
             </div>
           </div>
         )}
@@ -525,7 +526,7 @@ export default function LoansPage() {
               <div className="w-16 h-16 rounded-3xl bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-2">
                 <Building size={32} />
               </div>
-              <h3 className="text-lg font-black text-slate-800">טרם הוגדרה משכנתא בחשבונך</h3>
+              <h3 className="text-lg font-black text-slate-900">טרם הוגדרה משכנתא בחשבונך</h3>
               <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
                 העלה את לוח הסילוקין שהורדת מאתר הבנק שלך (אקסל, PDF, CSV או צילום מסך), וה-AI יפענח אוטומטית את יתרת הקרן, ההחזר החודשי, מסלולי הריבית ושנות הסיום.
               </p>
@@ -561,7 +562,7 @@ export default function LoansPage() {
                       תומך בכל הבנקים: מזרחי טפחות, לאומי, הפועלים, דיסקונט, הבינלאומי וירושלים
                     </p>
                   </div>
-                  <span className="mt-2 text-xs font-bold text-blue-600 bg-white border border-blue-200 px-4 py-1.5 rounded-xl shadow-xs">
+                  <span className="mt-2 inline-flex items-center min-h-[38px] text-xs font-bold text-blue-600 bg-white border border-blue-200 px-4 py-1.5 rounded-xl shadow-xs">
                     בחר קובץ מהמכשיר
                   </span>
                 </div>
@@ -573,7 +574,7 @@ export default function LoansPage() {
               <button
                 type="button"
                 onClick={() => setIsManualModalOpen(true)}
-                className="w-full sm:w-auto px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-200"
+                className="c2s-btn-tap min-h-[46px] w-full sm:w-auto px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-200 active:scale-[0.98]"
               >
                 <Plus size={15} />
                 <span>הזן פרטי משכנתא ידנית</span>
@@ -582,7 +583,7 @@ export default function LoansPage() {
               <button
                 type="button"
                 onClick={() => setLoanData(SAMPLE_DEMO_LOAN)}
-                className="w-full sm:w-auto px-5 py-2.5 text-blue-600 hover:bg-blue-50 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="c2s-btn-tap min-h-[46px] w-full sm:w-auto px-5 py-2.5 text-blue-600 hover:bg-blue-50 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
               >
                 <Eye size={15} />
                 <span>טען תצוגה לדוגמה (להמחשה)</span>
@@ -595,9 +596,9 @@ export default function LoansPage() {
         {loanData && (
           <div>
             {/* 3 Summary KPIs */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 tabular-nums">
               {/* 1. יתרה לסילוק */}
-              <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl text-center min-w-0 border border-slate-100/80 flex flex-col justify-center">
+              <div className="bg-slate-50 p-3 sm:p-4 rounded-xl sm:rounded-2xl text-center min-w-0 border border-slate-200/70 flex flex-col justify-center">
                 <p className="text-[11px] sm:text-xs md:text-sm font-bold text-slate-500 truncate mb-1">
                   יתרה לסילוק
                 </p>
@@ -611,7 +612,7 @@ export default function LoansPage() {
               </div>
 
               {/* 2. החזר חודשי */}
-              <div className="bg-rose-50 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl text-center min-w-0 border border-rose-100/80 flex flex-col justify-center">
+              <div className="bg-rose-50 p-3 sm:p-4 rounded-xl sm:rounded-2xl text-center min-w-0 border border-rose-200/70 flex flex-col justify-center">
                 <p className="text-[11px] sm:text-xs md:text-sm font-bold text-rose-600 truncate mb-1">
                   החזר חודשי
                 </p>
@@ -625,7 +626,7 @@ export default function LoansPage() {
               </div>
 
               {/* 3. שנים נותרו */}
-              <div className="bg-slate-50 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl text-center min-w-0 border border-slate-100/80 flex flex-col justify-center">
+              <div className="bg-slate-50 p-3 sm:p-4 rounded-xl sm:rounded-2xl text-center min-w-0 border border-slate-200/70 flex flex-col justify-center">
                 <p className="text-[11px] sm:text-xs md:text-sm font-bold text-slate-500 truncate mb-1">
                   שנים נותרו
                 </p>
@@ -655,8 +656,8 @@ export default function LoansPage() {
                   <p className="text-xs font-bold text-blue-800">{parsingStatus || 'מעדכן נתונים מלוח הסילוקין...'}</p>
                 </div>
               ) : (
-                <div className="flex items-center justify-center gap-3">
-                  <Upload size={18} className="text-blue-600" />
+                <div className="flex items-center justify-center gap-3 min-h-[28px]">
+                  <Upload size={18} className="text-blue-600 shrink-0" />
                   <span className="text-xs font-bold text-blue-900">
                     עדכון נתונים: העלה לוח סילוקין חדש (Excel / PDF / תמונה)
                   </span>
@@ -665,61 +666,61 @@ export default function LoansPage() {
             </div>
 
             {/* Detailed Parsed Data Section */}
-            <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
+            <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4 sm:p-6 space-y-5">
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-                <h3 className="font-black text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                <h3 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
                   <span className="bg-blue-600 text-white px-2 py-0.5 rounded-md text-[10px] font-bold">פירוט</span>
                   נתוני לוח הסילוקין
                 </h3>
                 {loanData.updatedAt && (
-                  <span className="text-[11px] font-medium text-slate-400">
-                    עודכן: {new Date(loanData.updatedAt).toLocaleDateString('he-IL')}
+                  <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                    עודכן: <span dir="ltr">{new Date(loanData.updatedAt).toLocaleDateString('he-IL')}</span>
                   </span>
                 )}
               </div>
 
               {/* 4-KPIs Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-white p-3 rounded-xl border border-slate-200/80">
-                  <p className="text-xs text-slate-400 font-bold mb-1 flex items-center gap-1">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 tabular-nums">
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                  <p className="text-xs text-slate-500 font-bold mb-1 flex items-center gap-1">
                     <Coins size={13} className="text-blue-500" />
                     החזר חודשי שוטף
                   </p>
-                  <p className="text-base sm:text-lg font-black text-slate-800" dir="ltr">
+                  <p className="text-base sm:text-lg font-black text-slate-900" dir="ltr">
                     ₪{(loanData.monthlyPayment || 0).toLocaleString()}
                   </p>
                 </div>
 
-                <div className="bg-white p-3 rounded-xl border border-slate-200/80">
-                  <p className="text-xs text-slate-400 font-bold mb-1 flex items-center gap-1">
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                  <p className="text-xs text-slate-500 font-bold mb-1 flex items-center gap-1">
                     <Percent size={13} className="text-emerald-500" />
                     ריבית משוקללת
                   </p>
-                  <p className="text-base sm:text-lg font-black text-slate-800">
+                  <p className="text-base sm:text-lg font-black text-slate-900" dir="ltr">
                     {loanData.weightedInterestRate || 'לא צוין'}
                   </p>
                 </div>
 
-                <div className="bg-white p-3 rounded-xl border border-slate-200/80">
-                  <p className="text-xs text-slate-400 font-bold mb-1 flex items-center gap-1">
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                  <p className="text-xs text-slate-500 font-bold mb-1 flex items-center gap-1">
                     <RotateCw size={13} className="text-amber-500" />
                     תשלומים נותרים
                   </p>
-                  <p className="text-base sm:text-lg font-black text-slate-800">
+                  <p className="text-base sm:text-lg font-black text-slate-900">
                     {loanData.paymentsLeft ? `${loanData.paymentsLeft} חודשים` : `${(loanData.yearsLeft || 0) * 12} חודשים`}
                   </p>
                 </div>
 
-                <div className="bg-white p-3 rounded-xl border border-slate-200/80">
-                  <p className="text-xs text-slate-400 font-bold mb-1 flex items-center gap-1">
+                <div className="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                  <p className="text-xs text-slate-500 font-bold mb-1 flex items-center gap-1">
                     <Calendar size={13} className="text-purple-500" />
                     מועד חיוב קרוב
                   </p>
-                  <p className="text-base sm:text-lg font-black text-slate-800">
-                    {loanData.nextPaymentDate || '10 בחודש'}
+                  <p className="text-base sm:text-lg font-black text-slate-900">
+                    <span dir="ltr">{loanData.nextPaymentDate || '10 בחודש'}</span>
                   </p>
                   {loanData.paymentDay && (
-                    <p className="text-[10px] text-slate-400 mt-0.5">{loanData.paymentDay} בכל חודש</p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">{loanData.paymentDay} בכל חודש</p>
                   )}
                 </div>
               </div>
@@ -727,33 +728,33 @@ export default function LoansPage() {
               {/* Mortgage Tracks Table */}
               {loanData.tracks && loanData.tracks.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 tabular-nums">
                     <Layers size={14} className="text-blue-600" />
                     <span>מסלולי המשכנתא ({loanData.tracks.length}):</span>
                   </div>
-                  <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-                    <table className="w-full text-right text-xs">
+                  <div className="bg-white border border-slate-200/80 rounded-xl overflow-x-auto">
+                    <table className="w-full text-right text-xs tabular-nums">
                       <thead className="bg-slate-50 border-b border-slate-200/80 text-slate-500 font-bold">
                         <tr>
-                          <th className="p-2.5">מסלול</th>
-                          <th className="p-2.5">יתרה לסילוק</th>
-                          <th className="p-2.5">ריבית</th>
-                          <th className="p-2.5">החזר חודשי</th>
-                          <th className="p-2.5">סיום משוער</th>
+                          <th className="p-3">מסלול</th>
+                          <th className="p-3">יתרה לסילוק</th>
+                          <th className="p-3">ריבית</th>
+                          <th className="p-3">החזר חודשי</th>
+                          <th className="p-3">סיום משוער</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-medium">
                         {loanData.tracks.map((tr, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/50">
-                            <td className="p-2.5 font-bold text-slate-800">{tr.name}</td>
-                            <td className="p-2.5 font-bold text-slate-700" dir="ltr">
+                          <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="p-3 font-bold text-slate-800">{tr.name}</td>
+                            <td className="p-3 font-bold text-slate-800" dir="ltr">
                               {tr.balance ? `₪${tr.balance.toLocaleString()}` : '-'}
                             </td>
-                            <td className="p-2.5 text-slate-600">{tr.interestRate || '-'}</td>
-                            <td className="p-2.5 text-rose-600 font-bold" dir="ltr">
+                            <td className="p-3 text-slate-600 font-semibold" dir="ltr">{tr.interestRate || '-'}</td>
+                            <td className="p-3 text-rose-600 font-bold" dir="ltr">
                               {tr.monthlyPayment ? `₪${tr.monthlyPayment.toLocaleString()}` : '-'}
                             </td>
-                            <td className="p-2.5 text-slate-500">{tr.endDate || '-'}</td>
+                            <td className="p-3 text-slate-500" dir="ltr">{tr.endDate || '-'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -764,7 +765,7 @@ export default function LoansPage() {
 
               {/* AI Insights Note */}
               {loanData.insights && (
-                <div className="bg-blue-50/80 border border-blue-100 p-3 rounded-xl text-xs text-blue-900 flex items-start gap-2">
+                <div className="bg-blue-50/80 border border-blue-100 p-3.5 rounded-xl text-xs text-blue-900 flex items-start gap-2.5">
                   <Sparkles size={16} className="text-blue-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <strong className="block mb-0.5 font-bold">תובנה:</strong>
@@ -779,10 +780,11 @@ export default function LoansPage() {
                   רוצה לכלול את ההחזר בתקציב החודשי השוטף?
                 </p>
                 <button 
+                  type="button"
                   onClick={handleSyncToExpenses}
-                  className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="c2s-btn-tap min-h-[44px] w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
                 >
-                  <ShieldCheck size={14} />
+                  <ShieldCheck size={15} />
                   <span>הוסף הוצאת משכנתא לתקציב החודש</span>
                 </button>
               </div>
@@ -799,90 +801,97 @@ export default function LoansPage() {
           className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
+          data-modal="true"
         >
           <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200">
-            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
+            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <button 
+                type="button"
                 onClick={() => setIsManualModalOpen(false)}
-                className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                aria-label="סגור"
               >
                 <X size={20} />
               </button>
               <h2 className="font-black text-slate-900 text-base sm:text-lg">הזנת נתוני משכנתא ידנית</h2>
-              <div className="w-6" />
+              <div className="w-11" />
             </div>
 
             <form onSubmit={handleSaveManual} className="p-5 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">כינוי המשכנתא</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">כינוי המשכנתא</label>
                 <input
                   type="text"
                   value={manualTitle}
                   onChange={e => setManualTitle(e.target.value)}
                   placeholder="משכנתא - דירת מגורים"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500"
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">הבנק המלווה</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">הבנק המלווה</label>
                 <input
                   type="text"
                   value={manualLender}
                   onChange={e => setManualLender(e.target.value)}
                   placeholder="למשל: מזרחי טפחות, לאומי, הפועלים..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500"
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">יתרה לסילוק (₪)</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">יתרה לסילוק (₪)</label>
                   <input
                     type="number"
                     value={manualBalance}
                     onChange={e => setManualBalance(e.target.value)}
                     placeholder="למשל: 950000"
                     required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-black text-slate-900 focus:outline-none focus:border-blue-500"
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                    dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">החזר חודשי (₪)</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">החזר חודשי (₪)</label>
                   <input
                     type="number"
                     value={manualMonthly}
                     onChange={e => setManualMonthly(e.target.value)}
                     placeholder="למשל: 5200"
                     required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-black text-rose-700 focus:outline-none focus:border-blue-500"
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-rose-700 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                    dir="ltr"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">שנים נותרות</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1.5">שנים נותרות</label>
                   <input
                     type="number"
                     value={manualYears}
                     onChange={e => setManualYears(e.target.value)}
                     placeholder="20"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500"
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                    dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">ריבית משוקללת</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1.5">ריבית משוקללת</label>
                   <input
                     type="text"
                     value={manualRate}
                     onChange={e => setManualRate(e.target.value)}
                     placeholder="4.5%"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500"
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                    dir="ltr"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">יום חיוב</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1.5">יום חיוב</label>
                   <input
                     type="number"
                     min="1"
@@ -890,22 +899,23 @@ export default function LoansPage() {
                     value={manualPaymentDay}
                     onChange={e => setManualPaymentDay(e.target.value)}
                     placeholder="10"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500"
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                    dir="ltr"
                   />
                 </div>
               </div>
 
-              <div className="pt-2 flex gap-2">
+              <div className="pt-2 flex gap-2.5">
                 <button
                   type="submit"
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer shadow-sm"
+                  className="c2s-btn-tap min-h-[48px] flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-3 rounded-2xl text-xs sm:text-sm transition-all cursor-pointer shadow-sm active:scale-[0.98]"
                 >
                   שמור נתוני משכנתא
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsManualModalOpen(false)}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                  className="c2s-btn-tap min-h-[48px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl text-xs sm:text-sm transition-all cursor-pointer active:scale-[0.98]"
                 >
                   ביטול
                 </button>
