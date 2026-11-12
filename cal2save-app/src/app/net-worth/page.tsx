@@ -1446,16 +1446,21 @@ export default function StockPortfolioPage() {
   const unverifiedStopsCount = positions.filter(p => !p.stopVerified).length;
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-6 pb-24 md:pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-6 pb-24 md:pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500" dir="rtl">
       
       {/* Toast Notification Simulation */}
       {reminderToastMessage && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-slate-700 flex items-start gap-3 animate-in slide-in-from-top duration-300">
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[10000] max-w-md w-[92%] bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-slate-700 flex items-start gap-3 animate-in slide-in-from-top duration-300" dir="rtl">
           <Bell className="text-amber-400 shrink-0 mt-0.5 animate-bounce" size={20} />
           <div className="flex-1 text-sm font-semibold leading-snug">
             {reminderToastMessage}
           </div>
-          <button onClick={() => setReminderToastMessage(null)} className="text-slate-400 hover:text-white">
+          <button
+            type="button"
+            onClick={() => setReminderToastMessage(null)}
+            className="c2s-btn-tap p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+            aria-label="סגור התראה"
+          >
             <X size={16} />
           </button>
         </div>
@@ -1470,13 +1475,32 @@ export default function StockPortfolioPage() {
         addLabel="הוסף נייר ערך"
         addTitle="הוספת נייר ערך חדש לתיק"
         controls={
-          <div 
-            className="flex items-center gap-1.5 px-3 py-2 bg-emerald-50 border border-emerald-200/80 rounded-2xl text-xs font-bold text-emerald-800 shadow-xs"
-            title={rateLastUpdated ? `שער דולר מעודכן: ${new Date(rateLastUpdated).toLocaleTimeString('he-IL')}` : 'שער דולר רציף מהשוק'}
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span>שער דולר רציף:</span>
-            <span className="font-black text-emerald-950" dir="ltr">$1 = ₪{usdRate.toFixed(2)}</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={refreshLiveUsdRate}
+              disabled={isUpdatingRate}
+              className="c2s-btn-tap min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 rounded-2xl text-xs font-bold text-emerald-800 shadow-2xs transition-all cursor-pointer"
+              title={rateLastUpdated ? `שער דולר מעודכן: ${new Date(rateLastUpdated).toLocaleTimeString('he-IL')} (לחץ לרענון)` : 'לחץ לרענון שער דולר רציף מהשוק'}
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span>שער דולר:</span>
+              <span className="font-black text-emerald-950 tabular-nums" dir="ltr">$1 = ₪{usdRate.toFixed(2)}</span>
+              <RefreshCw size={12} className={`text-emerald-700 ml-0.5 ${isUpdatingRate ? 'animate-spin' : ''}`} />
+            </button>
+
+            {positions.some(p => p.assetType !== 'cash') && (
+              <button
+                type="button"
+                onClick={() => refreshAllMarketPrices(undefined, false)}
+                disabled={isRefreshingAllPrices}
+                className="c2s-btn-tap min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 rounded-2xl text-xs font-bold text-slate-700 shadow-2xs transition-all cursor-pointer"
+                title="רענן את כל מחירי המניות ושער הדולר מהשוק"
+              >
+                <RefreshCw size={13} className={`text-blue-600 ${isRefreshingAllPrices ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">רענן מחירי שוק</span>
+              </button>
+            )}
           </div>
         }
       />
@@ -1485,16 +1509,17 @@ export default function StockPortfolioPage() {
       <div className="grid grid-cols-2 gap-3 shrink-0">
         {/* 1. AI Portfolio Scanner (Highlight Tile) */}
         <button
+          type="button"
           onClick={() => {
             setAiAnalysisError(null);
             setIsAiScannerOpen(true);
           }}
-          className="flex flex-col items-center justify-center p-3.5 sm:p-5 bg-gradient-to-tr from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-800 text-white rounded-2xl transition-all group shadow-md shadow-indigo-500/25 cursor-pointer relative overflow-hidden text-right"
+          className="c2s-btn-tap flex flex-col items-center justify-center p-4 sm:p-5 bg-gradient-to-tr from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-800 text-white rounded-3xl transition-all group shadow-md shadow-indigo-500/25 cursor-pointer relative overflow-hidden text-right"
         >
-          <span className="absolute top-2 right-2 bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-0.5">
+          <span className="absolute top-2.5 right-2.5 bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-lg shadow-xs flex items-center gap-1">
             <Sparkles size={11} /> AI סריקה
           </span>
-          <div className="bg-white/20 p-2.5 sm:p-3 rounded-full mb-2 group-hover:scale-110 transition-transform">
+          <div className="bg-white/20 p-2.5 sm:p-3 rounded-2xl mb-2 group-hover:scale-110 transition-transform border border-white/15">
             <Camera size={22} className="text-white" />
           </div>
           <span className="text-xs sm:text-sm font-black text-white text-center">סריקת תיק ב-AI</span>
@@ -1505,10 +1530,11 @@ export default function StockPortfolioPage() {
 
         {/* 2. Manual Stock / Cash Position */}
         <button
+          type="button"
           onClick={handleOpenAddPosition}
-          className="flex flex-col items-center justify-center p-3.5 sm:p-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl transition-all group shadow-md shadow-blue-500/20 cursor-pointer"
+          className="c2s-btn-tap flex flex-col items-center justify-center p-4 sm:p-5 bg-blue-600 hover:bg-blue-700 text-white rounded-3xl transition-all group shadow-md shadow-blue-500/20 cursor-pointer"
         >
-          <div className="bg-white/20 p-2.5 sm:p-3 rounded-full mb-2 group-hover:scale-110 transition-transform">
+          <div className="bg-white/20 p-2.5 sm:p-3 rounded-2xl mb-2 group-hover:scale-110 transition-transform border border-white/15">
             <Plus size={22} className="text-white" />
           </div>
           <span className="text-xs sm:text-sm font-black text-white text-center">הוספת נייר ערך</span>
@@ -1521,23 +1547,23 @@ export default function StockPortfolioPage() {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* 1. Portfolio Current Value */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs relative overflow-hidden">
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-xs font-bold text-slate-400">שווי שוק נוכחי (Live)</span>
-            <span className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[var(--c2s-shadow-sm)] relative overflow-hidden">
+          <div className="flex justify-between items-center mb-1.5">
+            <span className="text-xs font-bold text-slate-500">שווי שוק נוכחי (Live)</span>
+            <span className="p-2 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
               <DollarSign size={16} />
             </span>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900 tracking-tight" dir="ltr">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="text-2xl font-black text-slate-900 tracking-tight tabular-nums" dir="ltr">
               ${(totalHoldingsValueUSD > 0 ? totalHoldingsValueUSD : currentPortfolioValueUSD).toLocaleString()}
             </span>
-            <span className="text-xs font-bold text-slate-400" dir="ltr">
+            <span className="text-xs font-bold text-slate-400 tabular-nums" dir="ltr">
               (≈ ₪{Math.round((totalHoldingsValueUSD > 0 ? totalHoldingsValueUSD : currentPortfolioValueUSD) * usdRate).toLocaleString()})
             </span>
           </div>
-          <div className="flex items-center justify-between mt-2 text-xs font-bold">
-            <span className="text-slate-500 flex items-center gap-1">
+          <div className="flex items-center justify-between mt-2.5 text-xs font-bold">
+            <span className="text-slate-500 flex items-center gap-1 tabular-nums">
               <Clock size={12} className="text-slate-400" />
               {positions.length} נכסים ומזומן בתיק
             </span>
@@ -1549,25 +1575,25 @@ export default function StockPortfolioPage() {
         </div>
 
         {/* 2. Total Cost Basis */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-xs font-bold text-slate-400">עלות השקעה בנכסים</span>
-            <span className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[var(--c2s-shadow-sm)]">
+          <div className="flex justify-between items-center mb-1.5">
+            <span className="text-xs font-bold text-slate-500">עלות השקעה בנכסים</span>
+            <span className="p-2 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100">
               <Coins size={16} />
             </span>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900 tracking-tight" dir="ltr">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="text-2xl font-black text-slate-900 tracking-tight tabular-nums" dir="ltr">
               ${(stockHoldingsCostUSD > 0 ? stockHoldingsCostUSD : (totalHoldingsCostUSD > 0 ? totalHoldingsCostUSD : totalDepositsUSD)).toLocaleString()}
             </span>
-            <span className="text-xs font-bold text-slate-400" dir="ltr">
+            <span className="text-xs font-bold text-slate-400 tabular-nums" dir="ltr">
               (≈ ₪{Math.round((stockHoldingsCostUSD > 0 ? stockHoldingsCostUSD : (totalHoldingsCostUSD > 0 ? totalHoldingsCostUSD : totalDepositsUSD)) * usdRate).toLocaleString()})
             </span>
           </div>
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500 mt-2">
-            <span>{stockHoldings.length} ניירות ערך</span>
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 mt-2.5">
+            <span className="tabular-nums">{stockHoldings.length} ניירות ערך</span>
             {totalCashUSD > 0 && (
-              <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60" dir="ltr">
+              <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60 tabular-nums" dir="ltr">
                 +${totalCashUSD.toLocaleString()} מזומן
               </span>
             )}
@@ -1575,31 +1601,31 @@ export default function StockPortfolioPage() {
         </div>
 
         {/* 3. Total Net Profit & ROI (תשואת התיק בהתאם למצב השוק - ללא מזומן) */}
-        <div className={`border rounded-2xl p-4 shadow-xs transition-all ${
+        <div className={`border rounded-2xl p-4 sm:p-5 shadow-[var(--c2s-shadow-sm)] transition-all ${
           stockHoldingsProfitUSD >= 0 
             ? 'bg-gradient-to-br from-emerald-50/50 to-white border-emerald-200/80' 
             : 'bg-gradient-to-br from-rose-50/50 to-white border-rose-200/80'
         }`}>
-          <div className="flex justify-between items-center mb-1">
+          <div className="flex justify-between items-center mb-1.5">
             <span className="text-xs font-black text-slate-700 flex items-center gap-1">
               תשואת הנכסים לפי השוק
             </span>
-            <span className={`p-1.5 rounded-lg ${(stockHoldingsProfitUSD >= 0) ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+            <span className={`p-2 rounded-xl ${(stockHoldingsProfitUSD >= 0) ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
               {(stockHoldingsProfitUSD >= 0) ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
             </span>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className={`text-2xl font-black tracking-tight ${(stockHoldingsProfitUSD >= 0) ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className={`text-2xl font-black tracking-tight tabular-nums ${(stockHoldingsProfitUSD >= 0) ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
               {(stockHoldingsProfitUSD >= 0) ? `+$${stockHoldingsProfitUSD.toLocaleString()}` : `-$${Math.abs(stockHoldingsProfitUSD).toLocaleString()}`}
             </span>
-            <span className={`text-xs font-black px-2 py-0.5 rounded-lg ${
+            <span className={`text-xs font-black px-2 py-0.5 rounded-lg tabular-nums ${
               stockHoldingsReturnPct >= 0 ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
             }`} dir="ltr">
               {stockHoldingsReturnPct >= 0 ? `+${stockHoldingsReturnPct.toFixed(1)}%` : `${stockHoldingsReturnPct.toFixed(1)}%`}
             </span>
           </div>
-          <div className="flex items-center justify-between text-xs font-bold mt-2">
-            <span className="text-slate-500" dir="ltr">
+          <div className="flex items-center justify-between text-xs font-bold mt-2.5">
+            <span className="text-slate-500 tabular-nums" dir="ltr">
               (≈ {stockHoldingsProfitUSD >= 0 ? `+₪${Math.round(stockHoldingsProfitUSD * usdRate).toLocaleString()}` : `-₪${Math.round(Math.abs(stockHoldingsProfitUSD) * usdRate).toLocaleString()}`})
             </span>
             <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
@@ -1611,28 +1637,32 @@ export default function StockPortfolioPage() {
         </div>
 
         {/* 4. Active Positions & Stop Status */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-xs font-bold text-slate-400">פיזור נכסים וסטופים</span>
-            <span className="p-1.5 bg-amber-50 text-amber-600 rounded-lg">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[var(--c2s-shadow-sm)]">
+          <div className="flex justify-between items-center mb-1.5">
+            <span className="text-xs font-bold text-slate-500">פיזור נכסים וסטופים</span>
+            <span className="p-2 bg-amber-50 text-amber-600 rounded-xl border border-amber-100">
               <PieChartIcon size={16} />
             </span>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900 tracking-tight">
+            <span className="text-2xl font-black text-slate-900 tracking-tight tabular-nums">
               {positions.filter(p => p.assetType !== 'cash').length} מניות
             </span>
             <span className="text-xs font-bold text-slate-400">
               + מזומן נזיל
             </span>
           </div>
-          <div className="mt-2 flex items-center gap-1.5">
+          <div className="mt-2.5 flex items-center gap-1.5">
             {unverifiedStopsCount > 0 ? (
-              <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+              <button
+                type="button"
+                onClick={() => setActiveTab('positions')}
+                className="c2s-btn-tap text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 px-2.5 py-0.5 rounded-lg border border-amber-200/70 cursor-pointer transition-colors"
+              >
                 ⚠️ {unverifiedStopsCount} מניות דורשות בדיקת סטופ!
-              </span>
+              </button>
             ) : (
-              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60 flex items-center gap-1">
+              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200/60 flex items-center gap-1">
                 <CheckCircle2 size={12} /> כל הסטופים מעודכנים
               </span>
             )}
@@ -1641,10 +1671,11 @@ export default function StockPortfolioPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto hide-scrollbar">
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-2.5 overflow-x-auto hide-scrollbar">
         <button
+          type="button"
           onClick={() => setActiveTab('holdings')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+          className={`c2s-btn-tap min-h-[42px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'holdings'
               ? 'bg-blue-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -1652,14 +1683,15 @@ export default function StockPortfolioPage() {
         >
           <PieChartIcon size={16} />
           <span>פיזור התיק והחזקות</span>
-          <span className={`text-xs px-2 py-0.5 rounded-full font-black ${activeTab === 'holdings' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-700'}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-full font-black tabular-nums ${activeTab === 'holdings' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-700'}`}>
             {positions.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('timeline')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+          className={`c2s-btn-tap min-h-[42px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'timeline'
               ? 'bg-blue-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -1667,7 +1699,7 @@ export default function StockPortfolioPage() {
         >
           <TrendingUp size={16} />
           <span>גרף תשואה ושווי תיק</span>
-          <span className={`text-xs px-2 py-0.5 rounded-full font-black ${
+          <span className={`text-xs px-2 py-0.5 rounded-full font-black tabular-nums ${
             activeTab === 'timeline' 
               ? 'bg-blue-700 text-white' 
               : stockHoldingsReturnPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
@@ -1677,8 +1709,9 @@ export default function StockPortfolioPage() {
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('deposits')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+          className={`c2s-btn-tap min-h-[42px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'deposits'
               ? 'bg-blue-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -1686,14 +1719,15 @@ export default function StockPortfolioPage() {
         >
           <Coins size={16} />
           <span>הפקדות לתיק</span>
-          <span className={`text-xs px-2 py-0.5 rounded-full font-black ${activeTab === 'deposits' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-700'}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-full font-black tabular-nums ${activeTab === 'deposits' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-700'}`}>
             {deposits.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('positions')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+          className={`c2s-btn-tap min-h-[42px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
             activeTab === 'positions'
               ? 'bg-blue-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -1701,7 +1735,7 @@ export default function StockPortfolioPage() {
         >
           <ShieldAlert size={16} />
           <span>משמעת וסטופים</span>
-          <span className={`text-xs px-2 py-0.5 rounded-full font-black ${activeTab === 'positions' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-700'}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-full font-black tabular-nums ${activeTab === 'positions' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-700'}`}>
             {positions.length}
           </span>
         </button>
@@ -1712,21 +1746,22 @@ export default function StockPortfolioPage() {
         <div className="space-y-6 animate-in fade-in duration-300">
           
           {/* Top Row: Portfolio Allocation Donut Chart + Holdings Breakdown */}
-          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-xs">
+          <div className="bg-white border border-slate-200/90 p-5 sm:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-slate-100 pb-4">
               <div>
                 <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <PieChartIcon className="text-blue-600" size={22} />
-                  פיזור התיק והקצאת נכסים (Asset Allocation)
+                  <PieChartIcon className="text-blue-600 shrink-0" size={22} />
+                  <span>פיזור התיק והקצאת נכסים (Asset Allocation)</span>
                 </h2>
-                <p className="text-xs text-slate-400 font-medium mt-0.5">
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
                   פילוח ויזואלי של כל המניות, תעודות הסל ויתרות המזומן הנזילות בתיק שלך
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={handleOpenAddPosition}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all self-start sm:self-auto"
+                className="c2s-btn-tap min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all self-start sm:self-auto cursor-pointer"
               >
                 <Plus size={16} /> הוסף נייר ערך / מזומן
               </button>
@@ -1750,12 +1785,12 @@ export default function StockPortfolioPage() {
                         ? hoveredHoldingSlice
                         : 'שווי כלל התיק'}
                     </span>
-                    <span className="text-xl font-black text-slate-900 mt-0.5" dir="ltr">
+                    <span className="text-xl font-black text-slate-900 mt-0.5 tabular-nums" dir="ltr">
                       ${hoveredHoldingSlice 
                         ? (sortedHoldingsForPie.find(h => h.ticker === hoveredHoldingSlice)?.valueUSD || 0).toLocaleString()
                         : totalHoldingsValueUSD.toLocaleString()}
                     </span>
-                    <span className="text-[10px] font-extrabold text-blue-600 mt-0.5">
+                    <span className="text-[10px] font-extrabold text-blue-600 mt-0.5 tabular-nums">
                       {hoveredHoldingSlice 
                         ? `${(sortedHoldingsForPie.find(h => h.ticker === hoveredHoldingSlice)?.pct || 0).toFixed(1)}% מהתיק`
                         : `100% פיזור`}
@@ -1792,8 +1827,8 @@ export default function StockPortfolioPage() {
                             )}
                           </div>
                           
-                          <div className="text-left shrink-0">
-                            <span className="text-sm font-black text-slate-900 ml-1" dir="ltr">
+                          <div className="text-left shrink-0 tabular-nums" dir="ltr">
+                            <span className="text-sm font-black text-slate-900 mr-1">
                               ${h.valueUSD.toLocaleString()}
                             </span>
                             <span className="text-xs font-bold text-slate-400">
@@ -1818,9 +1853,13 @@ export default function StockPortfolioPage() {
                 </div>
               </div>
             ) : (
-              <div className="py-12 text-center text-slate-400 text-sm">
-                אין עדיין ניירות ערך או מזומן בתיק.
-                <button onClick={handleOpenAddPosition} className="block mx-auto mt-2 text-blue-600 font-bold hover:underline">
+              <div className="py-12 text-center text-slate-400 text-sm bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 flex flex-col items-center justify-center gap-3">
+                <p className="font-medium text-slate-500">אין עדיין ניירות ערך או מזומן בתיק.</p>
+                <button
+                  type="button"
+                  onClick={handleOpenAddPosition}
+                  className="c2s-btn-tap min-h-[42px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
+                >
                   + לחץ להוספת מניה או יתרת מזומן ראשונה
                 </button>
               </div>
@@ -1828,258 +1867,274 @@ export default function StockPortfolioPage() {
           </div>
 
           {/* Performance & Return Comparison Bar Chart */}
-          <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-xs space-y-4">
+          <div className="bg-white border border-slate-200/90 p-5 sm:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2 flex-wrap">
                   <TrendingUp className="text-emerald-600 shrink-0" size={20} />
                   <span>גרף תשואת החזקות התיק</span>
-                  <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg whitespace-nowrap" dir="ltr">P&L %</span>
+                  <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg whitespace-nowrap" dir="ltr">P&amp;L %</span>
                 </h3>
-                <p className="text-xs text-slate-400 font-medium">
+                <p className="text-xs text-slate-500 font-medium">
                   תשואת רווח/הפסד באחוזים לכל נייר ערך לפי מחיר הקנייה הממוצע
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`text-xs font-black px-2.5 py-1 rounded-xl ${
+                <span className={`text-xs font-black px-2.5 py-1 rounded-xl tabular-nums ${
                   totalHoldingsReturnPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                 }`}>
-                  תשואת נכסים משוקללת (ללא מזומן): {totalHoldingsReturnPct >= 0 ? `+${totalHoldingsReturnPct.toFixed(1)}%` : `${totalHoldingsReturnPct.toFixed(1)}%`}
+                  תשואת נכסים משוקללת (ללא מזומן): <span dir="ltr">{totalHoldingsReturnPct >= 0 ? `+${totalHoldingsReturnPct.toFixed(1)}%` : `${totalHoldingsReturnPct.toFixed(1)}%`}</span>
                 </span>
               </div>
             </div>
 
             {/* Performance Sticks & Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 pt-2">
-              {holdingsList.filter(h => h.assetType !== 'cash').map(pos => {
-                const isPositive = pos.pnlPct >= 0;
-                return (
-                  <div key={pos.id} className="p-4 bg-slate-50 border border-slate-200/90 hover:border-slate-300 rounded-2xl flex flex-col justify-between transition-all shadow-xs">
-                    <div>
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-black text-base text-slate-900">{pos.ticker}</span>
-                          <span className="text-[10px] bg-slate-200/80 text-slate-700 font-bold px-1.5 py-0.5 rounded">
-                            {pos.exchange || 'US'}
-                          </span>
-                          <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
-                            pos.type === 'short' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
-                          }`}>
-                            {pos.type === 'short' ? 'שורט 🔴' : 'לונג 🟢'}
+            {holdingsList.filter(h => h.assetType !== 'cash').length === 0 ? (
+              <div className="py-8 text-center text-slate-400 text-xs font-medium bg-slate-50/70 rounded-2xl border border-slate-100">
+                הוסף מניות או קרנות סל (ETF) כדי לראות השוואת תשואות בין ניירות הערך בתיק.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 pt-2">
+                {holdingsList.filter(h => h.assetType !== 'cash').map(pos => {
+                  const isPositive = pos.pnlPct >= 0;
+                  return (
+                    <div key={pos.id} className="p-4 bg-slate-50 border border-slate-200/90 hover:border-slate-300 rounded-2xl flex flex-col justify-between transition-all shadow-2xs">
+                      <div>
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-black text-base text-slate-900">{pos.ticker}</span>
+                            <span className="text-[10px] bg-slate-200/80 text-slate-700 font-bold px-1.5 py-0.5 rounded">
+                              {pos.exchange || 'US'}
+                            </span>
+                            <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                              pos.type === 'short' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                            }`}>
+                              {pos.type === 'short' ? 'שורט 🔴' : 'לונג 🟢'}
+                            </span>
+                          </div>
+                          <span className={`text-xs font-black px-2.5 py-0.5 rounded-lg tabular-nums ${
+                            isPositive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                          }`} dir="ltr">
+                            {isPositive ? `+${pos.pnlPct}%` : `${pos.pnlPct}%`}
                           </span>
                         </div>
-                        <span className={`text-xs font-black px-2.5 py-0.5 rounded-lg ${
-                          isPositive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                        }`} dir="ltr">
-                          {isPositive ? `+${pos.pnlPct}%` : `${pos.pnlPct}%`}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400 font-medium truncate mb-3">
-                        {pos.name}
-                      </p>
+                        <p className="text-xs text-slate-500 font-medium truncate mb-3">
+                          {pos.name}
+                        </p>
 
-                      <div className="grid grid-cols-2 gap-2 text-xs bg-white p-2.5 rounded-xl border border-slate-200/70 mb-2">
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-bold">מחיר שוק (Live)</span>
-                          <span className="font-black text-slate-900" dir="ltr">${pos.currentPrice}</span>
+                        <div className="grid grid-cols-2 gap-2 text-xs bg-white p-2.5 rounded-xl border border-slate-200/70 mb-2">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold">מחיר שוק (Live)</span>
+                            <span className="font-black text-slate-900 tabular-nums" dir="ltr">${pos.currentPrice}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold">
+                              {pos.type === 'short' ? 'שער כניסה (שורט)' : 'מחיר קנייה ממוצע'}
+                            </span>
+                            <span className="font-bold text-slate-700 tabular-nums" dir="ltr">${pos.entryPrice}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold">שווי שוק כולל</span>
+                            <span className="font-bold text-slate-800 tabular-nums" dir="ltr">${pos.valueUSD.toLocaleString()}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold">תשואה על הנייר</span>
+                            <span className={`font-black tabular-nums ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
+                              {isPositive ? `+$${pos.pnlUSD}` : `-$${Math.abs(pos.pnlUSD)}`}
+                            </span>
+                          </div>
                         </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-bold">
-                            {pos.type === 'short' ? 'שער כניסה (שורט)' : 'מחיר קנייה ממוצע'}
-                          </span>
-                          <span className="font-bold text-slate-700" dir="ltr">${pos.entryPrice}</span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-bold">שווי שוק כולל</span>
-                          <span className="font-bold text-slate-800" dir="ltr">${pos.valueUSD.toLocaleString()}</span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-bold">תשואה על הנייר</span>
-                          <span className={`font-black ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
-                            {isPositive ? `+$${pos.pnlUSD}` : `-$${Math.abs(pos.pnlUSD)}`}
-                          </span>
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between items-center text-xs pt-1.5 border-t border-slate-200/60">
+                          <button
+                            type="button"
+                            onClick={() => refreshSinglePositionPrice(pos.id, pos.ticker)}
+                            className="c2s-btn-tap text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 text-[11px] py-1 px-1.5 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
+                            title="רענן מחיר שוק עכשיו מה-API"
+                          >
+                            <RefreshCw size={11} />
+                            <span>רענן מחיר שוק</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEditPosition(pos)}
+                            className="c2s-btn-tap text-slate-500 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
+                            title="ערוך פוזיציה"
+                          >
+                            <Edit3 size={14} />
+                          </button>
                         </div>
                       </div>
                     </div>
-
-                    <div>
-                      <div className="flex justify-between items-center text-xs pt-1 border-t border-slate-200/60">
-                        <button
-                          type="button"
-                          onClick={() => refreshSinglePositionPrice(pos.id, pos.ticker)}
-                          className="text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1 text-[11px]"
-                          title="רענן מחיר שוק עכשיו מה-API"
-                        >
-                          <RefreshCw size={11} />
-                          <span>רענן מחיר שוק</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleEditPosition(pos)}
-                          className="text-slate-400 hover:text-slate-700 p-1"
-                          title="ערוך פוזיציה"
-                        >
-                          <Edit3 size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Full Holdings Table & Asset Cards */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
+          <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                  <Briefcase className="text-blue-600" size={20} />
-                  רשימת כלל הנכסים, הכמויות ופרטי הרכישה
+                  <Briefcase className="text-blue-600 shrink-0" size={20} />
+                  <span>רשימת כלל הנכסים, הכמויות ופרטי הרכישה</span>
                 </h3>
-                <p className="text-xs text-slate-400 font-medium">
+                <p className="text-xs text-slate-500 font-medium">
                   פירוט החזקות מניות, מחירי שוק חיים מה-API, תשואות על הנייר ויתרות מזומן
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={handleOpenAddPosition}
-                className="bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto"
+                className="c2s-btn-tap min-h-[38px] bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
               >
                 <Plus size={15} /> הוסף פוזיציה / מניה
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-bold">
-                    <th className="pb-3 pr-2 text-right">נכס / נייר ערך</th>
-                    <th className="pb-3 text-center">בורסה / סוג</th>
-                    <th className="pb-3 text-center">כמות מניות</th>
-                    <th className="pb-3 text-center">מחיר קנייה</th>
-                    <th className="pb-3 text-center">מחיר שוק (Live API)</th>
-                    <th className="pb-3 text-center">שווי שוק ($)</th>
-                    <th className="pb-3 text-center">תשואה על הנייר</th>
-                    <th className="pb-3 text-left pl-2">פעולות</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {holdingsList.map((item) => {
-                    const isCash = item.assetType === 'cash';
-                    const isPositive = item.pnlPct >= 0;
+            {holdingsList.length === 0 ? (
+              <div className="py-8 text-center text-slate-400 text-xs font-medium bg-slate-50/70 rounded-2xl border border-slate-100">
+                אין עדיין רשומות להצגה בטבלת הנכסים.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-slate-400 font-bold">
+                      <th className="pb-3 pr-2 text-right">נכס / נייר ערך</th>
+                      <th className="pb-3 text-center">בורסה / סוג</th>
+                      <th className="pb-3 text-center">כמות מניות</th>
+                      <th className="pb-3 text-center">מחיר קנייה</th>
+                      <th className="pb-3 text-center">מחיר שוק (Live API)</th>
+                      <th className="pb-3 text-center">שווי שוק ($)</th>
+                      <th className="pb-3 text-center">תשואה על הנייר</th>
+                      <th className="pb-3 text-left pl-2">פעולות</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {holdingsList.map((item) => {
+                      const isCash = item.assetType === 'cash';
+                      const isPositive = item.pnlPct >= 0;
 
-                    return (
-                      <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3.5 pr-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
-                              isCash ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
-                            }`}>
-                              {isCash ? '💵' : item.ticker.slice(0, 2)}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-black text-slate-900 text-sm">{item.ticker}</p>
-                              <p className="text-[11px] text-slate-400 truncate max-w-[160px]">{item.name}</p>
-                            </div>
-                          </div>
-                        </td>
-
-                        <td className="py-3.5 text-center">
-                          <div className="flex flex-col items-center gap-1">
-                            <span className="bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md text-[10px]">
-                              {item.exchange || (isCash ? 'מזומן' : 'US')}
-                            </span>
-                            {!isCash && (
-                              <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${
-                                item.type === 'short' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                      return (
+                        <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3.5 pr-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
+                                isCash ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
                               }`}>
-                                {item.type === 'short' ? 'שורט' : 'לונג'}
+                                {isCash ? '💵' : item.ticker.slice(0, 2)}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-black text-slate-900 text-sm">{item.ticker}</p>
+                                <p className="text-[11px] text-slate-400 truncate max-w-[160px]">{item.name}</p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 text-center">
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md text-[10px]">
+                                {item.exchange || (isCash ? 'מזומן' : 'US')}
                               </span>
-                            )}
-                          </div>
-                        </td>
-
-                        <td className="py-3.5 text-center font-bold text-slate-800" dir="ltr">
-                          {isCash ? `${item.shares.toLocaleString()} ${item.currency}` : item.shares}
-                        </td>
-
-                        <td className="py-3.5 text-center font-bold text-slate-700" dir="ltr">
-                          {isCash ? '-' : `$${item.entryPrice}`}
-                        </td>
-
-                        <td className="py-3.5 text-center" dir="ltr">
-                          {isCash ? (
-                            <span className="text-slate-400">-</span>
-                          ) : (
-                            <div>
-                              <span className="font-black text-slate-900 text-xs block">${item.currentPrice}</span>
-                              {item.dailyChangePct !== undefined && (
-                                <span className={`text-[10px] font-bold block ${item.dailyChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                  {item.dailyChangePct >= 0 ? `+${item.dailyChangePct}%` : `${item.dailyChangePct}%`}
+                              {!isCash && (
+                                <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${
+                                  item.type === 'short' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                                }`}>
+                                  {item.type === 'short' ? 'שורט' : 'לונג'}
                                 </span>
                               )}
                             </div>
-                          )}
-                        </td>
+                          </td>
 
-                        <td className="py-3.5 text-center font-black text-slate-900 text-sm" dir="ltr">
-                          ${item.valueUSD.toLocaleString()}
-                          <span className="text-[10px] text-slate-400 font-normal block">
-                            ≈ ₪{Math.round(item.valueUSD * usdRate).toLocaleString()}
-                          </span>
-                        </td>
+                          <td className="py-3.5 text-center font-bold text-slate-800 tabular-nums" dir="ltr">
+                            {isCash ? `${item.shares.toLocaleString()} ${item.currency}` : item.shares}
+                          </td>
 
-                        <td className="py-3.5 text-center">
-                          {isCash ? (
-                            <span className="text-slate-400 font-bold">0.0%</span>
-                          ) : (
-                            <div className="flex flex-col items-center">
-                              <span className={`font-black text-xs px-2 py-0.5 rounded-md ${
-                                isPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                              }`} dir="ltr">
-                                {isPositive ? `+${item.pnlPct}%` : `${item.pnlPct}%`}
-                              </span>
-                              <span className={`text-[10px] font-bold mt-0.5 ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
-                                {isPositive ? `+$${item.pnlUSD}` : `-$${Math.abs(item.pnlUSD)}`}
-                              </span>
-                            </div>
-                          )}
-                        </td>
+                          <td className="py-3.5 text-center font-bold text-slate-700 tabular-nums" dir="ltr">
+                            {isCash ? '-' : `$${item.entryPrice}`}
+                          </td>
 
-                        <td className="py-3.5 text-left pl-2">
-                          <div className="flex items-center gap-1 justify-end">
-                            {!isCash && (
-                              <button
-                                onClick={() => refreshSinglePositionPrice(item.id, item.ticker)}
-                                className="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
-                                title="רענן מחיר שוק עכשיו"
-                              >
-                                <RefreshCw size={13} />
-                              </button>
+                          <td className="py-3.5 text-center tabular-nums" dir="ltr">
+                            {isCash ? (
+                              <span className="text-slate-400">-</span>
+                            ) : (
+                              <div>
+                                <span className="font-black text-slate-900 text-xs block">${item.currentPrice}</span>
+                                {item.dailyChangePct !== undefined && (
+                                  <span className={`text-[10px] font-bold block ${item.dailyChangePct >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                    {item.dailyChangePct >= 0 ? `+${item.dailyChangePct}%` : `${item.dailyChangePct}%`}
+                                  </span>
+                                )}
+                              </div>
                             )}
-                            <button
-                              onClick={() => handleEditPosition(item)}
-                              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-                              title="ערוך פוזיציה"
-                            >
-                              <Edit3 size={13} />
-                            </button>
-                            <button
-                              onClick={() => handleDeletePosition(item.id)}
-                              className="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
-                              title="מחק נכס"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+
+                          <td className="py-3.5 text-center font-black text-slate-900 text-sm tabular-nums" dir="ltr">
+                            ${item.valueUSD.toLocaleString()}
+                            <span className="text-[10px] text-slate-400 font-normal block tabular-nums">
+                              ≈ ₪{Math.round(item.valueUSD * usdRate).toLocaleString()}
+                            </span>
+                          </td>
+
+                          <td className="py-3.5 text-center">
+                            {isCash ? (
+                              <span className="text-slate-400 font-bold tabular-nums">0.0%</span>
+                            ) : (
+                              <div className="flex flex-col items-center">
+                                <span className={`font-black text-xs px-2 py-0.5 rounded-md tabular-nums ${
+                                  isPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                                }`} dir="ltr">
+                                  {isPositive ? `+${item.pnlPct}%` : `${item.pnlPct}%`}
+                                </span>
+                                <span className={`text-[10px] font-bold mt-0.5 tabular-nums ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
+                                  {isPositive ? `+$${item.pnlUSD}` : `-$${Math.abs(item.pnlUSD)}`}
+                                </span>
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 text-left pl-2">
+                            <div className="flex items-center gap-1 justify-end">
+                              {!isCash && (
+                                <button
+                                  type="button"
+                                  onClick={() => refreshSinglePositionPrice(item.id, item.ticker)}
+                                  className="c2s-btn-tap p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                                  title="רענן מחיר שוק עכשיו"
+                                >
+                                  <RefreshCw size={14} />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleEditPosition(item)}
+                                className="c2s-btn-tap p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                                title="ערוך פוזיציה"
+                              >
+                                <Edit3 size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePosition(item.id)}
+                                className="c2s-btn-tap p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                title="מחק נכס"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2401,74 +2456,88 @@ export default function StockPortfolioPage() {
       {/* TAB 2: Deposits Management (ממש כמו ביעדי החיסכון) */}
       {activeTab === 'deposits' && (
         <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-6 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                   <Coins className="text-blue-600" size={20} />
                   מעקב הפקדות לתיק ההשקעות
                 </h2>
-                <p className="text-xs text-slate-400 font-medium mt-0.5">
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
                   תיעוד כל ההפקדות וההעברות שבוצעו לחשבון המסחר (בשקלים ובדולרים)
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="text-left bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80">
-                  <span className="text-[10px] text-slate-400 block font-bold">סה״כ הופקד בתיק:</span>
-                  <span className="text-sm font-black text-slate-800">
-                    ${totalDepositsUSD.toLocaleString()} <span className="text-xs text-slate-500 font-medium">(₪{totalDepositsILS.toLocaleString()})</span>
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+                <div className="text-left bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/80">
+                  <span className="text-[10px] text-slate-500 block font-bold">סה״כ הופקד בתיק:</span>
+                  <span className="text-sm font-black text-slate-900 tabular-nums" dir="ltr">
+                    ${totalDepositsUSD.toLocaleString()} <span className="text-xs text-slate-500 font-bold">(₪{totalDepositsILS.toLocaleString()})</span>
                   </span>
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleOpenAddDeposit}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition-all"
+                  className="c2s-btn-tap min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 cursor-pointer"
                 >
-                  <Plus size={14} /> הוסף הפקדה חדשה
+                  <Plus size={15} /> הוסף הפקדה חדשה
                 </button>
               </div>
             </div>
 
             {/* Deposits Table */}
             {deposits.length === 0 ? (
-              <div className="text-center py-12 text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-100">
-                עדיין לא תועדו הפקדות לחשבון זה.
+              <div className="text-center py-12 px-4 text-slate-500 text-xs bg-slate-50/70 rounded-2xl border border-dashed border-slate-200 flex flex-col items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+                  <Coins size={20} />
+                </div>
+                <p className="font-bold text-slate-700 text-sm">עדיין לא תועדו הפקדות לחשבון זה</p>
+                <button
+                  type="button"
+                  onClick={handleOpenAddDeposit}
+                  className="c2s-btn-tap min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  + הוסף הפקדה ראשונה
+                </button>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {deposits.map((dep) => (
                   <div 
                     key={dep.id} 
-                    className="flex justify-between items-center p-3.5 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-slate-200 transition-all"
+                    className="flex justify-between items-center p-3.5 sm:p-4 bg-slate-50/70 hover:bg-slate-50 rounded-2xl border border-slate-200/80 transition-all gap-3"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-sm shrink-0 border border-emerald-100">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-sm shrink-0 border border-emerald-200/60">
                         +
                       </div>
-                      <div>
-                        <p className="font-bold text-sm text-slate-800">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-slate-800 truncate">
                           {dep.note || 'הפקדה לתיק השקעות'}
                         </p>
-                        <p className="text-xs text-slate-400 flex items-center gap-1 font-medium mt-0.5">
-                          <Calendar size={12} /> {dep.date}
+                        <p className="text-xs text-slate-500 flex items-center gap-1 font-medium mt-0.5 tabular-nums">
+                          <Calendar size={12} className="shrink-0" />
+                          <span dir="ltr">{dep.date}</span>
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                      <div className="text-left">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      <div className="text-left tabular-nums" dir="ltr">
                         <span className="font-black text-base text-emerald-600 block">
                           +${dep.amountUSD.toLocaleString()}
                         </span>
-                        <span className="text-xs font-bold text-slate-400 block">
-                          ≈ +₪{dep.amountILS.toLocaleString()} ש״ח
+                        <span className="text-xs font-bold text-slate-500 block">
+                          ≈ +₪{dep.amountILS.toLocaleString()}
                         </span>
                       </div>
                       <button 
+                        type="button"
                         onClick={() => handleDeleteDeposit(dep.id)}
-                        className="text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition-colors"
+                        className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors active:scale-[0.96] cursor-pointer"
                         title="מחק הפקדה"
+                        aria-label="מחק הפקדה"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -2485,12 +2554,12 @@ export default function StockPortfolioPage() {
       {activeTab === 'positions' && (
         <div className="space-y-6">
           {/* Risk & Discipline Alerts Banner */}
-          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 shadow-xs">
-            <div className="flex items-start gap-4">
+          <div className="bg-amber-50/90 border border-amber-200/90 rounded-3xl p-4 sm:p-6 shadow-xs">
+            <div className="flex items-start gap-3.5 sm:gap-4">
               <div className="p-3 bg-amber-100 text-amber-800 rounded-2xl shrink-0">
                 <ShieldAlert size={24} />
               </div>
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 space-y-2.5 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <h3 className="font-black text-base text-amber-950">
                     התראות משמעת מסחר וניהול סיכונים
@@ -2499,7 +2568,7 @@ export default function StockPortfolioPage() {
                     בדיקה שבועית מומלצת
                   </span>
                 </div>
-                <p className="text-xs text-amber-900/80 font-medium leading-relaxed">
+                <p className="text-xs text-amber-900/85 font-medium leading-relaxed">
                   האם עדכנת סטופים לכל המניות הפתוחות השבוע? האם מימשת חלק מהרווחים בסחורה שהגיעה ליעד?
                   סמן את הצ׳קבוקס של כל מניה שווידאת עבורה סטופ פעיל במערכת המסחר:
                 </p>
@@ -2509,22 +2578,23 @@ export default function StockPortfolioPage() {
                   {positions.map((pos) => (
                     <button
                       key={pos.id}
+                      type="button"
                       onClick={() => handleToggleStopVerified(pos.id)}
-                      className={`flex items-center justify-between p-2.5 rounded-xl border text-xs font-bold transition-all text-right ${
+                      className={`c2s-btn-tap min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-bold transition-all text-right active:scale-[0.98] cursor-pointer ${
                         pos.stopVerified
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                           : 'bg-white border-amber-200 text-slate-700 hover:bg-amber-100/50'
                       }`}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         {pos.stopVerified ? (
                           <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                         ) : (
                           <Square size={16} className="text-amber-500 shrink-0" />
                         )}
-                        <span>{pos.ticker}</span>
+                        <span className="truncate" dir="ltr">{pos.ticker}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-semibold">
+                      <span className="text-[11px] text-slate-500 font-bold tabular-nums shrink-0" dir="ltr">
                         SL: ${pos.stopLoss}
                       </span>
                     </button>
@@ -2535,23 +2605,24 @@ export default function StockPortfolioPage() {
           </div>
 
           {/* Positions Table & Header */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-6 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                   <SlidersHorizontal className="text-blue-600" size={20} />
                   מניות פתוחות (לונג ושורט)
                 </h2>
-                <p className="text-xs text-slate-400 font-medium mt-0.5">
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
                   פירוט החזקות פעילות, מחירי כניסה, סטופ-לוס ויעדי מימוש רווחים
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={handleOpenAddPosition}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition-all"
+                className="c2s-btn-tap min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 cursor-pointer"
               >
-                <Plus size={14} /> הוסף מניה / פוזיציה
+                <Plus size={15} /> הוסף מניה / פוזיציה
               </button>
             </div>
 
@@ -2566,83 +2637,93 @@ export default function StockPortfolioPage() {
                 return (
                   <div 
                     key={pos.id} 
-                    className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between hover:border-slate-300 transition-all space-y-3"
+                    className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4 flex flex-col justify-between hover:border-slate-300 transition-all space-y-3"
                   >
-                    <div className="flex justify-between items-start">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-lg font-black text-slate-900 tracking-tight">
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="flex items-center gap-2 flex-wrap min-w-0">
+                        <span className="text-lg font-black text-slate-900 tracking-tight" dir="ltr">
                           {pos.ticker}
                         </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                          isLong ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                          isLong ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' : 'bg-rose-50 text-rose-700 border-rose-200/60'
                         }`}>
                           {isLong ? 'לונג (Long 🟢)' : 'שורט (Short 🔴)'}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <span className={`text-xs font-black px-2 py-0.5 rounded-md ${
-                          isProfitable ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                        }`}>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span
+                          className={`text-xs font-black px-2 py-1 rounded-lg tabular-nums border ${
+                            isProfitable ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' : 'bg-rose-50 text-rose-700 border-rose-200/60'
+                          }`}
+                          dir="ltr"
+                        >
                           {isProfitable ? `+${pnlPct.toFixed(1)}%` : `${pnlPct.toFixed(1)}%`}
                         </span>
                         {pos.assetType !== 'cash' && (
                           <button
+                            type="button"
                             onClick={() => refreshSinglePositionPrice(pos.id, pos.ticker)}
-                            className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 p-1 rounded-md transition-colors"
+                            className="c2s-btn-tap min-w-[40px] min-h-[40px] flex items-center justify-center text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
                             title="רענן מחיר שוק עכשיו"
+                            aria-label={`רענן מחיר עבור ${pos.ticker}`}
                           >
-                            <RefreshCw size={13} />
+                            <RefreshCw size={15} />
                           </button>
                         )}
                         <button 
+                          type="button"
                           onClick={() => handleEditPosition(pos)}
-                          className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1 rounded-md transition-colors"
+                          className="c2s-btn-tap min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
                           title="ערוך פוזיציה"
+                          aria-label={`ערוך פוזיציה ${pos.ticker}`}
                         >
-                          <Edit3 size={13} />
+                          <Edit3 size={15} />
                         </button>
                         <button 
+                          type="button"
                           onClick={() => handleDeletePosition(pos.id)}
-                          className="text-slate-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded-md transition-colors"
+                          className="c2s-btn-tap min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                           title="מחק פוזיציה"
+                          aria-label={`מחק פוזיציה ${pos.ticker}`}
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </div>
 
-                    <p className="text-xs text-slate-500 font-medium">
+                    <p className="text-xs text-slate-500 font-medium truncate">
                       {pos.name}
                     </p>
 
-                    <div className="grid grid-cols-4 gap-2 text-center bg-white p-2.5 rounded-xl border border-slate-200/60 text-xs">
+                    <div className="grid grid-cols-4 gap-2 text-center bg-white p-2.5 rounded-xl border border-slate-200/70 text-xs tabular-nums">
                       <div>
-                        <span className="text-[10px] text-slate-400 block font-bold">מחיר כניסה</span>
+                        <span className="text-[10px] text-slate-500 block font-bold mb-0.5">מחיר כניסה</span>
                         <span className="font-bold text-slate-800" dir="ltr">${pos.entryPrice}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-blue-600 block font-bold">מחיר שוק (Live)</span>
+                        <span className="text-[10px] text-blue-600 block font-bold mb-0.5">מחיר שוק (Live)</span>
                         <span className="font-black text-slate-900" dir="ltr">${pos.currentPrice}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-rose-500 block font-bold">סטופ לוס</span>
+                        <span className="text-[10px] text-rose-600 block font-bold mb-0.5">סטופ לוס</span>
                         <span className="font-bold text-rose-600" dir="ltr">${pos.stopLoss}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-emerald-500 block font-bold">יעד מימוש</span>
+                        <span className="text-[10px] text-emerald-600 block font-bold mb-0.5">יעד מימוש</span>
                         <span className="font-bold text-emerald-600" dir="ltr">{pos.targetPrice ? `$${pos.targetPrice}` : '-'}</span>
                       </div>
                     </div>
 
                     <div className="flex justify-between items-center pt-1 text-xs">
                       <button
+                        type="button"
                         onClick={() => handleToggleStopVerified(pos.id)}
-                        className={`flex items-center gap-1.5 font-bold ${
-                          pos.stopVerified ? 'text-emerald-600' : 'text-amber-600 hover:underline'
+                        className={`c2s-btn-tap min-h-[40px] px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-bold transition-colors cursor-pointer ${
+                          pos.stopVerified ? 'text-emerald-700 bg-emerald-50/70' : 'text-amber-700 hover:bg-amber-50'
                         }`}
                       >
-                        {pos.stopVerified ? <CheckCircle2 size={14} /> : <ShieldAlert size={14} />}
+                        {pos.stopVerified ? <CheckCircle2 size={15} /> : <ShieldAlert size={15} />}
                         <span>{pos.stopVerified ? 'סטופ אומת במערכת' : 'לחץ כדי לאשר עדכון סטופ'}</span>
                       </button>
                     </div>
@@ -2659,27 +2740,32 @@ export default function StockPortfolioPage() {
       {/* MODAL 3: Add Deposit Modal */}
       {isDepositModalOpen && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
           <div className="bg-white rounded-3xl w-full max-w-sm overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 flex flex-col">
-            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
-              <h2 className="font-black text-slate-800 flex items-center gap-2 text-base">
+            <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
+              <h2 className="font-black text-slate-900 flex items-center gap-2 text-base">
                 <Coins size={18} className="text-blue-600" />
                 הוספת הפקדה לתיק
               </h2>
-              <button onClick={() => setIsDepositModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setIsDepositModalOpen(false)}
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                aria-label="סגור"
+              >
                 <X size={20} />
               </button>
             </div>
 
             <div className="p-5 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">סכום בדולרים ($)</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">סכום בדולרים ($)</label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                   <input
                     type="number"
                     value={depAmountUSD}
@@ -2693,16 +2779,17 @@ export default function StockPortfolioPage() {
                       }
                     }}
                     placeholder="1000"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 pl-8 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold"
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 pl-8 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-sm font-black text-slate-900 tabular-nums"
+                    dir="ltr"
                     autoFocus
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">סכום בשקלים (₪)</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">סכום בשקלים (₪)</label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₪</span>
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₪</span>
                   <input
                     type="number"
                     value={depAmountILS}
@@ -2716,35 +2803,38 @@ export default function StockPortfolioPage() {
                       }
                     }}
                     placeholder="3700"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 pl-8 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold"
+                    className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 pl-8 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-sm font-black text-slate-900 tabular-nums"
+                    dir="ltr"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">תאריך ההפקדה</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">תאריך ההפקדה</label>
                 <input
                   type="date"
                   value={depDate}
                   onChange={e => setDepDate(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs font-bold"
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-xs font-bold text-slate-800 tabular-nums"
+                  dir="ltr"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-600 block mb-1">הערה / פירוט</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">הערה / פירוט</label>
                 <input
                   type="text"
                   value={depNote}
                   onChange={e => setDepNote(e.target.value)}
                   placeholder="לדוגמה: הפקדה חודשית / קרן השתלמות"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs"
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-xs font-medium text-slate-800"
                 />
               </div>
 
               <button
+                type="button"
                 onClick={handleSaveDeposit}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md transition-all mt-2"
+                className="c2s-btn-tap w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 text-white font-black text-sm py-3 rounded-2xl shadow-md transition-all mt-2 active:scale-[0.98] cursor-pointer"
               >
                 שמור הפקדה
               </button>
@@ -2766,8 +2856,9 @@ export default function StockPortfolioPage() {
             {/* Modal Header */}
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <button 
+                type="button"
                 onClick={() => setIsPositionModalOpen(false)} 
-                className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
                 aria-label="סגור"
               >
                 <X size={20} />
@@ -2775,10 +2866,10 @@ export default function StockPortfolioPage() {
               <h2 className="font-black text-slate-900 text-lg">
                 {editingPosId ? 'עריכת פוזיציה' : 'הוספה לתיק'}
               </h2>
-              <div className="w-6" /> {/* Spacer for centering */}
+              <div className="w-11" /> {/* Spacer for centering */}
             </div>
 
-            <div className="p-5 space-y-4 overflow-y-auto">
+            <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
               
               {/* Asset Type Selector: Stock vs Cash */}
               <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
@@ -2791,10 +2882,10 @@ export default function StockPortfolioPage() {
                       setPosName('');
                     }
                   }}
-                  className={`py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+                  className={`c2s-btn-tap min-h-[44px] py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] cursor-pointer ${
                     posAssetType === 'stock'
                       ? 'bg-white text-blue-600 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-800'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <TrendingUp size={15} />
@@ -2810,10 +2901,10 @@ export default function StockPortfolioPage() {
                     setPosCurrentPrice('1');
                     setPosEntryPrice('1');
                   }}
-                  className={`py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+                  className={`c2s-btn-tap min-h-[44px] py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] cursor-pointer ${
                     posAssetType === 'cash'
                       ? 'bg-white text-emerald-600 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-800'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <Wallet size={15} />
@@ -2825,14 +2916,14 @@ export default function StockPortfolioPage() {
                 <>
                   {/* Position Direction: Long vs Short */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-600 block">
+                    <label className="text-xs font-bold text-slate-700 block">
                       כיוון פוזיציה
                     </label>
                     <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
                       <button
                         type="button"
                         onClick={() => setPosType('long')}
-                        className={`py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`c2s-btn-tap min-h-[44px] py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
                           posType === 'long'
                             ? 'bg-emerald-600 text-white shadow-sm'
                             : 'text-slate-600 hover:text-slate-900'
@@ -2844,7 +2935,7 @@ export default function StockPortfolioPage() {
                       <button
                         type="button"
                         onClick={() => setPosType('short')}
-                        className={`py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`c2s-btn-tap min-h-[44px] py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
                           posType === 'short'
                             ? 'bg-rose-600 text-white shadow-sm'
                             : 'text-slate-600 hover:text-slate-900'
@@ -2859,7 +2950,7 @@ export default function StockPortfolioPage() {
                   {/* Stock API Search Input & Popular Chips */}
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-slate-600 block">
+                      <label className="text-xs font-bold text-slate-700 block">
                         חיפוש טיקר ב-NASDAQ וב-NYSE
                       </label>
                       <span className="text-[10px] text-emerald-600 font-extrabold flex items-center gap-1">
@@ -2875,7 +2966,7 @@ export default function StockPortfolioPage() {
                         value={searchQuery}
                         onChange={(e) => handleSearchTickers(e.target.value)}
                         placeholder="חפש לפי סימול או שם חברה (למשל VOO, AAPL, NVDA, TSLA)..."
-                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2.5 pr-10 pl-9 focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs font-bold text-slate-800"
+                        className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl py-2.5 pr-10 pl-9 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-xs font-bold text-slate-800"
                         autoFocus
                       />
                       {isSearching && (
@@ -2885,7 +2976,7 @@ export default function StockPortfolioPage() {
 
                     {/* Quick popular ETF/Stock Chips */}
                     <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                      <span className="text-[10px] text-slate-400 font-bold ml-1">נפוצים:</span>
+                      <span className="text-[10px] text-slate-500 font-bold ml-1">נפוצים:</span>
                       {['VOO', 'QQQ', 'SPY', 'AAPL', 'NVDA', 'MSFT', 'AMZN', 'TSLA'].map((chip) => (
                         <button
                           key={chip}
@@ -2896,11 +2987,12 @@ export default function StockPortfolioPage() {
                             setIsManualPriceOverride(false);
                             fetchPriceForTicker(chip);
                           }}
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-lg border transition-all ${
+                          className={`c2s-btn-tap min-h-[34px] text-[11px] font-black px-2.5 py-1 rounded-xl border transition-all active:scale-[0.96] cursor-pointer ${
                             posTicker === chip 
                               ? 'bg-blue-600 text-white border-blue-600 shadow-xs' 
-                              : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50/50'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/50'
                           }`}
+                          dir="ltr"
                         >
                           {chip}
                         </button>
@@ -2915,12 +3007,12 @@ export default function StockPortfolioPage() {
                             key={item.symbol}
                             type="button"
                             onClick={() => handleSelectTicker(item)}
-                            className="w-full p-2.5 text-right hover:bg-blue-50 flex items-center justify-between transition-colors"
+                            className="w-full min-h-[48px] p-3 text-right hover:bg-blue-50 flex items-center justify-between transition-colors cursor-pointer"
                           >
                             <div className="min-w-0 pr-1">
                               <div className="flex items-center gap-2">
-                                <span className="font-black text-sm text-slate-900">{item.symbol}</span>
-                                <span className="text-[10px] font-bold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">
+                                <span className="font-black text-sm text-slate-900" dir="ltr">{item.symbol}</span>
+                                <span className="text-[10px] font-bold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded" dir="ltr">
                                   {item.exchange}
                                 </span>
                               </div>
@@ -2937,10 +3029,10 @@ export default function StockPortfolioPage() {
                   <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 border border-slate-200/90 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-lg font-black text-slate-900 tracking-tight">
+                        <span className="text-lg font-black text-slate-900 tracking-tight" dir="ltr">
                           {posTicker || 'בחר נייר ערך'}
                         </span>
-                        <span className="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-md">
+                        <span className="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-md" dir="ltr">
                           {posExchange || 'US'}
                         </span>
                         {posTicker && (
@@ -2948,10 +3040,11 @@ export default function StockPortfolioPage() {
                             type="button"
                             onClick={() => fetchPriceForTicker(posTicker)}
                             disabled={isLoadingPrice}
-                            className="text-slate-400 hover:text-blue-600 p-1 rounded-md transition-colors"
+                            className="c2s-btn-tap min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
                             title="רענן מחיר שוק עכשיו מה-API"
+                            aria-label="רענן מחיר שוק"
                           >
-                            <RefreshCw size={13} className={isLoadingPrice ? 'animate-spin text-blue-600' : ''} />
+                            <RefreshCw size={14} className={isLoadingPrice ? 'animate-spin text-blue-600' : ''} />
                           </button>
                         )}
                       </div>
@@ -2960,7 +3053,7 @@ export default function StockPortfolioPage() {
                       </p>
                     </div>
 
-                    <div className="text-left shrink-0">
+                    <div className="text-left shrink-0 tabular-nums">
                       {isLoadingPrice ? (
                         <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200">
                           <Loader2 size={13} className="animate-spin" />
@@ -2987,7 +3080,7 @@ export default function StockPortfolioPage() {
                   </div>
 
                   {priceFetchError && (
-                    <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs font-medium text-amber-800 flex items-center justify-between">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs font-medium text-amber-800 flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5">
                         <AlertCircle size={14} className="text-amber-600 shrink-0" />
                         {priceFetchError}
@@ -2995,7 +3088,7 @@ export default function StockPortfolioPage() {
                       <button
                         type="button"
                         onClick={() => setIsManualPriceOverride(true)}
-                        className="text-amber-900 font-bold underline text-[11px] shrink-0 mr-2"
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg bg-amber-100/80 text-amber-900 font-bold underline text-[11px] shrink-0 mr-2 cursor-pointer"
                       >
                         ערוך ידנית
                       </button>
@@ -3004,7 +3097,7 @@ export default function StockPortfolioPage() {
 
                   {/* Portfolio Selection Badge */}
                   <div>
-                    <label className="text-xs font-bold text-slate-600 block mb-1.5">בחר תיק</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1.5">בחר תיק</label>
                     <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <CheckCircle2 size={18} className="text-emerald-600" />
@@ -3021,7 +3114,7 @@ export default function StockPortfolioPage() {
                         <Coins size={14} className="text-blue-600" />
                         <span>גודל הפוזיציה ופרטי הרכישה</span>
                       </h4>
-                      <span className="text-[11px] text-slate-400 font-medium">הזן כמות או סכום שווי כולל</span>
+                      <span className="text-[11px] text-slate-500 font-medium">הזן כמות או סכום שווי כולל</span>
                     </div>
 
                     {/* Dual Interlinked Input Cards */}
@@ -3032,7 +3125,7 @@ export default function StockPortfolioPage() {
                           <label className="text-xs font-black text-slate-800">
                             כמות מניות
                           </label>
-                          <span className="text-[10px] text-slate-400 font-medium">יחידות</span>
+                          <span className="text-[10px] text-slate-500 font-medium">יחידות</span>
                         </div>
                         <div className="relative">
                           <input
@@ -3041,11 +3134,12 @@ export default function StockPortfolioPage() {
                             value={posShares}
                             onChange={e => handleSharesInputChange(e.target.value)}
                             placeholder="למשל: 1 או 10"
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-black text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500"
+                            className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:border-blue-500"
+                            dir="ltr"
                           />
                         </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold">
-                          <span className="text-slate-400">יחידות:</span>
+                        <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold tabular-nums">
+                          <span className="text-slate-500">יחידות:</span>
                           <span className="text-slate-800 font-black" dir="ltr">
                             {posShares ? `${posShares} מניות` : '-'}
                           </span>
@@ -3058,7 +3152,7 @@ export default function StockPortfolioPage() {
                           <label className="text-xs font-black text-slate-800">
                             שווי מניות כולל ($)
                           </label>
-                          <span className="text-[10px] text-slate-400 font-medium">סך השקעה</span>
+                          <span className="text-[10px] text-slate-500 font-medium">סך השקעה</span>
                         </div>
                         <div className="relative">
                           <input
@@ -3067,12 +3161,13 @@ export default function StockPortfolioPage() {
                             value={posTotalInvestedUSD}
                             onChange={e => handleTotalUSDInputChange(e.target.value)}
                             placeholder={posCurrentPrice ? `למשל: ${posCurrentPrice}` : "למשל: 100"}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 pl-8 text-sm font-black text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500"
+                            className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl p-2.5 pl-8 text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:border-emerald-500"
+                            dir="ltr"
                           />
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">$</span>
                         </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold">
-                          <span className="text-slate-400">בשקלים ($1 = ₪{usdRate.toFixed(2)}):</span>
+                        <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold tabular-nums">
+                          <span className="text-slate-500">בשקלים ($1 = ₪{usdRate.toFixed(2)}):</span>
                           <span className="text-emerald-700 font-black" dir="ltr">
                             {parseFloat(posTotalInvestedUSD) > 0 ? `≈ ₪${Math.round(parseFloat(posTotalInvestedUSD) * usdRate).toLocaleString()}` : '-'}
                           </span>
@@ -3083,7 +3178,7 @@ export default function StockPortfolioPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       {/* Entry Price Input */}
                       <div>
-                        <label className="text-xs font-bold text-slate-600 block mb-1">
+                        <label className="text-xs font-bold text-slate-700 block mb-1.5">
                           {posType === 'short' ? 'שער כניסה לשורט (מכירה בחסר)' : 'מחיר רכישה ממוצע (כמה שילמת למניה)'}
                         </label>
                         <div className="relative">
@@ -3093,7 +3188,8 @@ export default function StockPortfolioPage() {
                             value={posEntryPrice}
                             onChange={e => handleEntryPriceChange(e.target.value)}
                             placeholder={posCurrentPrice || "למשל: 100.00"}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-slate-800 pl-14"
+                            className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl p-3 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-sm font-bold text-slate-800 pl-14 tabular-nums"
+                            dir="ltr"
                           />
                           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                             USD
@@ -3103,12 +3199,12 @@ export default function StockPortfolioPage() {
 
                       {/* Current Market Price (Automated via API) */}
                       <div>
-                        <div className="flex justify-between items-center mb-1">
-                          <label className="text-xs font-bold text-slate-600 block">מחיר שוק נוכחי (Live API)</label>
+                        <div className="flex justify-between items-center mb-1.5">
+                          <label className="text-xs font-bold text-slate-700 block">מחיר שוק נוכחי (Live API)</label>
                           <button
                             type="button"
                             onClick={() => setIsManualPriceOverride(!isManualPriceOverride)}
-                            className="text-[10px] text-blue-600 hover:underline font-bold"
+                            className="text-[11px] text-blue-600 hover:underline font-bold cursor-pointer"
                           >
                             {isManualPriceOverride ? 'חזור למחיר API' : 'עריכה ידנית'}
                           </button>
@@ -3122,14 +3218,15 @@ export default function StockPortfolioPage() {
                               value={posCurrentPrice}
                               onChange={e => setPosCurrentPrice(e.target.value)}
                               placeholder="מחיר שוק ידני"
-                              className="w-full bg-amber-50/50 border border-amber-300 rounded-2xl p-3 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm font-bold text-slate-800 pl-14"
+                              className="w-full min-h-[46px] bg-amber-50/50 border border-amber-300 rounded-2xl p-3 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 text-sm font-bold text-slate-800 pl-14 tabular-nums"
+                              dir="ltr"
                             />
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-600">
                               USD
                             </span>
                           </div>
                         ) : (
-                          <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-center justify-between">
+                          <div className="min-h-[46px] px-3 py-2.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-center justify-between tabular-nums">
                             <div className="flex items-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                               <span className="text-sm font-black text-emerald-800" dir="ltr">
@@ -3141,9 +3238,9 @@ export default function StockPortfolioPage() {
                                 type="button"
                                 onClick={() => fetchPriceForTicker(posTicker)}
                                 disabled={isLoadingPrice}
-                                className="text-xs text-emerald-700 font-bold hover:underline flex items-center gap-1"
+                                className="min-h-[32px] px-2 py-1 rounded-lg text-xs text-emerald-700 font-bold hover:bg-emerald-100/70 flex items-center gap-1 cursor-pointer"
                               >
-                                <RefreshCw size={11} className={isLoadingPrice ? 'animate-spin' : ''} />
+                                <RefreshCw size={12} className={isLoadingPrice ? 'animate-spin' : ''} />
                                 <span>רענן</span>
                               </button>
                             )}
@@ -3156,7 +3253,7 @@ export default function StockPortfolioPage() {
               ) : (
                 /* Cash Deposit Mode */
                 <div className="space-y-4 pt-1">
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2.5">
+                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2.5">
                     <Wallet size={22} className="text-emerald-600 shrink-0" />
                     <p className="text-xs text-emerald-900 leading-snug">
                       הוסף יתרת מזומן נזילה בתיק המסחר שלך. המזומן יוצג בגרף העוגה כחלק מפיזור התיק הכולל.
@@ -3164,7 +3261,7 @@ export default function StockPortfolioPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-600 block mb-1.5">מטבע המזומן</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1.5">מטבע המזומן</label>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -3173,10 +3270,10 @@ export default function StockPortfolioPage() {
                           setPosName('יתרת מזומן דולרית ($)');
                           setPosTicker('CASH');
                         }}
-                        className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                        className={`c2s-btn-tap min-h-[44px] py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-[0.98] cursor-pointer ${
                           posCashCurrency === 'USD'
                             ? 'bg-blue-600 text-white border-blue-600 shadow-sm font-black'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                            : 'bg-slate-50 text-slate-700 border-slate-200'
                         }`}
                       >
                         דולר אמריקאי ($ USD)
@@ -3188,10 +3285,10 @@ export default function StockPortfolioPage() {
                           setPosName('יתרת מזומן בשקלים (₪)');
                           setPosTicker('CASH_ILS');
                         }}
-                        className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                        className={`c2s-btn-tap min-h-[44px] py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-[0.98] cursor-pointer ${
                           posCashCurrency === 'ILS'
                             ? 'bg-blue-600 text-white border-blue-600 shadow-sm font-black'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                            : 'bg-slate-50 text-slate-700 border-slate-200'
                         }`}
                       >
                         שקל חדש (₪ ILS)
@@ -3200,7 +3297,7 @@ export default function StockPortfolioPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-600 block mb-1">
+                    <label className="text-xs font-bold text-slate-700 block mb-1.5">
                       סכום המזומן להוספה ({posCashCurrency === 'ILS' ? '₪' : '$'})
                     </label>
                     <input
@@ -3209,30 +3306,31 @@ export default function StockPortfolioPage() {
                       value={posShares}
                       onChange={e => setPosShares(e.target.value)}
                       placeholder={posCashCurrency === 'ILS' ? 'לדוגמה: 5000' : 'לדוגמה: 1200'}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-black text-slate-900"
+                      className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl p-3 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-sm font-black text-slate-900 tabular-nums"
+                      dir="ltr"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Action Buttons (Matching Screenshot) */}
+              {/* Action Buttons */}
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <button
                   type="button"
                   onClick={handleSavePosition}
                   disabled={posAssetType === 'stock' ? (!posTicker || (!posShares && !posTotalInvestedUSD)) : !posShares}
-                  className={`py-3.5 rounded-2xl font-black text-sm transition-all shadow-sm ${
+                  className={`c2s-btn-tap min-h-[48px] py-3.5 rounded-2xl font-black text-sm transition-all shadow-sm ${
                     (posAssetType === 'stock' ? (posTicker && (posShares || posTotalInvestedUSD)) : posShares)
                       ? 'bg-slate-900 hover:bg-black text-white cursor-pointer active:scale-[0.98]'
                       : 'bg-slate-300 text-slate-500 cursor-not-allowed'
                   }`}
                 >
-                  {editingPosId ? 'שמור שינויים' : 'הוסף'}
+                  {editingPosId ? 'שמור שינויים' : 'הוסף לתיק'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsPositionModalOpen(false)}
-                  className="py-3.5 rounded-2xl font-bold text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-all active:scale-[0.98]"
+                  className="c2s-btn-tap min-h-[48px] py-3.5 rounded-2xl font-bold text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   ביטול
                 </button>
@@ -3256,11 +3354,11 @@ export default function StockPortfolioPage() {
             {/* Modal Header */}
             <div className="flex justify-between items-center p-4 border-b border-indigo-100 bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-indigo-50/90 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
                   <Sparkles size={20} />
                 </div>
                 <div>
-                  <h2 className="font-black text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                  <h2 className="font-black text-slate-900 text-base sm:text-lg flex items-center gap-2 flex-wrap">
                     <span>סריקת תיק ובנייה ב-AI</span>
                     <span className="bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs">
                       Gemini Vision
@@ -3272,13 +3370,14 @@ export default function StockPortfolioPage() {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsAiScannerOpen(false);
                   setDetectedHoldings([]);
                   setAiUploadedImage(null);
                   setAiAnalysisError(null);
                 }}
-                className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+                className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
                 aria-label="סגור"
               >
                 <X size={20} />
@@ -3303,7 +3402,7 @@ export default function StockPortfolioPage() {
                     </span>
 
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs">
+                      <span className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs">
                         <Upload size={14} /> בחר מהגלריה
                       </span>
                     </div>
@@ -3321,7 +3420,7 @@ export default function StockPortfolioPage() {
 
                   {/* Supported Brokers Pills */}
                   <div>
-                    <span className="text-[11px] font-bold text-slate-400 block mb-2 text-center">
+                    <span className="text-[11px] font-bold text-slate-500 block mb-2 text-center">
                       תומך בצילומי מסך מכל הפלטפורמות המובילות בישראל ובעולם:
                     </span>
                     <div className="flex flex-wrap gap-1.5 justify-center">
@@ -3397,14 +3496,14 @@ export default function StockPortfolioPage() {
                         <span className="text-xs font-black text-emerald-950 block">
                           זוהו {detectedHoldings.length} ניירות ערך בצילום!
                         </span>
-                        <div className="flex items-center gap-2 text-[11px] text-emerald-800 font-medium">
+                        <div className="flex items-center gap-2 text-[11px] text-emerald-800 font-medium flex-wrap">
                           {detectedBrokerName && (
                             <span className="bg-white/80 px-2 py-0.5 rounded-md border border-emerald-200 font-bold">
                               {detectedBrokerName}
                             </span>
                           )}
                           {detectedTotalValue && detectedTotalValue > 0 && (
-                            <span className="font-bold">
+                            <span className="font-bold tabular-nums" dir="ltr">
                               שווי תיק כולל שזוהה: ${detectedTotalValue.toLocaleString()}
                             </span>
                           )}
@@ -3412,11 +3511,11 @@ export default function StockPortfolioPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
+                    <div className="flex items-center gap-1.5 self-end sm:self-auto">
                       <button
                         type="button"
                         onClick={() => handleSelectAllHoldings(true)}
-                        className="text-[11px] font-bold text-emerald-700 hover:underline"
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-700 hover:bg-emerald-100/70 transition-colors cursor-pointer"
                       >
                         בחר הכל
                       </button>
@@ -3424,7 +3523,7 @@ export default function StockPortfolioPage() {
                       <button
                         type="button"
                         onClick={() => handleSelectAllHoldings(false)}
-                        className="text-[11px] font-bold text-slate-500 hover:underline"
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
                       >
                         נקה הכל
                       </button>
@@ -3458,7 +3557,8 @@ export default function StockPortfolioPage() {
                               <button
                                 type="button"
                                 onClick={() => toggleHoldingSelection(item.id)}
-                                className="text-indigo-600 hover:text-indigo-800 shrink-0 cursor-pointer"
+                                className="c2s-btn-tap min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 shrink-0 cursor-pointer"
+                                aria-label={`בחר או בטל בחירת ${item.ticker}`}
                               >
                                 {item.selected ? <CheckSquare size={19} /> : <Square size={19} className="text-slate-400" />}
                               </button>
@@ -3468,7 +3568,7 @@ export default function StockPortfolioPage() {
                                 type="text"
                                 value={item.ticker}
                                 onChange={(e) => updateDetectedHolding(item.id, 'ticker', e.target.value.toUpperCase())}
-                                className="font-black text-xs text-indigo-950 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg w-20 text-center tracking-wider focus:outline-none focus:bg-white focus:ring-1 focus:ring-indigo-500"
+                                className="min-h-[36px] font-black text-xs text-indigo-950 bg-indigo-50 border border-indigo-200 px-2 py-1 rounded-lg w-20 text-center tracking-wider focus:outline-none focus:bg-white focus:ring-1 focus:ring-indigo-500"
                                 title="ערוך סימול במידת הצורך"
                                 dir="ltr"
                               />
@@ -3481,7 +3581,7 @@ export default function StockPortfolioPage() {
                                     const nextType = item.type === 'short' ? 'long' : 'short';
                                     updateDetectedHolding(item.id, 'type', nextType);
                                   }}
-                                  className={`text-[10px] font-black px-2 py-0.5 rounded-lg border transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
+                                  className={`min-h-[36px] text-[10px] font-black px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
                                     isShort
                                       ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200'
                                       : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'
@@ -3503,7 +3603,7 @@ export default function StockPortfolioPage() {
                               )}
 
                               {/* Currency Badge */}
-                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/60 shrink-0">
+                              <span className="text-[10px] font-black px-2 py-1 rounded-md bg-slate-100 text-slate-600 border border-slate-200/60 shrink-0" dir="ltr">
                                 {item.currency === 'ILS' ? '₪ ILS' : '$ USD'}
                               </span>
                             </div>
@@ -3511,20 +3611,21 @@ export default function StockPortfolioPage() {
                             <button
                               type="button"
                               onClick={() => removeDetectedHolding(item.id)}
-                              className="text-slate-400 hover:text-rose-600 p-1.5 transition-colors cursor-pointer shrink-0"
+                              className="c2s-btn-tap min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
                               title="הסר נייר זה"
+                              aria-label={`הסר ${item.ticker}`}
                             >
                               <Trash2 size={16} />
                             </button>
                           </div>
 
-                          {/* Row 2: Stock Name (Dedicated line with smaller font so it never gets cut off!) */}
+                          {/* Row 2: Stock Name */}
                           <div className="mb-2 px-0.5">
                             <input
                               type="text"
                               value={item.name}
                               onChange={(e) => updateDetectedHolding(item.id, 'name', e.target.value)}
-                              className="w-full text-[11px] sm:text-xs font-semibold text-slate-700 bg-transparent border-b border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:outline-none pb-0.5 transition-colors"
+                              className="w-full min-h-[34px] text-[11px] sm:text-xs font-semibold text-slate-700 bg-transparent border-b border-dashed border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:outline-none pb-0.5 transition-colors"
                               placeholder="שם נייר הערך / החברה"
                               dir="auto"
                             />
@@ -3541,7 +3642,7 @@ export default function StockPortfolioPage() {
                                 step="any"
                                 value={item.shares}
                                 onChange={(e) => updateDetectedHolding(item.id, 'shares', parseFloat(e.target.value) || 0)}
-                                className="w-full bg-white border border-slate-200 rounded-lg p-1.5 font-black text-slate-900 text-xs text-center focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                className="w-full min-h-[38px] bg-white border border-slate-200 rounded-lg p-1.5 font-black text-slate-900 text-xs text-center tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                                 dir="ltr"
                               />
                             </div>
@@ -3555,7 +3656,7 @@ export default function StockPortfolioPage() {
                                 step="any"
                                 value={item.entryPrice}
                                 onChange={(e) => updateDetectedHolding(item.id, 'entryPrice', parseFloat(e.target.value) || 0)}
-                                className="w-full bg-white border border-amber-200 rounded-lg p-1.5 font-black text-slate-900 text-xs text-center focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                                className="w-full min-h-[38px] bg-white border border-amber-200 rounded-lg p-1.5 font-black text-slate-900 text-xs text-center tabular-nums focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                                 placeholder={isShort ? "שער כניסה" : "שער ממוצע"}
                                 dir="ltr"
                               />
@@ -3570,14 +3671,14 @@ export default function StockPortfolioPage() {
                                 step="any"
                                 value={item.currentPrice}
                                 onChange={(e) => updateDetectedHolding(item.id, 'currentPrice', parseFloat(e.target.value) || 0)}
-                                className="w-full bg-white border border-slate-200 rounded-lg p-1.5 font-black text-slate-900 text-xs text-center focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                className="w-full min-h-[38px] bg-white border border-slate-200 rounded-lg p-1.5 font-black text-slate-900 text-xs text-center tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                                 dir="ltr"
                               />
                             </div>
                           </div>
 
                           {/* Row 4: Total Stock Value Bar (שווי המניות / שווי פוזיציה) */}
-                          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 px-1">
+                          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 px-1 tabular-nums">
                             <div className="flex items-center gap-1.5">
                               <span className="text-[11px] font-black text-slate-700">
                                 שווי מניות (שווי שוק):
@@ -3610,7 +3711,7 @@ export default function StockPortfolioPage() {
                       type="button"
                       onClick={handleApplyAiHoldings}
                       disabled={detectedHoldings.filter(h => h.selected).length === 0}
-                      className="flex-1 py-3.5 rounded-2xl font-black text-sm bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-800 text-white shadow-md shadow-indigo-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="c2s-btn-tap flex-1 min-h-[48px] py-3.5 rounded-2xl font-black text-sm bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-800 text-white shadow-md shadow-indigo-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Sparkles size={16} />
                       <span>
@@ -3625,7 +3726,7 @@ export default function StockPortfolioPage() {
                         setAiUploadedImage(null);
                         setAiAnalysisError(null);
                       }}
-                      className="py-3.5 px-4 rounded-2xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all text-center cursor-pointer active:scale-[0.98]"
+                      className="c2s-btn-tap min-h-[48px] py-3.5 px-4 rounded-2xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all text-center cursor-pointer active:scale-[0.98]"
                     >
                       סרוק צילום אחר
                     </button>
