@@ -225,7 +225,7 @@ export default function VerifyEmailPage() {
             {/* Direct Continue to App / Dashboard Button */}
             <button
               onClick={() => router.replace('/')}
-              className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] text-white font-extrabold rounded-xl shadow-md transition-all text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="c2s-btn-tap active:scale-[0.98] w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold rounded-xl shadow-md transition-all text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
             >
               <span>המשך לאפליקציה (דלג בינתיים)</span>
               <ArrowRight size={16} />
@@ -235,7 +235,7 @@ export default function VerifyEmailPage() {
             <button
               onClick={() => checkStatus(true)}
               disabled={checking || isSuccess}
-              className="w-full py-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold rounded-xl shadow-xs transition-all text-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="c2s-btn-tap active:scale-[0.98] w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold rounded-xl shadow-xs transition-all text-xs flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
             >
               <RefreshCw size={14} className={checking ? 'animate-spin' : ''} />
               <span>{checking ? 'בודק אימות מול הענן...' : 'בדקתי ואימתתי / רענן כעת'}</span>
@@ -245,12 +245,12 @@ export default function VerifyEmailPage() {
             <button
               onClick={handleResend}
               disabled={resendCooldown > 0 || resending || isSuccess}
-              className="w-full py-2 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] disabled:opacity-60 text-slate-700 font-bold rounded-xl border border-slate-200 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="c2s-btn-tap active:scale-[0.98] w-full py-2.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-700 font-bold rounded-xl border border-slate-200 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer min-h-[42px] tabular-nums"
             >
               <Mail size={14} />
               <span>
                 {resendCooldown > 0
-                  ? `שליחה חוזרת זמינה בעוד ${resendCooldown} שניות`
+                  ? <>שליחה חוזרת זמינה בעוד <span dir="ltr">{resendCooldown}</span> שניות</>
                   : resending
                   ? 'שולח מייל חדש...'
                   : 'שלח שוב מייל אימות'}
@@ -260,7 +260,7 @@ export default function VerifyEmailPage() {
             {/* Logout / Switch Email */}
             <button
               onClick={handleLogout}
-              className="w-full py-1.5 text-slate-400 hover:text-rose-600 text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="c2s-btn-tap active:scale-[0.98] w-full py-2 text-slate-400 hover:text-rose-600 text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer min-h-[38px]"
             >
               <LogOut size={12} />
               <span>טעית בכתובת המייל? התנתק והירשם מחדש</span>

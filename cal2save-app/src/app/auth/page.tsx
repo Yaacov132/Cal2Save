@@ -458,7 +458,7 @@ export default function AuthPage() {
             <div className="space-y-3">
               <button
                 onClick={() => router.push('/')}
-                className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="c2s-btn-tap active:scale-[0.98] w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer min-h-[48px]"
               >
                 מעבר לדאשבורד והנתונים שלי
                 <ArrowRight size={18} />
@@ -481,7 +481,7 @@ export default function AuthPage() {
                     window.location.href = '/auth';
                   }
                 }}
-                className="w-full py-3 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 font-bold rounded-2xl border border-slate-200 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                className="c2s-btn-tap active:scale-[0.98] w-full py-3 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 font-bold rounded-2xl border border-slate-200 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs min-h-[44px]"
               >
                 <LogOut size={16} />
                 התנתק מהחשבון הנוכחי
@@ -502,36 +502,40 @@ export default function AuthPage() {
             {mode === 'forgot' ? (
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <KeyRound size={16} className="text-blue-600" />
+                  <KeyRound size={16} className="text-blue-600 shrink-0" />
                   <span>איפוס סיסמה לחשבון</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMode('login')}
-                  className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer py-1 px-2"
                 >
                   חזרה להתחברות
                   <ChevronLeft size={14} />
                 </button>
               </div>
             ) : (
-              <div className="flex bg-slate-100 p-1 rounded-2xl mb-4">
+              <div className="flex bg-slate-100 p-1 rounded-2xl mb-4" role="tablist">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={mode === 'register'}
                   onClick={() => setMode('register')}
-                  className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`c2s-btn-tap active:scale-[0.98] flex-1 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px] ${
                     mode === 'register'
                       ? 'bg-white text-blue-600 shadow-sm font-black'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  <UserPlus size={14} className={mode === 'register' ? 'text-blue-600' : 'text-slate-400'} />
+                  <UserPlus size={14} className={mode === 'register' ? 'text-blue-600 shrink-0' : 'text-slate-400 shrink-0'} />
                   הרשמה לחשבון
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={mode === 'login'}
                   onClick={() => setMode('login')}
-                  className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                  className={`c2s-btn-tap active:scale-[0.98] flex-1 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px] ${
                     mode === 'login'
                       ? 'bg-white text-blue-600 shadow-sm font-black'
                       : 'text-slate-500 hover:text-slate-800'
@@ -559,7 +563,7 @@ export default function AuthPage() {
                       router.replace('/');
                     }
                   }}
-                  className="w-full relative group overflow-hidden py-3 px-4 bg-black hover:bg-neutral-900 active:scale-[0.99] border-2 border-black text-white font-extrabold rounded-2xl shadow-sm hover:shadow-md transition-all text-xs sm:text-sm flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60"
+                  className="c2s-btn-tap active:scale-[0.99] w-full relative group overflow-hidden py-3 px-4 bg-black hover:bg-neutral-900 border-2 border-black text-white font-extrabold rounded-2xl shadow-sm hover:shadow-md transition-all text-xs sm:text-sm flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60 min-h-[52px]"
                 >
                   <div className="w-8 h-8 rounded-xl bg-neutral-900 flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5 fill-white" viewBox="0 0 170 170">
@@ -588,7 +592,7 @@ export default function AuthPage() {
                       router.replace('/');
                     }
                   }}
-                  className="w-full relative group overflow-hidden py-3 px-4 bg-white hover:bg-slate-50 active:scale-[0.99] border-2 border-slate-200 text-slate-800 font-extrabold rounded-2xl shadow-xs hover:shadow-sm transition-all text-xs sm:text-sm flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60"
+                  className="c2s-btn-tap active:scale-[0.99] w-full relative group overflow-hidden py-3 px-4 bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-800 font-extrabold rounded-2xl shadow-xs hover:shadow-sm transition-all text-xs sm:text-sm flex items-center justify-center gap-3 cursor-pointer disabled:opacity-60 min-h-[52px]"
                 >
                   <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center shrink-0 border border-slate-100">
                     <svg className="w-4.5 h-4.5" viewBox="0 0 24 24">
@@ -667,10 +671,10 @@ export default function AuthPage() {
                       placeholder="שם משתמש"
                       value={username}
                       onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, '_'))}
-                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-9 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-9 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                     />
-                    <AtSign size={16} className="absolute right-3 top-3 text-slate-400" />
-                    <div className="absolute left-3 top-3">
+                    <AtSign size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2">
                       {checkingUsername ? (
                         <span className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin block"></span>
                       ) : usernameStatus === 'available' ? (
@@ -702,7 +706,7 @@ export default function AuthPage() {
                       placeholder="שם פרטי"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                     />
                   </div>
                   <div>
@@ -715,7 +719,7 @@ export default function AuthPage() {
                       placeholder="שם משפחה"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                     />
                   </div>
                 </div>
@@ -733,9 +737,9 @@ export default function AuthPage() {
                       placeholder="כתובת אימייל"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-4 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-4 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                     />
-                    <Mail size={16} className="absolute right-3 top-3 text-slate-400" />
+                    <Mail size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                   </div>
                 </div>
 
@@ -753,13 +757,14 @@ export default function AuthPage() {
                         placeholder="סיסמה"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-8 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                        className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-8 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                       />
-                      <Lock size={15} className="absolute right-3 top-3 text-slate-400" />
+                      <Lock size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute left-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute left-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        aria-label={showPassword ? 'הסתר סיסמה' : 'הצג סיסמה'}
                         tabIndex={-1}
                       >
                         {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -779,9 +784,9 @@ export default function AuthPage() {
                         placeholder="אימות סיסמה"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-4 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                        className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-4 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                       />
-                      <Lock size={15} className="absolute right-3 top-3 text-slate-400" />
+                      <Lock size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                     </div>
                   </div>
                 </div>
@@ -858,7 +863,7 @@ export default function AuthPage() {
                 <button
                   type="submit"
                   disabled={submitting || checkingUsername || usernameStatus === 'taken'}
-                  className="w-full py-3 mt-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black rounded-xl shadow-md hover:shadow-lg transition-all text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                  className="c2s-btn-tap active:scale-[0.98] w-full py-3.5 mt-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black rounded-xl shadow-md hover:shadow-lg transition-all text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer min-h-[48px]"
                 >
                   {submitting ? (
                     <span className="flex items-center gap-2">
@@ -890,9 +895,9 @@ export default function AuthPage() {
                       placeholder="הזן שם משתמש או כתובת אימייל"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-4 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                      className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-4 py-2.5 text-slate-800 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                     />
-                    <UserIcon size={16} className="absolute right-3 top-3 text-slate-400" />
+                    <UserIcon size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                   </div>
                 </div>
 
@@ -906,7 +911,7 @@ export default function AuthPage() {
                       <button
                         type="button"
                         onClick={() => setMode('forgot')}
-                        className="text-[11px] font-bold text-blue-600 hover:text-blue-700 hover:underline transition-colors cursor-pointer"
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-700 hover:underline transition-colors cursor-pointer py-0.5 px-1"
                       >
                         שכחת סיסמה?
                       </button>
@@ -919,13 +924,14 @@ export default function AuthPage() {
                         placeholder="הזן את סיסמתך"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-10 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                        className="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-10 py-2.5 text-slate-800 font-bold text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all min-h-[44px]"
                       />
-                      <Lock size={16} className="absolute right-3 top-3 text-slate-400" />
+                      <Lock size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute left-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        aria-label={showPassword ? 'הסתר סיסמה' : 'הצג סיסמה'}
                         tabIndex={-1}
                       >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -938,7 +944,7 @@ export default function AuthPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black rounded-xl shadow-md hover:shadow-lg transition-all text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer mt-1"
+                  className="c2s-btn-tap active:scale-[0.98] w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black rounded-xl shadow-md hover:shadow-lg transition-all text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer mt-1 min-h-[48px]"
                 >
                   {submitting ? (
                     <span className="flex items-center gap-2">
