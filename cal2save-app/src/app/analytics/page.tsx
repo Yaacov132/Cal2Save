@@ -935,7 +935,7 @@ export default function AnalyticsPage() {
         subtitle="ניתוח מעמיק של התפלגות הוצאות והכנסות"
         icon={<PieChart className="text-blue-600 shrink-0" size={20} />}
         controls={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
             {/* Month Navigator below header */}
             <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-[var(--c2s-shadow-xs)]">
               <button onClick={handlePrevMonth} className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40" title="חודש קודם" aria-label="חודש קודם">

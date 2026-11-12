@@ -752,10 +752,10 @@ export default function AddTransactionsPage() {
           </button>
         }
         controls={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
             <Link
               href="/budget-limits"
-              className="flex items-center gap-1.5 min-h-[40px] px-3 py-2 bg-gradient-to-r from-indigo-50 to-blue-50 hover:from-indigo-100 hover:to-blue-100 text-indigo-700 border border-indigo-200/80 rounded-2xl text-xs font-bold transition-all shadow-xs"
+              className="flex items-center gap-1.5 min-h-[40px] px-3 py-2 bg-gradient-to-r from-indigo-50 to-blue-50 hover:from-indigo-100 hover:to-blue-100 text-indigo-700 border border-indigo-200/80 rounded-2xl text-xs font-bold transition-all shadow-xs shrink-0 c2s-btn-tap"
               title="עבור למערכת תכנון והגבלות תקציב מבוססת AI"
             >
               <Sparkles size={14} className="text-indigo-600" />

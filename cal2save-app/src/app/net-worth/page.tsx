@@ -1475,7 +1475,7 @@ export default function StockPortfolioPage() {
         addLabel="הוסף נייר ערך"
         addTitle="הוספת נייר ערך חדש לתיק"
         controls={
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap w-full sm:w-auto">
             <button
               type="button"
               onClick={refreshLiveUsdRate}

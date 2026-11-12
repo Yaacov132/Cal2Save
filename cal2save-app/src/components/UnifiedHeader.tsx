@@ -137,17 +137,17 @@ export default function UnifiedHeader({
 
       {/* 2. Below Header Bar: Page Title & Contextual Controls (e.g. Month Navigator) */}
       {(title || subtitle || controls) && (
-        <div className="flex items-center justify-between gap-2 sm:gap-3 px-1 py-0.5 sm:py-1">
+        <div className={`flex ${controls ? 'flex-col sm:flex-row sm:items-center sm:justify-between' : 'items-center justify-between'} gap-2.5 sm:gap-3 px-1 py-0.5 sm:py-1`}>
           {/* Title & Icon & Subtitle */}
           {(title || subtitle) && (
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 w-full sm:w-auto">
               {icon && (
-                <div className="min-w-[44px] min-h-[44px] p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] shrink-0 flex items-center justify-center">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 p-2 sm:p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] shrink-0 flex items-center justify-center">
                   {icon}
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <h1 className="text-base sm:text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight truncate">
+                <h1 className="text-base sm:text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight">
                   {title}
                 </h1>
                 {subtitle && (
@@ -161,7 +161,7 @@ export default function UnifiedHeader({
 
           {/* Contextual Controls (e.g. Date Navigator below header) */}
           {controls && (
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end shrink-0">
               {controls}
             </div>
           )}
