@@ -77,41 +77,44 @@ export default function HourlyPage() {
         controls={
           <button 
             onClick={() => setIsExportModalOpen(true)}
-            className="flex items-center justify-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer"
+            className="c2s-btn-tap active:scale-[0.98] flex items-center justify-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer min-h-[40px]"
             title="ייצוא ושיתוף דוח"
+            aria-label="ייצוא ושיתוף דוח לוואטסאפ"
           >
-            <MessageCircle size={15} className="text-emerald-600" />
+            <MessageCircle size={15} className="text-emerald-600 shrink-0" />
             <span>דוח WhatsApp</span>
           </button>
         }
       />
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm text-center">
-          <p className="text-sm text-slate-500 font-bold mb-1">סה״כ שעות</p>
-          <p className="text-3xl font-black text-slate-800">{totalHours}</p>
+        <div className="bg-white border border-slate-200 p-5 sm:p-6 rounded-3xl shadow-sm text-center">
+          <p className="text-xs sm:text-sm text-slate-500 font-bold mb-1">סה״כ שעות</p>
+          <p className="text-2xl sm:text-3xl font-black text-slate-800 tabular-nums" dir="ltr">{totalHours}</p>
         </div>
-        <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm text-center">
-          <p className="text-sm text-slate-500 font-bold mb-1">צפי הכנסה</p>
-          <p className="text-3xl font-black text-emerald-600">₪{totalEarned.toLocaleString()}</p>
+        <div className="bg-white border border-slate-200 p-5 sm:p-6 rounded-3xl shadow-sm text-center">
+          <p className="text-xs sm:text-sm text-slate-500 font-bold mb-1">צפי הכנסה</p>
+          <p className="text-2xl sm:text-3xl font-black text-emerald-600 tabular-nums" dir="ltr">₪{totalEarned.toLocaleString()}</p>
         </div>
       </div>
 
       <div>
         <h2 className="text-lg font-black text-slate-800 mb-4 flex items-center gap-2">
-          <Briefcase size={20} className="text-blue-600" />
+          <Briefcase size={20} className="text-blue-600 shrink-0" />
           העבודות שלי
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {jobs.map(job => (
             <div key={job.name} className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex flex-col justify-between hover:border-blue-200 hover:shadow-md transition-all">
               <div className="mb-4">
-                <h3 className="font-bold text-lg text-slate-800 mb-1">{job.name}</h3>
-                <p className="text-sm text-slate-500 font-medium">{job.totalHours} שעות מצטברות • ₪{job.totalEarned.toLocaleString()}</p>
+                <h3 className="font-bold text-lg text-slate-800 mb-1 truncate" title={job.name}>{job.name}</h3>
+                <p className="text-sm text-slate-500 font-medium tabular-nums">
+                  <span dir="ltr">{job.totalHours}</span> שעות מצטברות • <span dir="ltr" className="font-bold text-slate-700">₪{job.totalEarned.toLocaleString()}</span>
+                </p>
               </div>
               <button 
                 onClick={() => openModalForJob(job.name, job.latestRate)}
-                className="w-full py-2.5 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
+                className="c2s-btn-tap active:scale-[0.98] w-full py-2.5 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-100 transition-all flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
               >
                 <Plus size={18} /> הוסף שעות
               </button>
@@ -119,24 +122,24 @@ export default function HourlyPage() {
           ))}
           <button 
             onClick={() => openModalForJob('', 120)}
-            className="border-2 border-dashed border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50 transition-colors min-h-[140px]"
+            className="c2s-btn-tap active:scale-[0.98] border-2 border-dashed border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/60 transition-all min-h-[140px] cursor-pointer"
           >
             <div className="bg-white p-3 rounded-full mb-3 shadow-sm border border-slate-100">
               <Plus size={24} />
             </div>
-            <span className="font-bold">עבודה חדשה</span>
+            <span className="font-bold text-slate-600">עבודה חדשה</span>
           </button>
         </div>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
-        <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center gap-2">
           <h3 className="font-bold text-slate-800 text-sm sm:text-base">היסטוריית שעות</h3>
           <button 
             onClick={handleExport} 
-            className="text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3 py-1.5 rounded-xl flex items-center text-xs sm:text-sm font-black transition-colors"
+            className="c2s-btn-tap active:scale-[0.98] text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3 py-2 rounded-xl flex items-center text-xs sm:text-sm font-black transition-all min-h-[40px] cursor-pointer"
           >
-            <Share2 size={15} className="ml-1.5 text-emerald-600" /> הפקת דוח ל-WhatsApp
+            <Share2 size={15} className="ml-1.5 text-emerald-600 shrink-0" /> הפקת דוח ל-WhatsApp
           </button>
         </div>
         <div className="p-0 overflow-x-hidden sm:overflow-x-auto">
@@ -154,7 +157,23 @@ export default function HourlyPage() {
             <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
               {shifts.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-slate-500 font-medium">אין שעות כרגע. התחל על ידי הוספת עבודה חדשה.</td>
+                  <td colSpan={6} className="p-8 sm:p-10 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2.5 text-slate-500">
+                      <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <Clock size={22} />
+                      </div>
+                      <p className="font-bold text-slate-700 text-sm">אין שעות רשומות כרגע</p>
+                      <p className="text-xs text-slate-400">התחל על ידי הוספת עבודה או משמרת חדשה למעלה</p>
+                      <button
+                        type="button"
+                        onClick={() => openModalForJob('', 120)}
+                        className="c2s-btn-tap active:scale-[0.98] mt-1 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all min-h-[40px] cursor-pointer"
+                      >
+                        <Plus size={15} />
+                        <span>הוסף משמרת ראשונה</span>
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               )}
               {shifts.slice().reverse().map(s => {
@@ -162,20 +181,20 @@ export default function HourlyPage() {
                 const compactDate = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}` : s.date;
                 return (
                   <tr key={s.id} className="hover:bg-slate-50/80 transition-colors group">
-                    <td className="py-2.5 px-2 sm:px-4 font-medium text-slate-600 whitespace-nowrap text-xs" dir="ltr">
+                    <td className="py-2.5 px-2 sm:px-4 font-medium text-slate-600 whitespace-nowrap text-xs tabular-nums" dir="ltr">
                       <span className="sm:hidden font-semibold">{compactDate}</span>
                       <span className="hidden sm:inline">{s.date}</span>
                     </td>
                     <td className="py-2.5 px-2 sm:px-4 font-bold text-slate-800 whitespace-nowrap truncate" title={s.description}>
                       {s.description}
                     </td>
-                    <td className="py-2.5 px-1 sm:px-2 font-bold text-slate-800 text-center whitespace-nowrap">
+                    <td className="py-2.5 px-1 sm:px-2 font-bold text-slate-800 text-center whitespace-nowrap tabular-nums" dir="ltr">
                       {s.hours}
                     </td>
-                    <td className="py-2.5 px-1 sm:px-2 text-slate-600 text-center whitespace-nowrap text-xs sm:text-sm" dir="ltr">
+                    <td className="py-2.5 px-1 sm:px-2 text-slate-600 text-center whitespace-nowrap text-xs sm:text-sm tabular-nums" dir="ltr">
                       ₪{s.rate}
                     </td>
-                    <td className="py-2.5 px-2 sm:px-3 font-black text-emerald-600 text-left sm:text-right whitespace-nowrap text-xs sm:text-sm" dir="ltr">
+                    <td className="py-2.5 px-2 sm:px-3 font-black text-emerald-600 text-left sm:text-right whitespace-nowrap text-xs sm:text-sm tabular-nums" dir="ltr">
                       ₪{s.total.toLocaleString()}
                     </td>
                     <td className="py-2.5 px-1 sm:px-2 text-center whitespace-nowrap">
@@ -185,7 +204,7 @@ export default function HourlyPage() {
                             deleteShift(s.id);
                           }
                         }}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors inline-flex items-center justify-center"
+                        className="c2s-btn-tap active:scale-[0.98] p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all inline-flex items-center justify-center min-w-[38px] min-h-[38px] cursor-pointer"
                         title="מחק משמרת"
                         aria-label="מחק משמרת"
                       >
@@ -202,36 +221,47 @@ export default function HourlyPage() {
 
       {/* Add Shift Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto">
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          data-modal="true"
+        >
           <div className="bg-white rounded-3xl w-full max-w-sm overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
               <h2 className="font-bold text-slate-800">הוספת שעות</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-slate-700 transition-colors"><X size={20}/></button>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="c2s-btn-tap active:scale-[0.98] w-11 h-11 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition-all cursor-pointer"
+                aria-label="סגור"
+              >
+                <X size={20}/>
+              </button>
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-500">שם העבודה (קטגוריה)</label>
-                <input type="text" value={desc} onChange={e=>setDesc(e.target.value)} placeholder="לדוגמה: שיעורים פרטיים" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 mt-1 font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" />
+                <label className="text-xs font-bold text-slate-600 block mb-1">שם העבודה (קטגוריה)</label>
+                <input type="text" value={desc} onChange={e=>setDesc(e.target.value)} placeholder="לדוגמה: שיעורים פרטיים" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none transition-shadow min-h-[46px]" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-500">תאריך</label>
-                  <input type="date" value={date} onChange={e=>setDate(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 mt-1 font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" />
+                  <label className="text-xs font-bold text-slate-600 block mb-1">תאריך</label>
+                  <input type="date" value={date} onChange={e=>setDate(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium tabular-nums focus:ring-2 focus:ring-blue-500 outline-none transition-shadow min-h-[46px]" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500">תעריף שעתי</label>
-                  <input type="number" value={rate} onChange={e=>setRate(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 mt-1 font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" />
+                  <label className="text-xs font-bold text-slate-600 block mb-1">תעריף שעתי (₪)</label>
+                  <input type="number" value={rate} onChange={e=>setRate(e.target.value)} dir="ltr" className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold tabular-nums focus:ring-2 focus:ring-blue-500 outline-none transition-shadow min-h-[46px]" />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500">כמות שעות</label>
-                <input type="number" step="0.5" value={hours} onChange={e=>setHours(e.target.value)} placeholder="0.0" className="w-full bg-white border border-blue-200 rounded-xl p-3 mt-1 text-xl font-black text-blue-600 focus:ring-2 focus:ring-blue-500 outline-none transition-shadow" />
+                <label className="text-xs font-bold text-slate-600 block mb-1">כמות שעות</label>
+                <input type="number" step="0.5" value={hours} onChange={e=>setHours(e.target.value)} placeholder="0.0" dir="ltr" className="w-full bg-white border border-blue-200 rounded-xl p-3 text-xl font-black text-blue-600 tabular-nums focus:ring-2 focus:ring-blue-500 outline-none transition-shadow min-h-[48px]" />
               </div>
               
               <button 
                 onClick={handleSave} 
                 disabled={!desc || !hours || !rate}
-                className="w-full bg-blue-600 text-white rounded-xl py-3 font-bold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                className="c2s-btn-tap active:scale-[0.98] w-full bg-blue-600 text-white rounded-xl py-3.5 font-bold hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-2 min-h-[48px] cursor-pointer shadow-sm"
               >
                 שמור שעות
               </button>
