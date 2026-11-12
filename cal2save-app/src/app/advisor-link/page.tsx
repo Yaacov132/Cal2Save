@@ -277,7 +277,7 @@ export default function AdvisorLinkPage() {
 
             <div className="text-left font-mono">
               <span className="text-[10px] text-slate-400 block font-sans">קוד יועץ:</span>
-              <strong className="text-sm font-black text-blue-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 block">
+              <strong dir="ltr" className="text-sm font-black text-blue-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 block">
                 {activeLink.advisorCode}
               </strong>
             </div>
@@ -286,7 +286,7 @@ export default function AdvisorLinkPage() {
           {/* Details of shared data */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
             <h4 className="font-bold text-xs text-slate-800 flex items-center gap-1.5">
-              <ShieldCheck size={16} className="text-emerald-600" />
+              <ShieldCheck size={16} className="text-emerald-600 shrink-0" />
               <span>פרטי השיתוף והרשאות הגישה:</span>
             </h4>
             <ul className="text-xs text-slate-600 space-y-1.5 pr-5 list-disc leading-relaxed">
@@ -298,20 +298,20 @@ export default function AdvisorLinkPage() {
                   {activeLink.shareHistory === 'full_history' ? 'היסטוריה מלאה' : 'החל משנת 2026 (שנה שוטפת)'}
                 </strong>
               </li>
-              <li>מועד ביצוע השיוך: {new Date(activeLink.linkedAt).toLocaleDateString('he-IL')}</li>
+              <li>מועד ביצוע השיוך: <span dir="ltr" className="tabular-nums font-bold">{new Date(activeLink.linkedAt).toLocaleDateString('he-IL')}</span></li>
             </ul>
           </div>
 
           {/* Remove Link Button */}
           {!showUnlinkConfirm ? (
-            <div className="pt-2 flex justify-between items-center">
+            <div className="pt-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <span className="text-[11px] text-slate-400">
                 מעוניין להפסיק את הליווי או להחליף יועץ?
               </span>
               <button
                 type="button"
                 onClick={() => setShowUnlinkConfirm(true)}
-                className="px-4 py-2 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                className="c2s-btn-tap active:scale-[0.98] px-4 py-2.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 min-h-[40px]"
               >
                 <Trash2 size={14} />
                 <span>הסר שיוך ליועץ</span>
@@ -326,7 +326,7 @@ export default function AdvisorLinkPage() {
                 <button
                   type="button"
                   onClick={() => setShowUnlinkConfirm(false)}
-                  className="px-3.5 py-1.5 bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl"
+                  className="c2s-btn-tap active:scale-[0.98] px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl min-h-[38px] cursor-pointer"
                 >
                   ביטול
                 </button>
@@ -334,7 +334,7 @@ export default function AdvisorLinkPage() {
                   type="button"
                   disabled={isUnlinking}
                   onClick={handleUnlink}
-                  className="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                  className="c2s-btn-tap active:scale-[0.98] px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 min-h-[38px] cursor-pointer"
                 >
                   {isUnlinking ? <Loader2 size={13} className="animate-spin text-white" /> : <Trash2 size={13} />}
                   <span>אישור הסרת שיוך</span>
@@ -348,7 +348,7 @@ export default function AdvisorLinkPage() {
         <div className="bg-white border border-blue-200 rounded-3xl p-6 shadow-md space-y-5 animate-in zoom-in-95 duration-200">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center shrink-0">
                 {matchedAdvisor.name.charAt(0)}
               </div>
               <div>
@@ -361,7 +361,7 @@ export default function AdvisorLinkPage() {
                 )}
               </div>
             </div>
-            <code className="text-xs font-mono font-black text-blue-900 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200">
+            <code dir="ltr" className="text-xs font-mono font-black text-blue-900 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200">
               {matchedAdvisor.advisorCode}
             </code>
           </div>
@@ -369,7 +369,7 @@ export default function AdvisorLinkPage() {
           {/* Privacy & Data Sharing Explanation */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
             <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-              <Info size={15} className="text-blue-600" />
+              <Info size={15} className="text-blue-600 shrink-0" />
               <span>אילו נתונים ישותפו עם היועץ?</span>
             </h4>
             <ul className="text-xs text-slate-600 space-y-1.5 pr-5 list-disc leading-relaxed">
@@ -382,7 +382,7 @@ export default function AdvisorLinkPage() {
             <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
               <label className="text-xs font-bold text-slate-800 block">בחר תקופת היסטוריה לשיתוף:</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <label className={`p-2.5 rounded-xl border cursor-pointer flex items-center gap-2 transition-all ${
+                <label className={`p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition-all min-h-[44px] ${
                   shareHistory === 'current_year'
                     ? 'border-blue-500 bg-blue-50/60 text-blue-900 font-bold'
                     : 'border-slate-200 bg-white text-slate-700'
@@ -392,12 +392,12 @@ export default function AdvisorLinkPage() {
                     name="history"
                     checked={shareHistory === 'current_year'}
                     onChange={() => setShareHistory('current_year')}
-                    className="text-blue-600"
+                    className="text-blue-600 shrink-0"
                   />
                   <span>שנה נוכחית בלבד (משנת 2026)</span>
                 </label>
 
-                <label className={`p-2.5 rounded-xl border cursor-pointer flex items-center gap-2 transition-all ${
+                <label className={`p-3 rounded-xl border cursor-pointer flex items-center gap-2 transition-all min-h-[44px] ${
                   shareHistory === 'full_history'
                     ? 'border-blue-500 bg-blue-50/60 text-blue-900 font-bold'
                     : 'border-slate-200 bg-white text-slate-700'
@@ -407,7 +407,7 @@ export default function AdvisorLinkPage() {
                     name="history"
                     checked={shareHistory === 'full_history'}
                     onChange={() => setShareHistory('full_history')}
-                    className="text-blue-600"
+                    className="text-blue-600 shrink-0"
                   />
                   <span>כל ההיסטוריה השמורה</span>
                 </label>
@@ -425,7 +425,7 @@ export default function AdvisorLinkPage() {
               type="button"
               disabled={isLinking}
               onClick={() => setMatchedAdvisor(null)}
-              className="px-4 py-2.5 text-xs font-bold text-slate-500 hover:text-slate-700 rounded-xl transition-colors cursor-pointer"
+              className="c2s-btn-tap active:scale-[0.98] px-4 py-2.5 text-xs font-bold text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all cursor-pointer min-h-[44px]"
             >
               חזור וערוך
             </button>
@@ -434,7 +434,7 @@ export default function AdvisorLinkPage() {
               type="button"
               disabled={isLinking}
               onClick={handleConfirmLink}
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="c2s-btn-tap active:scale-[0.98] px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 min-h-[44px]"
             >
               {isLinking ? (
                 <>
@@ -464,7 +464,7 @@ export default function AdvisorLinkPage() {
             {/* Field 1: Advisor Name */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Building2 size={14} className="text-blue-600" />
+                <Building2 size={14} className="text-blue-600 shrink-0" />
                 <span>שם היועץ / הארגון *</span>
               </label>
               <input
@@ -473,23 +473,24 @@ export default function AdvisorLinkPage() {
                 value={inputName}
                 onChange={(e) => setInputName(e.target.value)}
                 placeholder="לדוגמה: איתיאל מחלב או פעמונים"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:font-normal"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs sm:text-sm text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:font-normal min-h-[46px]"
               />
             </div>
 
             {/* Field 2: Advisor Personal Code */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Lock size={14} className="text-blue-600" />
+                <Lock size={14} className="text-blue-600 shrink-0" />
                 <span>קוד היועץ האישי *</span>
               </label>
               <input
                 type="text"
                 required
+                dir="ltr"
                 value={inputCode}
                 onChange={(e) => setInputCode(e.target.value)}
                 placeholder="לדוגמה: ADV-ITIEL23"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs font-mono font-black text-blue-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:font-normal tracking-wider"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono font-black text-blue-900 text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:font-normal tracking-wider min-h-[46px]"
               />
             </div>
 
@@ -498,7 +499,7 @@ export default function AdvisorLinkPage() {
               <button
                 type="submit"
                 disabled={isVerifying}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className="c2s-btn-tap active:scale-[0.98] w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 min-h-[48px]"
               >
                 {isVerifying ? (
                   <>
