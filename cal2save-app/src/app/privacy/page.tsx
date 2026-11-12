@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-700 bg-white px-3.5 py-2 rounded-2xl border border-slate-200/90 shadow-xs transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-700 bg-white px-4 py-2 rounded-2xl border border-slate-200/90 shadow-xs transition-all c2s-btn-tap active:scale-[0.98]"
           >
             <ArrowRight size={16} />
             חזרה לאפליקציה
@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
             מדיניות הפרטיות של אפליקציית Cal2Save
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-400 tabular-nums">
             עודכן לאחרונה: 29 באוקטובר 2026 • תקף לכל משתמשי האתר, iOS ו-Android
           </p>
         </div>
@@ -115,7 +115,7 @@ export default function PrivacyPolicyPage() {
               <li>אשר את הפעולה. כל העסקאות, התקציבים, המשמרות והפרופיל שלך יימחקו באופן בלתי הפיך משרתי המערכת.</li>
             </ol>
             <p className="text-xs text-slate-500">
-              בנוסף, ניתן לשלוח בקשת מחיקה ידנית בכל עת לכתובת האימייל: <span className="font-mono text-blue-600">itielmahlev@gmail.com</span>, והבקשה תטופל תוך 48 שעות.
+              בנוסף, ניתן לשלוח בקשת מחיקה ידנית בכל עת לכתובת האימייל: <span dir="ltr" className="font-mono text-blue-600">itielmahlev@gmail.com</span>, והבקשה תטופל תוך <span className="tabular-nums">48</span> שעות.
             </p>
           </section>
 
@@ -125,7 +125,7 @@ export default function PrivacyPolicyPage() {
             <div className="flex items-center gap-2 pt-1 font-bold text-slate-800 text-xs sm:text-sm">
               <Mail size={16} className="text-blue-600" />
               <span>דוא&quot;ל:</span>
-              <a href="mailto:itielmahlev@gmail.com" className="text-blue-600 hover:underline" dir="ltr">
+              <a href="mailto:itielmahlev@gmail.com" className="text-blue-600 hover:underline font-mono" dir="ltr">
                 itielmahlev@gmail.com
               </a>
             </div>
@@ -134,7 +134,7 @@ export default function PrivacyPolicyPage() {
         </div>
 
         {/* Footer */}
-        <div className="text-center text-xs text-slate-400 py-4">
+        <div className="text-center text-xs text-slate-400 py-4 tabular-nums">
           © 2026 Cal2Save. כל הזכויות שמורות.
         </div>
 
