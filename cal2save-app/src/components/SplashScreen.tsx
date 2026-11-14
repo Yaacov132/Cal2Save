@@ -294,7 +294,7 @@ export default function SplashScreen({
         >
           <span style={{ color: '#2E8B57' }} className="font-bold">חכם</span>
           <span className="text-slate-300">•</span>
-          <span style={{ color: '#111111' }} className="font-bold">מהיר</span>
+          <span className="c2s-logo-two text-slate-900 font-bold">מהיר</span>
           <span className="text-slate-300">•</span>
           <span style={{ color: '#1565C0' }} className="font-bold">חסכוני</span>
         </div>

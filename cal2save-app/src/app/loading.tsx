@@ -16,7 +16,7 @@ export default function Loading() {
             <div className="w-full h-full bg-white rounded-[22px] flex flex-col items-center justify-center shadow-inner">
               <span className="text-2xl font-black tracking-tight flex items-center justify-center select-none" dir="ltr">
                 <span style={{ color: '#2E8B57' }}>C</span>
-                <span style={{ color: '#111111' }}>2</span>
+                <span className="c2s-logo-two text-slate-900">2</span>
                 <span style={{ color: '#1565C0' }}>S</span>
               </span>
               <span className="text-[9px] font-bold text-slate-400 -mt-1 tracking-wider">
@@ -32,7 +32,7 @@ export default function Loading() {
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mt-0.5">
             <span style={{ color: '#2E8B57' }} className="font-bold">חכם</span>
             <span>•</span>
-            <span style={{ color: '#111111' }} className="font-bold">מהיר</span>
+            <span className="c2s-logo-two text-slate-900 font-bold">מהיר</span>
             <span>•</span>
             <span style={{ color: '#1565C0' }} className="font-bold">חסכוני</span>
           </div>
