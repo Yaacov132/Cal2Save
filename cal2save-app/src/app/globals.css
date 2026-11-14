@@ -634,6 +634,10 @@ html.dark .border-slate-300 {
   border-color: #1e293b !important;
 }
 
+html.dark .divide-slate-100 > *,
+html.dark .divide-slate-200 > *,
+html.dark .divide-slate-200\/80 > *,
+html.dark .divide-slate-200\/60 > *,
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
   border-color: #1e293b !important;
@@ -743,7 +747,9 @@ html.dark .bg-amber-100 {
 
 html.dark .border-amber-100,
 html.dark .border-amber-200,
+html.dark .border-amber-200\/90,
 html.dark .border-amber-200\/80,
+html.dark .border-amber-200\/60,
 html.dark .border-amber-300 {
   border-color: rgba(245, 158, 11, 0.32) !important;
 }
@@ -757,6 +763,7 @@ html.dark .text-amber-700 {
 
 html.dark .bg-purple-50,
 html.dark .bg-purple-50\/70,
+html.dark .bg-purple-50\/50,
 html.dark .bg-purple-100,
 html.dark .bg-indigo-50,
 html.dark .bg-indigo-50\/80,
@@ -766,9 +773,17 @@ html.dark .bg-indigo-100 {
 
 html.dark .border-purple-100,
 html.dark .border-purple-200,
+html.dark .border-purple-200\/90,
+html.dark .border-purple-200\/80,
 html.dark .border-indigo-100,
-html.dark .border-indigo-200 {
+html.dark .border-indigo-200,
+html.dark .border-indigo-200\/80 {
   border-color: rgba(129, 140, 248, 0.32) !important;
+}
+
+html.dark .border-emerald-200\/60,
+html.dark .border-emerald-200\/90 {
+  border-color: rgba(16, 185, 129, 0.32) !important;
 }
 
 html.dark .text-purple-950,
