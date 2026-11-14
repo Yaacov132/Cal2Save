@@ -10,6 +10,7 @@ import ApplePayGuideModal from '@/components/ApplePayGuideModal';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import TravelBudgetWidget from '@/components/TravelBudgetWidget';
+import WeeklyPulseCard from '@/components/WeeklyPulseCard';
 import { useApp } from '@/context/TransactionContext';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
@@ -874,6 +875,9 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {/* Weekly Spending Comparison Pulse */}
+      <WeeklyPulseCard allTransactions={allTransactions} onNavigate={navigateTo} />
 
       {/* Travel / Abroad Budget Widget */}
       <TravelBudgetWidget />

@@ -43,6 +43,7 @@ import { useSidebar } from '@/context/SidebarContext';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import TransactionModal from '@/components/TransactionModal';
+import WeeklyComparisonView from '@/components/WeeklyComparisonView';
 
 
 // Guard sets and keywords for accurate categorization without cross-domain pollution
@@ -74,7 +75,17 @@ export default function AnalyticsPage() {
   const { toggle } = useSidebar();
   const [selectedYear, setSelectedYear] = useState<number>(() => currentMonth.getFullYear());
   const currentYear = selectedYear;
-  const [viewMode, setViewMode] = useState<'categories' | 'yearly'>('categories');
+  const [viewMode, setViewMode] = useState<'categories' | 'weekly' | 'yearly'>('categories');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const view = params.get('view');
+      if (view === 'weekly' || view === 'yearly' || view === 'categories') {
+        setViewMode(view);
+      }
+    }
+  }, []);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
@@ -935,18 +946,18 @@ export default function AnalyticsPage() {
         subtitle="ניתוח מעמיק של התפלגות הוצאות והכנסות"
         icon={<PieChart className="text-blue-600 shrink-0" size={20} />}
         controls={
-          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
             {/* Month Navigator below header */}
             <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-[var(--c2s-shadow-xs)]">
-              <button onClick={handlePrevMonth} className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40" title="חודש קודם" aria-label="חודש קודם">
+              <button onClick={handlePrevMonth} className="min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40" title="חודש קודם" aria-label="חודש קודם">
                 <ChevronRight size={16} />
               </button>
-              <div className="flex flex-col items-center min-w-[75px] sm:min-w-[105px] px-2 select-none">
+              <div className="flex flex-col items-center min-w-[70px] sm:min-w-[105px] px-1.5 sm:px-2 select-none">
                 <span className="text-xs sm:text-sm font-black tracking-wide text-slate-800 whitespace-nowrap tabular-nums">
                   {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
                 </span>
               </div>
-              <button onClick={handleNextMonth} className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40" title="חודש הבא" aria-label="חודש הבא">
+              <button onClick={handleNextMonth} className="min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40" title="חודש הבא" aria-label="חודש הבא">
                 <ChevronLeft size={16} />
               </button>
             </div>
@@ -955,13 +966,19 @@ export default function AnalyticsPage() {
             <div className="flex bg-white border border-slate-200/90 p-1 rounded-2xl shrink-0 shadow-[var(--c2s-shadow-xs)]">
               <button 
                 onClick={() => setViewMode('categories')}
-                className={`min-h-[38px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${viewMode === 'categories' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
+                className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${viewMode === 'categories' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 קטגוריות
               </button>
               <button 
+                onClick={() => setViewMode('weekly')}
+                className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${viewMode === 'weekly' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
+              >
+                שבועי
+              </button>
+              <button 
                 onClick={() => setViewMode('yearly')}
-                className={`min-h-[38px] sm:min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${viewMode === 'yearly' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
+                className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${viewMode === 'yearly' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 שנתי
               </button>
@@ -2026,6 +2043,18 @@ export default function AnalyticsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* WEEKLY VIEW */}
+      {viewMode === 'weekly' && (
+        <WeeklyComparisonView
+          allTransactions={allTransactions || []}
+          onEditTx={(t) => {
+            setEditingTx(t);
+            setIsModalOpen(true);
+          }}
+          onDeleteTx={promptDeleteTransaction}
+        />
       )}
 
       {/* YEARLY VIEW */}
