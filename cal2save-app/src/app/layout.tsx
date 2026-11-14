@@ -7,6 +7,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { SubscriptionProvider } from '@/context/SubscriptionContext';
 import { AppProvider } from '@/context/TransactionContext';
 import { SidebarProvider } from '@/context/SidebarContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 import ClientProgressBar from '@/components/ClientProgressBar';
 import SplashScreen from '@/components/SplashScreen';
@@ -62,8 +63,32 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="he" dir="rtl" className="w-full max-w-full overflow-x-hidden">
+    <html lang="he" dir="rtl" suppressHydrationWarning className="w-full max-w-full overflow-x-hidden">
       <head>
+        <meta name="color-scheme" content="light dark" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var stored = localStorage.getItem('color-scheme');
+                  var meta = document.querySelector('meta[name="color-scheme"]');
+                  if (meta) {
+                    meta.content = (stored === 'dark' || stored === 'light') ? stored : 'light dark';
+                  }
+                  var isDark = stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                  if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                  } else {
+                    document.documentElement.classList.remove('dark');
+                    document.documentElement.setAttribute('data-theme', 'light');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
         <link rel="icon" type="image/x-icon" href="/favicon.ico?v=4" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=4" />
@@ -103,30 +128,32 @@ export default function RootLayout({
           <div className="absolute -bottom-24 -left-24 w-[28rem] h-[28rem] rounded-full ambient-glow-green blur-3xl opacity-70" />
         </div>
 
-        <AuthProvider>
-          <SubscriptionProvider>
-            <AppProvider>
-              <SidebarProvider>
-                <SplashScreen />
-                <ClientProgressBar />
-                <Sidebar />
-                <div 
-                  className="flex-1 flex flex-col min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden pb-16 md:pb-0 relative"
-                  style={{ paddingTop: 'env(safe-area-inset-top)' }}
-                >
-                  <AuthGuard>
-                    {children}
-                  </AuthGuard>
-                </div>
-                <MobileNav />
-                <GlobalTransactionModal />
-                <GlobalConfirmDeleteModal />
-                <GlobalAutoSyncWatcher />
-                <ExpenseReminderWatcher />
-              </SidebarProvider>
-            </AppProvider>
-          </SubscriptionProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <SubscriptionProvider>
+              <AppProvider>
+                <SidebarProvider>
+                  <SplashScreen />
+                  <ClientProgressBar />
+                  <Sidebar />
+                  <div 
+                    className="flex-1 flex flex-col min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden pb-16 md:pb-0 relative"
+                    style={{ paddingTop: 'env(safe-area-inset-top)' }}
+                  >
+                    <AuthGuard>
+                      {children}
+                    </AuthGuard>
+                  </div>
+                  <MobileNav />
+                  <GlobalTransactionModal />
+                  <GlobalConfirmDeleteModal />
+                  <GlobalAutoSyncWatcher />
+                  <ExpenseReminderWatcher />
+                </SidebarProvider>
+              </AppProvider>
+            </SubscriptionProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

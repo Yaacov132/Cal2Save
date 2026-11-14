@@ -7,6 +7,7 @@ import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
 import Logo from '@/components/Logo';
 import UserProfileModal from '@/components/UserProfileModal';
+import ThemeToggleButton from '@/components/ThemeToggleButton';
 
 export interface UnifiedHeaderProps {
   /** Page title shown below the top navbar */
@@ -87,6 +88,7 @@ export default function UnifiedHeader({
               <Menu size={20} className="text-slate-700" />
             </button>
           )}
+          <ThemeToggleButton variant="icon" />
         </div>
 
         {/* Center: Exact Same Branded Logo on All Pages (Free & Clear) */}

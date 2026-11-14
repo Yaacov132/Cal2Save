@@ -26,7 +26,7 @@ export default function Logo({ className = '', size = 'md', asLink = true }: Log
       dir="ltr"
     >
       <span style={{ color: '#2E8B57' }}>Cal</span>
-      <span style={{ color: '#111111' }}>2</span>
+      <span className="c2s-logo-two text-slate-900">2</span>
       <span style={{ color: '#1565C0' }}>Save</span>
     </span>
   );

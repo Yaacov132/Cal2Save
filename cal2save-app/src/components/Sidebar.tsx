@@ -8,6 +8,7 @@ import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
 import Logo from '@/components/Logo';
 import UserProfileModal from '@/components/UserProfileModal';
+import ThemeToggleButton from '@/components/ThemeToggleButton';
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -204,8 +205,12 @@ export default function Sidebar() {
           ))}
         </nav>
 
-        {/* Bottom pinned settings */}
-        <div className="p-3 border-t border-slate-100 bg-white/90">
+        {/* Bottom pinned settings & Theme Selector */}
+        <div className="p-3 border-t border-slate-100 bg-white/90 space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[11px] font-bold text-slate-500">ערכת נושא לתצוגה</span>
+          </div>
+          <ThemeToggleButton variant="segmented" className="w-full" />
           <Link 
             href="/settings" 
             prefetch={false}

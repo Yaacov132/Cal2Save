@@ -3,12 +3,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Menu, Settings, User, Bell, Lock, Database, CreditCard, Plus, Trash2, Copy, RefreshCw, Play, ChevronDown, Sparkles, ShieldCheck, ExternalLink, FileSpreadsheet, UserCheck } from 'lucide-react';
+import { Menu, Settings, User, Bell, Lock, Database, CreditCard, Plus, Trash2, Copy, RefreshCw, Play, ChevronDown, Sparkles, ShieldCheck, ExternalLink, FileSpreadsheet, UserCheck, Moon } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useApp } from '@/context/TransactionContext';
 import { useSubscription } from '@/context/SubscriptionContext';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
+import ThemeToggleButton from '@/components/ThemeToggleButton';
 import AutoSyncSettings from '@/components/AutoSyncSettings';
 import UserProfileModal from '@/components/UserProfileModal';
 import ApplePayGuideModal from '@/components/ApplePayGuideModal';
@@ -85,7 +86,21 @@ export default function SettingsPage() {
 
       <div className="max-w-2xl mx-auto space-y-4">
       <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden divide-y divide-slate-100">
-        {/* Personal Profile Row - At the Very Top */}
+        {/* Display & Dark Mode Row */}
+        <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
+          <div className="flex items-center gap-3">
+            <div className="bg-indigo-50 p-2 sm:p-2.5 rounded-xl shrink-0">
+              <Moon size={18} className="text-indigo-600" />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-800 text-xs sm:text-sm">תצוגה וערכת נושא (Dark Mode)</h3>
+              <p className="text-[11px] text-slate-500">מעבר בין מצב בהיר, מצב חשוך או התאמה אוטומטית למערכת</p>
+            </div>
+          </div>
+          <ThemeToggleButton variant="segmented" className="w-full sm:w-auto sm:min-w-[230px]" />
+        </div>
+
+        {/* Personal Profile Row */}
         <div 
           onClick={() => setIsProfileModalOpen(true)}
           className="p-3.5 sm:p-4 hover:bg-blue-50/40 transition-colors flex items-center justify-between cursor-pointer select-none"
