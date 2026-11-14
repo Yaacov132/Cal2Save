@@ -93,20 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   });
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  // If we already restored a valid user session synchronously from localStorage, start loading as false
-  // so there is zero blocking delay and the UI renders instantly!
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem(ACTIVE_USER_STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.uid) return false;
-        }
-      } catch {}
-    }
-    return true;
-  });
+  // Keep loading true until Firebase Auth verifies the active credential session
+  const [loading, setLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const buildDefaultAdvisorCode = (profile: Pick<UserProfile, 'uid' | 'username' | 'displayName' | 'advisorCode'>): string => {
@@ -223,36 +211,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           syncFirestoreProfile();
         } else {
           setFirebaseUser(null);
-          // If no firebase session, check local persistent session
+          setUser(null);
           if (typeof window !== 'undefined') {
-            const savedSession = localStorage.getItem(ACTIVE_USER_STORAGE_KEY);
-            if (savedSession) {
-              try {
-                const parsed = JSON.parse(savedSession);
-                setUser(parsed);
-              } catch {
-                setUser(null);
-              }
-            } else {
-              setUser(null);
-            }
+            localStorage.removeItem(ACTIVE_USER_STORAGE_KEY);
           }
           setLoading(false);
         }
       });
     } catch (err) {
       console.warn('Firebase onAuthStateChanged notice:', err);
-      // Fallback to local persistence
-      if (typeof window !== 'undefined') {
-        const savedSession = localStorage.getItem(ACTIVE_USER_STORAGE_KEY);
-        if (savedSession) {
-          try {
-            setUser(JSON.parse(savedSession));
-          } catch {
-            setUser(null);
-          }
-        }
-      }
+      setFirebaseUser(null);
+      setUser(null);
       setLoading(false);
     }
 
@@ -806,6 +775,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // 4. LOGOUT
   const logout = async () => {
+    const previousUid = user?.uid;
     try {
       await signOut(auth);
     } catch (e) {
@@ -814,7 +784,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setFirebaseUser(null);
     if (typeof window !== 'undefined') {
-      localStorage.removeItem(ACTIVE_USER_STORAGE_KEY);
+      try {
+        localStorage.removeItem(ACTIVE_USER_STORAGE_KEY);
+        localStorage.removeItem(SAVED_PROFILES_KEY);
+        localStorage.removeItem('c2s_username_map');
+        localStorage.removeItem('cal2save_sync_token');
+        if (previousUid) {
+          localStorage.removeItem(`c2s_sync_token_${previousUid}`);
+          localStorage.removeItem(`c2s_sub_${previousUid}`);
+        }
+      } catch {}
     }
   };
 

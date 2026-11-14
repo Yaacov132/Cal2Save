@@ -8,6 +8,17 @@ import { detectCategoryForMerchant } from '@/lib/merchantCategorizer';
 import { syncSingleTransaction, getGSheetSettings } from '@/services/googleSheetsSyncService';
 import { syncClientSnapshotToAdvisor } from '@/services/advisorClientsService';
 
+function generateSecureSyncToken(): string {
+  const bytes = new Uint8Array(24);
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    throw new Error('Cryptographic RNG unavailable');
+  }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `c2s_tok_${hex}`;
+}
+
 export interface PaymentCard {
   id: string;
   name: string;        // e.g. "ויזה כאל"
@@ -638,26 +649,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isInitialLoadRef.current = false;
     }
 
-    // Sync token setup: load from user profile in Firestore if present, else localStorage, else create
+    // Sync token setup: load from user profile in Firestore if present, else scoped localStorage, else create CSPRNG token
     const setupSyncToken = async () => {
-      let token = localStorage.getItem('cal2save_sync_token');
+      const syncStorageKey = activeUid ? `c2s_sync_token_${activeUid}` : 'c2s_guest_sync_token';
+      let token = localStorage.getItem(syncStorageKey);
+      // Remove legacy unscoped shared key to prevent cross-account token collision
+      localStorage.removeItem('cal2save_sync_token');
+
       if (activeUid) {
         try {
           const userDoc = await getDoc(doc(db, 'users', activeUid));
-          if (userDoc.exists() && userDoc.data()?.syncToken) {
-            token = userDoc.data().syncToken;
+          const serverToken = userDoc.exists() ? userDoc.data()?.syncToken : null;
+          if (typeof serverToken === 'string' && serverToken.length >= 16) {
+            token = serverToken;
           }
         } catch {}
       }
 
-      if (!token) {
-        token = (activeUid ? `c2s_u_${activeUid.slice(0, 8)}_` : 'c2s_usr_') + Math.random().toString(36).substring(2, 9);
+      if (!token || token.length < 16) {
+        try {
+          token = generateSecureSyncToken();
+        } catch {
+          return;
+        }
       }
-      localStorage.setItem('cal2save_sync_token', token);
+
+      localStorage.setItem(syncStorageKey, token);
       setSyncToken(token);
 
       // Register/ensure active in api_tokens collection for background ingestion
-      if (activeUid && token) {
+      if (activeUid && token && token.length >= 16) {
         setDoc(doc(db, 'api_tokens', token), {
           uid: activeUid,
           active: true,
@@ -1148,12 +1169,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const regenerateSyncToken = () => {
     const oldToken = syncToken;
-    const newToken = (activeUid ? `c2s_u_${activeUid.slice(0, 8)}_` : 'c2s_usr_') + Math.random().toString(36).substring(2, 11);
+    const newToken = generateSecureSyncToken();
+    const syncStorageKey = activeUid ? `c2s_sync_token_${activeUid}` : 'c2s_guest_sync_token';
     setSyncToken(newToken);
-    if (isClient) localStorage.setItem('cal2save_sync_token', newToken);
+    if (isClient) {
+      localStorage.removeItem('cal2save_sync_token');
+      localStorage.setItem(syncStorageKey, newToken);
+    }
 
     if (activeUid) {
-      if (oldToken) {
+      if (oldToken && oldToken.length >= 16) {
         setDoc(doc(db, 'api_tokens', oldToken), { uid: activeUid, active: false, revokedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
       }
       setDoc(doc(db, 'api_tokens', newToken), { uid: activeUid, active: true, createdAt: new Date().toISOString() }, { merge: true }).catch(() => {});

@@ -25,6 +25,7 @@ class NotificationBridgePlugin : Plugin() {
         const val KEY_QUEUE = "pending_transactions_queue"
         const val KEY_WEBHOOK_URL = "webhook_url"
         const val KEY_WEBHOOK_TOKEN = "webhook_token"
+        private const val MAX_QUEUE_SIZE = 100
 
         @Volatile
         private var activeInstance: NotificationBridgePlugin? = null
@@ -63,10 +64,23 @@ class NotificationBridgePlugin : Plugin() {
             try {
                 val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val rawQueue = prefs.getString(KEY_QUEUE, "[]") ?: "[]"
-                val jsonArray = JSONArray(rawQueue)
-                jsonArray.put(notificationData)
-                prefs.edit().putString(KEY_QUEUE, jsonArray.toString()).apply()
-                Log.d(TAG, "Saved pending transaction to queue (count: ${jsonArray.length()})")
+                val existingArray = JSONArray(rawQueue)
+                existingArray.put(notificationData)
+
+                // Bound queue length to MAX_QUEUE_SIZE (retain newest entries) to prevent unbounded SharedPreferences growth
+                val boundedArray = if (existingArray.length() > MAX_QUEUE_SIZE) {
+                    val trimmed = JSONArray()
+                    val startIdx = existingArray.length() - MAX_QUEUE_SIZE
+                    for (i in startIdx until existingArray.length()) {
+                        trimmed.put(existingArray.get(i))
+                    }
+                    trimmed
+                } else {
+                    existingArray
+                }
+
+                prefs.edit().putString(KEY_QUEUE, boundedArray.toString()).apply()
+                Log.d(TAG, "Saved pending transaction to queue (count: ${boundedArray.length()})")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save pending transaction to SharedPreferences", e)
             }
@@ -243,8 +257,13 @@ class NotificationBridgePlugin : Plugin() {
     @PluginMethod
     fun configureWebhook(call: PluginCall) {
         try {
-            val url = call.getString("url", "") ?: ""
-            val token = call.getString("token", "") ?: ""
+            val rawUrl = (call.getString("url", "") ?: "").trim()
+            val rawToken = (call.getString("token", "") ?: "").trim()
+
+            if (rawUrl.isNotBlank() && !rawUrl.startsWith("https://", ignoreCase = true)) {
+                call.reject("Webhook URL must use https://")
+                return
+            }
 
             val ctx = context ?: run {
                 call.reject("Context is null")
@@ -253,11 +272,11 @@ class NotificationBridgePlugin : Plugin() {
 
             val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             prefs.edit()
-                .putString(KEY_WEBHOOK_URL, url.trim())
-                .putString(KEY_WEBHOOK_TOKEN, token.trim())
+                .putString(KEY_WEBHOOK_URL, rawUrl)
+                .putString(KEY_WEBHOOK_TOKEN, rawToken)
                 .apply()
 
-            Log.d(TAG, "Webhook configured: url=$url, hasToken=${token.isNotBlank()}")
+            Log.d(TAG, "Webhook configured (enabled=${rawUrl.isNotBlank()}, hasToken=${rawToken.isNotBlank()})")
             call.resolve()
         } catch (e: Exception) {
             Log.e(TAG, "Error configuring webhook", e)

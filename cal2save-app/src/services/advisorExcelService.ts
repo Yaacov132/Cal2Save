@@ -457,12 +457,18 @@ export async function exportAdvisorExcel(
     catSummaryMap.set(cat, cur);
   });
 
+  const safeCell = (val: any): string => {
+    if (val === null || val === undefined) return '';
+    const str = String(val);
+    return /^\s*[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  };
+
   // 1. Prepare Summary Sheet Data
   const summarySheetName = advisor.summarySheetName || 'ריכוז תקציב חודשי';
   const summaryRows: any[][] = [
     ['דוח פיננסי חודשי - ליווי יועץ', '', '', '', ''],
-    ['יועץ פיננסי:', advisor.name, 'קוד יועץ:', advisor.advisorCode, ''],
-    ['שם הלקוח:', clientName, 'תקופת דוח:', `${hebrewMonth} ${curYear}`, 'תאריך הפקה: ' + new Date().toLocaleDateString('he-IL')],
+    ['יועץ פיננסי:', safeCell(advisor.name), 'קוד יועץ:', safeCell(advisor.advisorCode), ''],
+    ['שם הלקוח:', safeCell(clientName), 'תקופת דוח:', `${hebrewMonth} ${curYear}`, 'תאריך הפקה: ' + new Date().toLocaleDateString('he-IL')],
     [],
     ['מדדים מרכזיים לחודש זה', '', '', '', ''],
     ['סך כל ההכנסות', totalIncome, 'ש"ח', 'יחס חיסכון / גירעון:', savingsPct.toFixed(1) + '%'],
@@ -478,7 +484,7 @@ export async function exportAdvisorExcel(
     const denominator = data.type === 'Income' ? totalIncome : totalExpenses;
     const pctStr = denominator > 0 ? ((data.sum / denominator) * 100).toFixed(1) + '%' : '0%';
     summaryRows.push([
-      cat,
+      safeCell(cat),
       data.type === 'Income' ? 'הכנסה' : 'הוצאה',
       data.sum,
       pctStr,
@@ -504,16 +510,16 @@ export async function exportAdvisorExcel(
   const txDataRows: any[][] = [
     txHeaders,
     ...monthTxs.map(t => [
-      t.date,
+      safeCell(t.date),
       t.type === 'Income' ? 'הכנסה' : 'הוצאה',
-      t.advisor_category,
-      t.original_category,
-      t.description || '',
+      safeCell(t.advisor_category),
+      safeCell(t.original_category),
+      safeCell(t.description || ''),
       t.amount,
-      t.payment_method_label || '',
-      t.external_id || '',
+      safeCell(t.payment_method_label || ''),
+      safeCell(t.external_id || ''),
       t.variability === 'Fixed' ? 'קבועה' : 'משתנה',
-      t.notes || ''
+      safeCell(t.notes || '')
     ])
   ];
 
@@ -524,7 +530,7 @@ export async function exportAdvisorExcel(
       const actual = catSummaryMap.get(b.category)?.sum || 0;
       const diff = b.limit - actual;
       const pct = b.limit > 0 ? ((actual / b.limit) * 100).toFixed(1) + '%' : '0%';
-      return [b.category, b.limit, actual, diff, pct];
+      return [safeCell(b.category), b.limit, actual, diff, pct];
     })
   ];
 

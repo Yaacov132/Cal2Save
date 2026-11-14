@@ -53,9 +53,11 @@ function parseYahooChartData(data: any, cleanTicker: string, source: string): St
  * Fetch real-time market quote for a single stock or ETF ticker.
  * Automatically attempts multi-tier CORS proxies with in-memory & localStorage fallback.
  */
+const VALID_TICKER_REGEX = /^[A-Z0-9.\-^=]{1,15}$/;
+
 export async function fetchStockQuote(ticker: string, forceRefresh = false): Promise<StockQuote | null> {
   const cleanTicker = ticker.trim().toUpperCase();
-  if (!cleanTicker || cleanTicker === 'CASH' || cleanTicker === 'CASH_ILS') {
+  if (!cleanTicker || cleanTicker === 'CASH' || cleanTicker === 'CASH_ILS' || !VALID_TICKER_REGEX.test(cleanTicker)) {
     return null;
   }
 
@@ -67,7 +69,7 @@ export async function fetchStockQuote(ticker: string, forceRefresh = false): Pro
     }
   }
 
-  const targetYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${cleanTicker}?interval=1d`;
+  const targetYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanTicker)}?interval=1d`;
 
   // Strategy 1: CORS Proxy (corsfix)
   try {
@@ -195,9 +197,9 @@ export interface PortfolioHistoryPoint {
  */
 export async function fetchHistoricalCloses(ticker: string, range: '5d' | '1mo' | '3mo' | '1y' = '1mo'): Promise<Record<string, number>> {
   const cleanTicker = ticker.trim().toUpperCase();
-  if (!cleanTicker || cleanTicker === 'CASH' || cleanTicker === 'CASH_ILS') return {};
+  if (!cleanTicker || cleanTicker === 'CASH' || cleanTicker === 'CASH_ILS' || !VALID_TICKER_REGEX.test(cleanTicker)) return {};
 
-  const targetYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${cleanTicker}?range=${range}&interval=1d`;
+  const targetYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(cleanTicker)}?range=${encodeURIComponent(range)}&interval=1d`;
   
   const urls = [
     `https://proxy.corsfix.com/?${targetYahooUrl}`,

@@ -27,21 +27,11 @@ interface SubscriptionContextType {
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
 
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const [subscription, setSubscription] = useState<UserSubscription | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const savedUserStr = localStorage.getItem('c2s_active_user_session');
-        const uid = savedUserStr ? JSON.parse(savedUserStr)?.uid : null;
-        if (uid) {
-          const cached = localStorage.getItem(`c2s_sub_${uid}`);
-          if (cached) return JSON.parse(cached);
-        }
-      } catch {}
-    }
-    return null;
-  });
-  const [loading, setLoading] = useState(() => !subscription);
+  const { user, loading: authLoading } = useAuth();
+  // Never trust mutable localStorage JSON for subscription entitlement decisions;
+  // rely strictly on Firebase persistent Firestore cache & server callable.
+  const [subscription, setSubscription] = useState<UserSubscription | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
   // Active entitlement
   const isEntitled = checkSubscriptionEntitlement(subscription);
@@ -55,9 +45,6 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       const serverSub = await fetchServerSubscriptionStatus();
       if (serverSub) {
         setSubscription(serverSub);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(`c2s_sub_${user.uid}`, JSON.stringify(serverSub));
-        }
       }
     } catch (err) {
       console.warn('Subscription refresh error:', err);
@@ -66,6 +53,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   // Real-time Firestore listener on user's subscription doc
   useEffect(() => {
+    if (authLoading) return;
+
     if (!user?.uid) {
       setSubscription(null);
       setLoading(false);
@@ -80,18 +69,12 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         if (docSnap.exists()) {
           const data = docSnap.data() as UserSubscription;
           setSubscription(data);
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(`c2s_sub_${user.uid}`, JSON.stringify(data));
-          }
           setLoading(false);
         } else {
           // Document does not exist yet -> initialize 45-day trial on server
           fetchServerSubscriptionStatus().then((initSub) => {
             if (initSub) {
               setSubscription(initSub);
-              if (typeof window !== 'undefined') {
-                localStorage.setItem(`c2s_sub_${user.uid}`, JSON.stringify(initSub));
-              }
             }
             setLoading(false);
           });
@@ -103,9 +86,6 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         fetchServerSubscriptionStatus().then((initSub) => {
           if (initSub) {
             setSubscription(initSub);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem(`c2s_sub_${user.uid}`, JSON.stringify(initSub));
-            }
           }
           setLoading(false);
         });
@@ -113,7 +93,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     );
 
     return () => unsubscribe();
-  }, [user?.uid]);
+  }, [user?.uid, authLoading]);
 
   // Listen to Capacitor native app resume & deep links (e.g. returning from Tranzila web checkout)
   useEffect(() => {

@@ -22,8 +22,9 @@ import {
 import * as XLSX from 'xlsx';
 import { useApp } from '@/context/TransactionContext';
 import { useAuth } from '@/context/AuthContext';
-import { db } from '@/lib/firebase';
+import { db, functions } from '@/lib/firebase';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 
 export interface MortgageTrack {
   name: string;
@@ -70,7 +71,7 @@ const SAMPLE_DEMO_LOAN: LoanData = {
   isDemo: true
 };
 
-const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY || 'REMOVED_KEY';
+  // AI analysis runs exclusively on secure Cloud Function (no client API keys)
 
 export default function LoansPage() {
   const { addTransaction } = useApp();
@@ -208,90 +209,34 @@ export default function LoansPage() {
     });
   };
 
-  // Analyze file contents with Gemini Multimodal AI
-  const analyzeWithGemini = async (parts: any[]): Promise<LoanData> => {
-    const prompt = `אתה מומחה פיננסי בעל יכולות ניתוח לוחות סילוקין ומשכנתאות בישראל.
-לפניך קובץ או תמונה של לוח סילוקין / דוח יתרות לסילוק של משכנתא או הלוואה מבנק בישראל (כגון מזרחי טפחות, לאומי, הפועלים, דיסקונט, הבינלאומי, ירושלים וכו').
-
-נתח את המסמך וחלץ במדויק את המידע הבא:
-1. loanTitle: שם ההלוואה או מטרתה (למשל: "משכנתא - דירת מגורים").
-2. lender: שם הבנק המלווה (למשל: "מזרחי טפחות", "בנק לאומי", "בנק הפועלים", "דיסקונט").
-3. totalRemainingBalance: יתרה כוללת נוכחית לסילוק כמספר שלם בלבד בשקלים (ללא פסיקים או ₪).
-4. monthlyPayment: החזר חודשי שוטף נוכחי בשקלים כמספר שלם בלבד.
-5. yearsLeft: מספר השנים שנותרו לסיום ההלוואה (אם מופיע בחודשים, חלק ב-12).
-6. paymentsLeft: מספר התשלומים / חודשים שנותרו לסיום.
-7. weightedInterestRate: ריבית משוקללת (למשל: "4.3%").
-8. nextPaymentDate: תאריך התשלום הקרוב (DD/MM/YYYY) או יום החיוב.
-9. paymentDay: יום החיוב בחודש (1 עד 31).
-10. tracks: מערך של מסלולי המשכנתא (פריים, קל"צ, מל"צ, ק"צ, מ"צ וכו'):
-    לכל מסלול כלול:
-    - name: שם המסלול (למשל: "פריים (P-0.6%)", "קבועה לא צמודה (קל\\"צ)").
-    - balance: יתרה לסילוק במסלול זה (מספר).
-    - monthlyPayment: החזר חודשי של המסלול (מספר).
-    - interestRate: שיעור הריבית במסלול (למשל: "5.4%").
-    - endDate: שנת סיום המסלול (למשל: "2048").
-11. insights: תובנה קצרה, מקצועית ומעודדת (משפט או שניים) לגבי תמהיל המשכנתא, חשיפה לריביות משתנות או פריים, והאם שווה לבדוק מחזור.
-
-החזר אך ורק אובייקט JSON תקין (ללא markdown וללא \`\`\`json):
-{
-  "loanTitle": "string",
-  "lender": "string",
-  "totalRemainingBalance": number,
-  "monthlyPayment": number,
-  "yearsLeft": number,
-  "paymentsLeft": number,
-  "weightedInterestRate": "string",
-  "nextPaymentDate": "string",
-  "paymentDay": "string",
-  "tracks": [
-    { "name": "string", "balance": number, "monthlyPayment": number, "interestRate": "string", "endDate": "string" }
-  ],
-  "insights": "string"
-}`;
-
-    const candidateModels = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash'];
-    let lastError: any = null;
-
-    for (const model of candidateModels) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [{ text: prompt }, ...parts]
-            }],
-            generationConfig: {
-              response_mime_type: 'application/json',
-              temperature: 0.1
-            }
-          })
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          console.warn(`Gemini model ${model} error:`, errText);
-          continue;
-        }
-
-        const data = await res.json();
-        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!jsonText) continue;
-
-        const cleaned = jsonText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-        const parsed = JSON.parse(cleaned);
-        return {
-          ...parsed,
-          updatedAt: new Date().toISOString(),
-          isDemo: false
-        };
-      } catch (err) {
-        lastError = err;
-      }
+  // Analyze file contents securely via Cloud Function (Zero Retention, API key isolated server-side)
+  const analyzeWithGemini = async (payload: {
+    base64Data?: string;
+    mimeType?: string;
+    textContent?: string;
+  }): Promise<LoanData> => {
+    if (!activeUid) {
+      throw new Error('ניתוח לוח סילוקין באמצעות AI דורש התחברות לחשבון.');
     }
 
-    throw lastError || new Error('לא הצלחנו לפענח את לוח הסילוקין בעזרת AI. ודא שהקובץ תקין וקריא.');
+    const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
+    const cloudRes: any = await analyzeDoc({
+      base64Data: payload.base64Data,
+      mimeType: payload.mimeType,
+      textContent: payload.textContent,
+      documentType: 'mortgage'
+    });
+
+    const parsed = cloudRes?.data?.data;
+    if (!cloudRes?.data?.success || !parsed || typeof parsed !== 'object') {
+      throw new Error('לא הצלחנו לפענח את לוח הסילוקין בעזרת AI. ודא שהקובץ תקין וקריא.');
+    }
+
+    return {
+      ...parsed,
+      updatedAt: new Date().toISOString(),
+      isDemo: false
+    };
   };
 
   // Handle file selection (Excel, CSV, PDF, Image)
@@ -305,23 +250,22 @@ export default function LoansPage() {
 
     try {
       const fileName = file.name.toLowerCase();
-      const parts: any[] = [];
+      let payload: { base64Data?: string; mimeType?: string; textContent?: string } = {};
 
       if (file.type.startsWith('image/')) {
         setParsingStatus('ה-AI סורק את צילום המסך...');
         const base64 = await readFileAsBase64(file);
-        parts.push({
-          inline_data: {
-            mime_type: file.type || 'image/jpeg',
-            data: base64
-          }
-        });
-
+        payload = {
+          base64Data: base64,
+          mimeType: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(file.type)
+            ? file.type
+            : 'image/jpeg'
+        };
       } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
         setParsingStatus('קורא נתוני גיליון אקסל...');
         const buffer = await readFileAsArrayBuffer(file);
         const workbook = XLSX.read(buffer, { type: 'array' });
-        
+
         let fullCsv = '';
         workbook.SheetNames.slice(0, 3).forEach(sheetName => {
           const sheet = workbook.Sheets[sheetName];
@@ -331,37 +275,32 @@ export default function LoansPage() {
           }
         });
 
-        parts.push({
-          text: `טבלת נתוני אקסל מחולצת:\n${fullCsv.slice(0, 30000)}`
-        });
-
+        payload = {
+          textContent: `טבלת נתוני אקסל מחולצת:\n${fullCsv.slice(0, 30000)}`
+        };
       } else if (fileName.endsWith('.csv')) {
         setParsingStatus('קורא קובץ CSV...');
         const text = await readFileAsText(file);
-        parts.push({
-          text: `נתוני CSV מחולצים:\n${text.slice(0, 30000)}`
-        });
-
+        payload = {
+          textContent: `נתוני CSV מחולצים:\n${text.slice(0, 30000)}`
+        };
       } else if (file.type === 'application/pdf' || fileName.endsWith('.pdf')) {
         setParsingStatus('ה-AI מנתח את מסמך ה-PDF...');
         const base64 = await readFileAsBase64(file);
-        parts.push({
-          inline_data: {
-            mime_type: 'application/pdf',
-            data: base64
-          }
-        });
-
+        payload = {
+          base64Data: base64,
+          mimeType: 'application/pdf'
+        };
       } else {
         setParsingStatus('מעבד קובץ...');
         const text = await readFileAsText(file);
-        parts.push({
-          text: `תוכן הקובץ:\n${text.slice(0, 30000)}`
-        });
+        payload = {
+          textContent: `תוכן הקובץ:\n${text.slice(0, 30000)}`
+        };
       }
 
       setParsingStatus('ה-AI מזהה מסלולים, יתרות והחזרים...');
-      const extracted = await analyzeWithGemini(parts);
+      const extracted = await analyzeWithGemini(payload);
       saveMortgageData(extracted);
       setParsingStatus('');
 

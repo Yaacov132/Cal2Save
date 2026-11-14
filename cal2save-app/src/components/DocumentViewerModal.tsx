@@ -33,31 +33,43 @@ export default function DocumentViewerModal({
 }: DocumentViewerModalProps) {
   if (!isOpen || !document) return null;
 
-  const isPdf = document.fileType === 'pdf' || document.fileName.toLowerCase().endsWith('.pdf') || document.dataUrl.startsWith('data:application/pdf');
+  const isSafeMediaDataUrl = (url: string): boolean => {
+    if (!url || typeof url !== 'string') return false;
+    // Allow strictly raster images or PDF data URLs (blocks SVG/HTML/JS injection)
+    return /^data:(?:application\/pdf|image\/(?:png|jpeg|jpg|webp|gif|heic|heif));base64,[A-Za-z0-9+/=\r\n]+$/i.test(url.trim());
+  };
+
+  const safeDataUrl = isSafeMediaDataUrl(document.dataUrl) ? document.dataUrl.trim() : '';
+  const isPdf = document.fileType === 'pdf' || document.fileName.toLowerCase().endsWith('.pdf') || safeDataUrl.startsWith('data:application/pdf');
+
+  const createBlobUrlFromDataUrl = (dataUrl: string): string | null => {
+    try {
+      const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/i);
+      if (!match) return null;
+      const mimeType = match[1];
+      const byteString = atob(match[2].replace(/\s/g, ''));
+      const bytes = new Uint8Array(byteString.length);
+      for (let i = 0; i < byteString.length; i++) {
+        bytes[i] = byteString.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: mimeType });
+      return URL.createObjectURL(blob);
+    } catch {
+      return null;
+    }
+  };
 
   const handleDownload = () => {
-    downloadDataUrl(document.dataUrl, document.fileName || `${document.name}.${isPdf ? 'pdf' : 'jpg'}`);
+    if (!safeDataUrl) return;
+    downloadDataUrl(safeDataUrl, document.fileName || `${document.name}.${isPdf ? 'pdf' : 'jpg'}`);
   };
 
   const handleOpenExternal = () => {
-    try {
-      // Open data url in new tab/window
-      const newTab = window.open();
-      if (newTab) {
-        if (isPdf) {
-          newTab.document.write(
-            `<iframe src="${document.dataUrl}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`
-          );
-        } else {
-          newTab.document.write(
-            `<html><head><title>${document.name}</title></head><body style="margin:0; background:#111; display:flex; align-items:center; justify-content:center; min-height:100vh;"><img src="${document.dataUrl}" style="max-width:100%; max-height:100vh; object-fit:contain;" /></body></html>`
-          );
-        }
-      } else {
-        window.open(document.dataUrl, '_blank');
-      }
-    } catch {
-      window.open(document.dataUrl, '_blank');
+    if (!safeDataUrl) return;
+    const blobUrl = createBlobUrlFromDataUrl(safeDataUrl);
+    if (blobUrl) {
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
     }
   };
 
@@ -121,12 +133,17 @@ export default function DocumentViewerModal({
 
         {/* Content Preview */}
         <div className="flex-1 overflow-auto bg-slate-950 flex flex-col items-center justify-center p-2 sm:p-4 min-h-[300px] relative">
-          {isPdf ? (
+          {!safeDataUrl ? (
+            <div className="text-center text-rose-400 text-xs p-6">
+              פורמט קובץ אינו נתמך או שאינו מאובטח לתצוגה מקדימה.
+            </div>
+          ) : isPdf ? (
             <div className="w-full h-full flex flex-col items-center justify-center">
               {/* Embedded PDF iframe */}
               <iframe
-                src={document.dataUrl}
+                src={safeDataUrl}
                 title={document.name}
+                sandbox="allow-scripts allow-same-origin"
                 className="w-full h-[65vh] rounded-xl border border-slate-800 bg-white"
               />
               <div className="mt-2 text-center text-xs text-slate-400 flex items-center gap-2">
@@ -143,7 +160,7 @@ export default function DocumentViewerModal({
             <div className="w-full h-full flex items-center justify-center overflow-auto max-h-[72vh]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={document.dataUrl}
+                src={safeDataUrl}
                 alt={document.name}
                 className="max-w-full max-h-[70vh] object-contain rounded-xl shadow-lg border border-slate-800/80"
               />

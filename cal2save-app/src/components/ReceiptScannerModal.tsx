@@ -264,9 +264,7 @@ export default function ReceiptScannerModal({
     return { parsedItems, detectedSum };
   };
 
-  // 2.5 Gemini AI Vision Receipt Parser (Secure Cloud Function with local fallback)
-  const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY || '';
-
+  // 2.5 Gemini AI Vision Receipt Parser (Exclusively via Secure Cloud Function — Zero Client Keys)
   const extractDishesWithGemini = async (base64Data: string, mimeType: string): Promise<{ items: ScannedReceiptDish[]; total: number | null } | null> => {
     // Priority 1: Secure Cloud Function (Zero Retention - image processed in-memory only)
     try {
@@ -309,103 +307,7 @@ export default function ReceiptScannerModal({
         }
       }
     } catch (cloudErr: any) {
-      console.warn('Receipt Cloud Function notice (attempting local fallback if configured):', cloudErr?.message || cloudErr);
-    }
-
-    // Priority 2: Direct client-side call (Fallback only if local key is provided in dev)
-    if (!GEMINI_API_KEY) return null;
-
-    const prompt = `אתה מומחה לפענוח חשבוניות וקבלות של מסעדות, בתי קפה ופאבים בישראל.
-סרוק את תמונת הקבלה וחלץ בדיוק של 100% את כל הפריטים והמנות שהוזמנו, הכמויות, המחירים, ואת הסכום הסופי לתשלום (סה"כ לתשלום).
-
-החזר אובייקט JSON במבנה הבא בדיוק (ללא שום טקסט מקדים, ללא מרקדאון \`\`\`json):
-{
-  "totalAmount": 280, // סך הכל לתשלום בחשבונית (סה"כ לתשלום / סך הכל) כמספר בלבד ללא סימול ₪
-  "items": [
-    {
-      "name": "שם המנה או הפריט הנקי (למשל: המבורגר 220 גרם, פיצה מרגריטה, קולה זירו, אספרסו כפול)",
-      "price": 68, // מחיר כולל עבור שורה זו
-      "quantity": 1 // כמות שהוזמנה
-    }
-  ]
-}
-
-כללים סופר קריטיים:
-1. התעלם לחלוטין משורות מידע טכניות שאינן מנות (תאריך, שעה, מספר שולחן, מספר עוסק מורשה, שם מלצר, פרטי אשראי, 'לא כולל שירות', 'תודה שביקרתם').
-2. "totalAmount" הוא הסכום הסופי לתשלום המופיע בחשבונית (סה"כ לתשלום).
-3. אם פריט הוזמן בכמות גדולה מ-1 (למשל: "2 קולה זירו 28" או "3 צ'יפס 60"): ציין quantity מדויק.
-4. שמות מנות נקיים בעברית תקינה.`;
-
-    const candidateModels = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash'];
-
-    for (const model of candidateModels) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType || 'image/jpeg',
-                    data: base64Data
-                  }
-                }
-              ]
-            }],
-            generationConfig: {
-              response_mime_type: 'application/json',
-              temperature: 0.1
-            }
-          })
-        });
-
-        if (!res.ok) continue;
-
-        const data = await res.json();
-        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!jsonText) continue;
-
-        const cleaned = jsonText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-        const parsed = JSON.parse(cleaned);
-
-        if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) continue;
-
-        const dishes: ScannedReceiptDish[] = [];
-        parsed.items.forEach((item: any, idx: number) => {
-          const qty = Number(item.quantity) || 1;
-          const totalPrice = typeof item.price === 'number' ? Math.abs(item.price) : parseFloat(String(item.price).replace(/[^\d.]/g, '')) || 0;
-          const cleanName = String(item.name || 'מנה').trim();
-
-          if (qty > 1 && qty <= 10) {
-            const unitPrice = Math.round((totalPrice / qty) * 100) / 100;
-            for (let q = 1; q <= qty; q++) {
-              dishes.push({
-                id: `ai-dish-${Date.now()}-${idx}-${q}`,
-                name: `${cleanName} (${q}/${qty})`,
-                price: unitPrice,
-                assignedTo: '', assignedDiners: []
-              });
-            }
-          } else {
-            dishes.push({
-              id: `ai-dish-${Date.now()}-${idx}`,
-              name: cleanName,
-              price: totalPrice,
-              assignedTo: '', assignedDiners: []
-            });
-          }
-        });
-
-        const totalNum = parsed.totalAmount ? Number(parsed.totalAmount) : null;
-        return { items: dishes, total: totalNum };
-
-      } catch (e) {
-        console.warn(`Receipt AI model ${model} error, trying next:`, e);
-      }
+      console.warn('Receipt Cloud Function notice (falling back to local OCR):', cloudErr?.message || cloudErr);
     }
 
     return null;

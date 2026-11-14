@@ -841,16 +841,46 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     return fullText;
   };
 
-  // Get the effective Scraper Service API base URL
+  // Get the effective Scraper Service API base URL with strict protocol & host safety validation
+  const sanitizeScraperUrl = (rawUrl: string): string | null => {
+    const trimmed = rawUrl.trim().replace(/\/$/, '');
+    if (!trimmed) return null;
+    try {
+      const parsed = new URL(trimmed);
+      const isLocalDev = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+      if (parsed.protocol === 'https:') {
+        return parsed.origin + parsed.pathname.replace(/\/$/, '');
+      }
+      if (parsed.protocol === 'http:' && isLocalDev) {
+        return parsed.origin + parsed.pathname.replace(/\/$/, '');
+      }
+      console.warn('Rejected insecure/untrusted scraper API URL:', parsed.origin);
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
   const getScraperApiUrl = () => {
     if (customBackendUrl && customBackendUrl.trim()) {
-      return customBackendUrl.trim().replace(/\/$/, '');
+      const safeCustom = sanitizeScraperUrl(customBackendUrl);
+      if (safeCustom) return safeCustom;
+      throw new Error('כתובת שרת הסנכרון אינה מאובטחת (נדרש HTTPS, או localhost בפיתוח).');
     }
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('c2s_scraper_api_url');
-      if (saved) return saved.replace(/\/$/, '');
+      if (saved) {
+        const safeSaved = sanitizeScraperUrl(saved);
+        if (safeSaved) return safeSaved;
+        localStorage.removeItem('c2s_scraper_api_url');
+      }
     }
-    return process.env.NEXT_PUBLIC_SCRAPER_API_URL || 'http://localhost:8080';
+    const envUrl = process.env.NEXT_PUBLIC_SCRAPER_API_URL;
+    if (envUrl) {
+      const safeEnv = sanitizeScraperUrl(envUrl);
+      if (safeEnv) return safeEnv;
+    }
+    return 'http://localhost:8080';
   };
 
   // Supported Institutions Dictionary
@@ -887,10 +917,10 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     setScannedItems([]);
     setImportSuccessCount(null);
 
-    const baseUrl = getScraperApiUrl();
     const startDate = new Date(Date.now() - syncDaysBack * 24 * 60 * 60 * 1000).toISOString();
 
     try {
+      const baseUrl = getScraperApiUrl();
       const response = await fetch(`${baseUrl}/api/sync/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1003,9 +1033,9 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     if (!syncSessionId || !syncOtpCode.trim()) return;
 
     setStatusMessage('שולח קוד אימות לשרת...');
-    const baseUrl = getScraperApiUrl();
 
     try {
+      const baseUrl = getScraperApiUrl();
       const res = await fetch(`${baseUrl}/api/sync/submit-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1678,9 +1708,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     return canvas.toDataURL('image/png');
   };
 
-  // 7. Gemini AI Vision Extraction (Secure Serverless Cloud Function with local fallback)
-  const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY || '';
-
+  // 7. Gemini AI Vision Extraction (Exclusively via Secure Cloud Function — Zero Client Keys)
   const extractWithGeminiVision = async (base64Data: string, mimeType: string): Promise<ScannedItem[] | null> => {
     // Priority 1: Secure Cloud Function (Zero Retention - Image processed in-memory only, API key hidden in Cloud Secret Manager)
     try {
@@ -1711,81 +1739,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
         if (scanned.length > 0) return scanned;
       }
     } catch (cloudErr: any) {
-      console.warn('Secure Cloud Function notice (attempting local fallback if configured):', cloudErr?.message || cloudErr);
-    }
-
-    // Priority 2: Direct client-side call (Fallback only if local key is provided in dev)
-    if (!GEMINI_API_KEY) return null;
-
-    const prompt = `אתה מומחה לפענוח תנועות פיננסיות מצילומי מסך של אפליקציות כרטיסי אשראי ובנקים ישראליים (כגון כאל, ישראכרט, מקס, פועלים וכו').
-אנא סרוק את התמונה וחלץ את כל התנועות/עסקאות שמופיעות ברשימה.
-
-לכל תנועה חלץ:
-- date: תאריך בפורמט YYYY-MM-DD (אם השנה היא 26 הכוונה ל-2026).
-- merchant: שם בית העסק הנקי והמדויק (למשל: "דלק מנטה חצור הגלילית", "בנה\"פ BIT העברה", "AFS", "WUNDERBAR", "כרמיאל מערב YELLOW", "פז צומת המוביל", "שיאונה YELLOW"). ללא סימני פיסוק מוזרים, ללא לוכסנים כפולים, ללא כפתורי (i) או אייקונים.
-- amount: סכום העסקה כמספר חיובי בלבד (לדוגמה 99, 50, 189, 64, 15.9, 10, 100).
-- type: 'expense' להוצאה/חיוב רגיל, או 'income' לזיכוי/הכנסה.
-- category: קטגוריה מתאימה מתוך: ['דלק / תחבורה', 'סופר או מכולת', 'מסעדות ובילויים', 'פארם ותרופות', 'ביגוד והנעלה', 'תחזוקת הבית', 'מתנות ואירועים', 'אחר'].
-דגש חשוב לקטלוג: תחנות דלק, שטיפת רכב וחנויות נוחות בתחנות דלק (כגון: 'כרמי באר שבע', 'כרמי', 'פז', 'סונול', 'דור אלון', 'טן', 'TEN', 'מיקה', 'סדש', 'YELLOW', 'מנטה', 'שטיפומט') יש לקטלג תמיד תחת 'דלק / תחבורה' ולא תחת סופר או מכולת!
-
-החזר אך ורק מערך JSON תקין של אובייקטים ללא שום טקסט מקדים או מסכם.`;
-
-    const candidateModels = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.5-flash'];
-
-    for (const model of candidateModels) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType || 'image/jpeg',
-                    data: base64Data
-                  }
-                }
-              ]
-            }],
-            generationConfig: {
-              response_mime_type: 'application/json',
-              temperature: 0.1
-            }
-          })
-        });
-
-        if (!res.ok) continue;
-
-        const data = await res.json();
-        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!jsonText) continue;
-
-        const rawList: any[] = JSON.parse(jsonText);
-        if (!Array.isArray(rawList) || rawList.length === 0) continue;
-
-        const scanned: ScannedItem[] = rawList.map((item, idx) => {
-          const itemType: 'expense' | 'income' = item.type === 'income' ? 'income' : 'expense';
-          const cleanName = cleanMerchantName(item.merchant || 'עסקה');
-          return {
-            id: `ai-scan-${Date.now()}-${idx}`,
-            date: parseFlexibleDate(item.date),
-            merchant: cleanName,
-            note: cleanName,
-            amount: typeof item.amount === 'number' ? Math.abs(item.amount) : parseFloat(String(item.amount).replace(/[^\d.]/g, '')) || 0,
-            type: itemType,
-            category: item.category || guessCategory(cleanName, itemType),
-            paymentMethod: 'כרטיס אשראי',
-            selected: true
-          };
-        });
-
-        return scanned;
-      } catch (err) {
-        console.warn(`Gemini Vision attempt with model ${model} failed:`, err);
-      }
+      console.warn('Secure Cloud Function notice (falling back to local OCR):', cloudErr?.message || cloudErr);
     }
 
     return null;

@@ -61,6 +61,13 @@ class FinanceNotificationListener : NotificationListenerService() {
             "₪", "ש\"ח", "ש״ח", "שח", "ils", "$", "€"
         )
 
+        // Never queue or transmit OTP / 2FA codes / password notifications
+        private val SENSITIVE_OTP_KEYWORDS = listOf(
+            "קוד אימות", "קוד חד פעמי", "קוד חד-פעמי", "קוד סודי", "קוד אבטחה",
+            "סיסמה חד", "סיסמת אימות", "verification code", "one-time password",
+            "one time password", "security code", "otp", "passcode", "2fa", "mfa"
+        )
+
         private val HTTP_EXECUTOR = Executors.newFixedThreadPool(2)
     }
 
@@ -94,6 +101,13 @@ class FinanceNotificationListener : NotificationListenerService() {
 
         val combinedContent = "$title $text $bigText $subText $titleBig $summaryText".trim()
         if (combinedContent.isBlank()) {
+            return
+        }
+
+        // Security guard: suppress OTP / 2FA verification messages from queueing or external transmission
+        val lowerCombined = combinedContent.lowercase()
+        if (SENSITIVE_OTP_KEYWORDS.any { lowerCombined.contains(it) }) {
+            Log.d(TAG, "Suppressed sensitive OTP/2FA notification from $packageName")
             return
         }
 
@@ -131,7 +145,7 @@ class FinanceNotificationListener : NotificationListenerService() {
             recentEvents["hash_$contentHash"] = now
         }
 
-        Log.i(TAG, "Processing incoming financial notification from $packageName: title='$title', text='$text'")
+        Log.i(TAG, "Processing incoming financial notification from $packageName (len=${combinedContent.length})")
 
         // Build structured JSON payload with all extracted text fields
         val jsonPayload = JSONObject().apply {
@@ -182,11 +196,14 @@ class FinanceNotificationListener : NotificationListenerService() {
                 val webhookUrl = prefs.getString(NotificationBridgePlugin.KEY_WEBHOOK_URL, "") ?: ""
                 val webhookToken = prefs.getString(NotificationBridgePlugin.KEY_WEBHOOK_TOKEN, "") ?: ""
 
-                if (webhookUrl.isBlank()) {
+                if (webhookUrl.isBlank() || !webhookUrl.startsWith("https://", ignoreCase = true)) {
+                    if (webhookUrl.isNotBlank()) {
+                        Log.w(TAG, "Rejected insecure non-HTTPS webhook URL")
+                    }
                     return@execute
                 }
 
-                Log.d(TAG, "Sending notification payload to configured webhook: $webhookUrl")
+                Log.d(TAG, "Sending notification payload to configured HTTPS webhook")
                 val url = URL(webhookUrl)
                 val conn = url.openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"

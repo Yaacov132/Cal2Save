@@ -284,6 +284,20 @@ export async function syncSingleTransaction(
 }
 
 /**
+ * Neutralizes spreadsheet formula injection (CSV/Excel Injection) on untrusted text cells
+ */
+function sanitizeSpreadsheetCell(val: any): string {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') return Number.isFinite(val) ? String(val) : '';
+  let str = String(val);
+  // Neutralize values beginning with formula/macro trigger characters (=, +, -, @, tab, CR)
+  if (/^\s*[=+\-@\t\r]/.test(str) && !/^-?\d+(\.\d+)?$/.test(str.trim())) {
+    str = `'${str}`;
+  }
+  return str;
+}
+
+/**
  * Generates and downloads a clean UTF-8 CSV strictly matching the 16-column DATA sheet
  */
 export function exportToGoogleSheetsCSV(transactions: any[], shifts: any[] = []): void {
@@ -300,9 +314,9 @@ export function exportToGoogleSheetsCSV(transactions: any[], shifts: any[] = [])
 
   rows.forEach(row => {
     const escapedRow = row.map(val => {
-      if (val === null || val === undefined) return '';
-      const str = String(val);
-      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      const str = sanitizeSpreadsheetCell(val);
+      if (!str) return '';
+      if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
         return `"${str.replace(/"/g, '""')}"`;
       }
       return str;

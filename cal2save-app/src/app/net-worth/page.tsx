@@ -39,8 +39,9 @@ import {
 } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
-import { db } from '@/lib/firebase';
+import { db, functions } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import { DEFAULT_RATES, convertToILS, convertFromILSToCurrency, getCurrencySymbol, fetchLiveExchangeRates, getLatestLiveUsdRate } from '@/lib/currencies';
@@ -959,97 +960,22 @@ export default function StockPortfolioPage() {
   // AI Portfolio Vision Extraction (Gemini Multimodal API)
   // -------------------------------------------------------------
   const extractPortfolioWithGemini = async (base64Data: string, mimeType: string) => {
-    const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY || 'REMOVED_KEY';
-    if (!GEMINI_API_KEY) {
-      throw new Error('מפתח Gemini AI אינו מוגדר');
+    if (!user?.uid) {
+      throw new Error('ניתוח תיק השקעות באמצעות AI דורש התחברות לחשבון.');
     }
 
-    const prompt = `אתה מומחה פיננסי בעל יכולות ראייה ממוחשבת לפענוח צילומי מסך של תיקי השקעות, מניות, קרנות סל וחשבונות מסחר (כגון IBI Smart, מיטב טרייד / Spark, אקסלנס, בנק לאומי, בנק הפועלים, אינטראקטיב ברוקרס IBKR, Robinhood, Charles Schwab, Fidelity, eToro וכו').
+    const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
+    const cloudRes: any = await analyzeDoc({
+      base64Data,
+      mimeType: mimeType || 'image/jpeg',
+      documentType: 'portfolio'
+    });
 
-סרוק את התמונה וזהה בדיוק מירבי את כל ניירות הערך, המניות, קרנות הסל (ETFs), פוזיציות לונג ושורט, קרנות הנאמנות והכספיות, או יתרות המזומן המופיעות בתיק.
-
-החזר אך ורק אובייקט JSON תקין במבנה הבא (ללא שום טקסט מקדים, ללא מרקדאון \`\`\`json):
-{
-  "broker": "שם הפלטפורמה או הברוקר אם מופיע (למשל: אינטראקטיב ברוקרס, מיטב, IBI, רובינהוד, בנק הפועלים וכו')",
-  "totalPortfolioValue": 12500, // שווי כולל של כל התיק כמספר נקי אם מוצג בצילום, אחרת null
-  "currency": "USD", // מטבע עיקרי: USD או ILS
-  "holdings": [
-    {
-      "ticker": "AAPL", // סימול המניה או הטיקר באנגלית באותיות גדולות (למשל: AAPL, NVDA, VOO, SPY, QQQ, MSFT, TSLA). אם זה נייר ישראלי ציין סימול או שם מקוצר באנגלית. אם זה מזומן ציין CASH או CASH_ILS.
-      "name": "שם החברה או הנייר (למשל: Apple Inc, Vanguard S&P 500, Invesco QQQ)",
-      "type": "long", // חובה לזהות: 'long' עבור קנייה/לונג רגיל, או 'short' עבור מכירה בחסר/שורט
-      "shares": 10.5, // כמות היחידות או המניות כמספר חיובי (אם מופיע כמות שלילית עם מינוס למשל -10, החזר 10 חיובי והגדר type="short")
-      "currentPrice": 220.5, // מחיר שוק נוכחי ליחידה כמספר חיובי
-      "entryPrice": 195.0, // מחיר קנייה/כניסה ממוצע ליחידה (Avg Cost / מחיר ממוצע) אם קיים בצילום (אם לא קיים, השתמש ב-currentPrice)
-      "totalValue": 2315.25, // שווי שוק כולל של הפוזיציה (שווי נוכחי / Market Value)
-      "currency": "USD", // מטבע הנייר: USD או ILS
-      "assetType": "stock" // 'stock' עבור מניות וקרנות סל, או 'cash' עבור מזומן
-    }
-  ]
-}
-
-כללים חשובים לפענוח מדויק:
-1. זיהוי פוזיציות לונג ושורט (Long vs Short):
-   - זהה האם הפוזיציה היא 'long' או 'short':
-   - פוזיציית שורט (short) מסומנת בברוקרים לרוב על ידי: כמות מניות שלילית (עם סימן מינוס לפני המספר, למשל -50 או בסוגריים (50)), תגית או עמודה עם המילים "Short", "שורט", "מכירה בחסר", "S", או שווי פוזיציה שלילי.
-   - במקרה של שורט, החזר תמיד בשדה type את הערך "short", ואת שדה shares החזר כמספר חיובי בערך מוחלט (למשל 50).
-   - פוזיציה רגילה (חיובית, Long, קנייה, Buy) היא type="long".
-2. הקפד להבחין בין 'שווי שוק' (Market Value / שווי נוכחי של הפוזיציה) לבין 'מחיר מניה בודדת' (Price / שער):
-   - אם מופיע שווי שוק כולל לפוזיציה וכמות מניות, מחיר המניה ליחידה הוא (שווי שוק חלקי כמות). אל תגדיר שווי פוזיציה של אלפי דולרים כמחיר מניה בודדת!
-   - אם מופיע שווי שוק כולל ומחיר מניה, חשב את כמות המניות (שווי שוק חלקי מחיר).
-3. חלץ במדויק את 'מחיר קנייה ממוצע' (entryPrice / Avg Cost / שער קנייה ממוצע) אם מופיע בעמודות הברוקר.
-4. הקפד על סימולי מניות (ticker) תקינים ומדויקים (אותיות גדולות באנגלית).
-5. חלץ כמויות ומחירים כמספרים נקיים בלבד (ללא סימני $, ₪, פסיקים).
-6. אם ברוקר ישראלי מציג מחירים באגורות (למשל 25000 אגורות), המר לשקלים (250 ש"ח) וסמן currency="ILS".`;
-
-    const candidateModels = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash'];
-    let lastError: any = null;
-
-    for (const model of candidateModels) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType || 'image/jpeg',
-                    data: base64Data
-                  }
-                }
-              ]
-            }],
-            generationConfig: {
-              response_mime_type: 'application/json',
-              temperature: 0.1
-            }
-          })
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          console.warn(`Gemini model ${model} failed with ${res.status}:`, errText);
-          continue;
-        }
-
-        const data = await res.json();
-        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!jsonText) continue;
-
-        const cleaned = jsonText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-        const parsed = JSON.parse(cleaned);
-        return parsed;
-      } catch (err) {
-        lastError = err;
-        console.warn(`Error running Gemini model ${model}:`, err);
-      }
+    if (cloudRes?.data?.success && cloudRes.data.data) {
+      return cloudRes.data.data;
     }
 
-    throw lastError || new Error('לא הצלחנו לפענח את צילום המסך בעזרת AI. אנא נסה צילום ברור יותר או הזן ידנית.');
+    throw new Error('לא הצלחנו לפענח את צילום המסך בעזרת AI. אנא נסה צילום ברור יותר או הזן ידנית.');
   };
 
   const handlePortfolioImageUpload = (file: File) => {
