@@ -240,7 +240,17 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                     </p>
                     <Link 
                       href="/advisor" 
-                      onClick={onClose}
+                      prefetch={false}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onClose();
+                        router.push('/advisor');
+                        setTimeout(() => {
+                          if (typeof window !== 'undefined' && window.location.pathname !== '/advisor') {
+                            window.location.assign('/advisor');
+                          }
+                        }, 450);
+                      }}
                       className="mt-2 w-full min-h-[42px] py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all text-center shadow-xs cursor-pointer c2s-btn-tap active:scale-[0.98]"
                     >
                       <Briefcase size={14} />
@@ -262,6 +272,11 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                           await updateAdvisorProfile({ isAdvisor: true });
                           onClose();
                           router.push('/advisor');
+                          setTimeout(() => {
+                            if (typeof window !== 'undefined' && window.location.pathname !== '/advisor') {
+                              window.location.assign('/advisor');
+                            }
+                          }, 450);
                         } catch (err) {
                           console.error('Error activating advisor space:', err);
                         } finally {

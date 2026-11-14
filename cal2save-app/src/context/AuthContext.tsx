@@ -866,24 +866,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       advisorPhone: options.isAdvisor ? advisorPhoneNum : undefined
     };
 
-    try {
-      await setDoc(doc(db, 'users', user.uid), {
-        role: cleanRole,
-        isAdvisor: options.isAdvisor,
-        advisorFirm: options.isAdvisor ? advisorFirmName : null,
-        advisorCode: cleanCode || null,
-        advisorPhone: options.isAdvisor ? advisorPhoneNum : null
-      }, { merge: true });
-    } catch (e) {
-      console.error('[AuthContext] Failed to save user profile:', e);
-      return false;
-    }
-
-    if (options.isAdvisor) {
-      updated = await syncAdvisorDirectoryEntry(updated);
-    }
-
+    // Optimistically update local session & React state immediately so mobile UI never blocks
     saveUserSession(updated);
+
+    const syncWork = (async () => {
+      try {
+        const userWritePromise = setDoc(doc(db, 'users', user.uid), {
+          role: cleanRole,
+          isAdvisor: options.isAdvisor,
+          advisorFirm: options.isAdvisor ? advisorFirmName : null,
+          advisorCode: cleanCode || null,
+          advisorPhone: options.isAdvisor ? advisorPhoneNum : null
+        }, { merge: true });
+
+        if (options.isAdvisor) {
+          const [, syncedProfile] = await Promise.all([
+            userWritePromise,
+            syncAdvisorDirectoryEntry(updated)
+          ]);
+          if (syncedProfile.advisorCode !== updated.advisorCode || syncedProfile.advisorFirm !== updated.advisorFirm) {
+            saveUserSession(syncedProfile);
+          }
+        } else {
+          await userWritePromise;
+        }
+      } catch (e) {
+        console.error('[AuthContext] Background advisor profile sync error:', e);
+      }
+    })();
+
+    // Bound wait to 800ms max so slow iOS/Firestore connections never stall navigation
+    await Promise.race([
+      syncWork,
+      new Promise<void>((resolve) => setTimeout(resolve, 800))
+    ]);
+
     return true;
   };
 
