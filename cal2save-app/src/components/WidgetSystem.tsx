@@ -326,7 +326,7 @@ export function WidgetPresetBar({ layout }: { layout: WidgetLayoutController }) 
   const {
     presets,
     activePresetId,
-    applyPreset,
+    visibleWidgets,
     isEditMode,
     setIsEditMode,
     openStudio,
@@ -339,53 +339,34 @@ export function WidgetPresetBar({ layout }: { layout: WidgetLayoutController }) 
     setMounted(true);
   }, []);
 
+  const activePresetName =
+    activePresetId === 'custom'
+      ? 'מותאם אישית'
+      : presets.find((p) => p.id === activePresetId)?.name || 'סטנדרטי';
+
   return (
     <>
       <div className="flex items-center justify-between gap-2.5">
-        {/* Recessed Segmented Control for Layout Presets */}
-        <div
-          className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-2xl overflow-x-auto hide-scrollbar min-w-0 flex-1 sm:flex-initial"
-          role="tablist"
-          aria-label="פריסות תצוגה"
+        {/* Subtle Active Layout Status Chip (Opens Presets inside Top "+" Studio) */}
+        <button
+          type="button"
+          onClick={() => openStudio('presets')}
+          className="min-h-[38px] px-3 py-1.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-[var(--c2s-shadow-xs)] inline-flex items-center gap-2 text-xs transition-all cursor-pointer active:scale-[0.98]"
+          title="לחץ להחלפת תבנית תצוגה (Preset)"
         >
-          {presets.map((preset) => {
-            const isActive = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => applyPreset(preset.id)}
-                title={preset.subtitle}
-                className={`min-h-[34px] px-3 sm:px-3.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-150 shrink-0 cursor-pointer active:scale-[0.98] ${
-                  isActive
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
-              >
-                {preset.name}
-              </button>
-            );
-          })}
+          <LayoutGrid size={13} className="text-blue-600 shrink-0" />
+          <span className="text-slate-500 font-medium">תצוגה:</span>
+          <span className="font-black text-slate-900">{activePresetName}</span>
+          <span className="text-[10px] font-bold text-slate-400 tabular-nums hidden sm:inline">
+            ({visibleWidgets.length} כרטיסים)
+          </span>
+        </button>
 
-          {activePresetId === 'custom' && (
-            <button
-              type="button"
-              onClick={() => openStudio('presets')}
-              className="min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 bg-indigo-600 text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-200" />
-              <span>מותאם אישית</span>
-            </button>
-          )}
-        </div>
-
-        {/* Single Clean Customize Toggle Button */}
+        {/* Edit Position Toggle Button (Kept cleanly in place) */}
         <button
           type="button"
           onClick={() => setIsEditMode((v) => !v)}
-          className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-2 transition-all duration-150 shrink-0 cursor-pointer active:scale-[0.98] border ${
+          className={`min-h-[38px] px-3.5 py-1.5 rounded-2xl text-xs font-bold inline-flex items-center gap-2 transition-all duration-150 shrink-0 cursor-pointer active:scale-[0.98] border ${
             isEditMode
               ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm'
               : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/90 shadow-[var(--c2s-shadow-xs)]'
@@ -399,8 +380,7 @@ export function WidgetPresetBar({ layout }: { layout: WidgetLayoutController }) 
           ) : (
             <>
               <SlidersHorizontal size={14} className="text-slate-500" />
-              <span className="hidden sm:inline">עריכת מיקום</span>
-              <span className="sm:hidden">סדר</span>
+              <span>עריכת מיקום</span>
             </>
           )}
         </button>
@@ -809,6 +789,41 @@ export function WidgetCatalogModal({
               <span>תנועה חדשה</span>
             </button>
           )}
+        </div>
+
+        {/* Built-in Presets Quick Switcher Inside Top "+" Studio */}
+        <div className="px-4 sm:px-6 py-2.5 border-b border-slate-100 bg-white flex items-center gap-2 overflow-x-auto hide-scrollbar shrink-0">
+          <span className="text-[11px] font-black text-slate-400 whitespace-nowrap shrink-0">
+            פריסה מוכנה:
+          </span>
+          <div className="flex items-center gap-1.5">
+            {presets.map((preset) => {
+              const isActive = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    applyPreset(preset.id);
+                    showToast(`הופעלה תבנית "${preset.name}"`);
+                  }}
+                  title={preset.subtitle}
+                  className={`min-h-[30px] px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer active:scale-[0.97] ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {preset.name}
+                </button>
+              );
+            })}
+            {activePresetId === 'custom' && (
+              <span className="min-h-[30px] px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 whitespace-nowrap shrink-0 inline-flex items-center">
+                מותאם אישית
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Toast Banner inside Modal */}

@@ -965,12 +965,15 @@ export default function AnalyticsPage() {
               setViewMode('categories');
               analyticsLayout.openStudio('catalog');
             }}
-            className="c2s-btn-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
-            title="הוסף ווידג׳ט מידע או שנה פריסה"
-            aria-label="הוסף ווידג׳ט מידע"
+            className="c2s-btn-tap min-h-[42px] sm:min-h-[44px] max-w-[92px] sm:max-w-none inline-flex items-center justify-center gap-1 sm:gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl font-bold shadow-xs transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
+            title="הוספת ווידג׳ט מידע ופריסטים"
+            aria-label="הוספת ווידג׳ט"
           >
-            <Plus size={18} className="shrink-0 stroke-[2.5]" />
-            <span className="hidden sm:inline">הוסף ווידג׳ט</span>
+            <Plus size={15} className="shrink-0 stroke-[2.75] sm:w-[17px] sm:h-[17px]" />
+            <span className="text-[10px] sm:text-xs font-extrabold leading-[1.05] sm:leading-none text-right">
+              הוספת
+              <br className="sm:hidden" /> ווידג׳ט
+            </span>
           </button>
         }
         controls={

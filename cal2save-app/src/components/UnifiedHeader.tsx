@@ -57,9 +57,9 @@ export default function UnifiedHeader({
   return (
     <div className={`w-full space-y-3 sm:space-y-4 ${className}`}>
       {/* 1. Top Navbar: Branded, Balanced, Centered Logo with ZERO overlaps */}
-      <header className="w-full bg-white/95 backdrop-blur-md border border-slate-200/80 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-[0_2px_12px_-3px_rgba(15,23,42,0.05)] relative flex items-center justify-between min-h-[58px] sm:min-h-[62px]">
+      <header className="w-full bg-white/95 backdrop-blur-md border border-slate-200/80 px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-[0_2px_12px_-3px_rgba(15,23,42,0.05)] relative flex items-center justify-between min-h-[58px] sm:min-h-[62px]">
         {/* Right Side (RTL Start): Hamburger Menu or Back Button */}
-        <div className="flex items-center gap-2 z-10 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 z-10 shrink-0">
           {backHref ? (
             <Link
               href={backHref}
