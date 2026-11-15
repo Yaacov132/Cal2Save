@@ -36,7 +36,9 @@ import {
   FileText, 
   Cpu,
   Edit2,
-  Trash2
+  Trash2,
+  Plus,
+  Pencil
 } from 'lucide-react';
 import { useApp } from '@/context/TransactionContext';
 import { useSidebar } from '@/context/SidebarContext';
@@ -44,6 +46,17 @@ import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import TransactionModal from '@/components/TransactionModal';
 import WeeklyComparisonView from '@/components/WeeklyComparisonView';
+import {
+  WidgetCatalogModal,
+  WidgetItemShell,
+  WidgetPresetBar,
+  useWidgetLayout,
+} from '@/components/WidgetSystem';
+import {
+  DailyBurnAnalyticWidget,
+  FixedVsVariableAnalyticWidget,
+  TopMerchantsAnalyticWidget,
+} from '@/components/ExtraInfoWidgets';
 
 
 // Guard sets and keywords for accurate categorization without cross-domain pollution
@@ -173,6 +186,7 @@ export default function AnalyticsPage() {
 
   const monthNames = ['ינו', 'פבר', 'מרץ', 'אפר', 'מאי', 'יונ', 'יול', 'אוג', 'ספט', 'אוק', 'נוב', 'דצמ'];
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+  const analyticsLayout = useWidgetLayout('analytics');
 
   const handlePrevMonth = () => {
     const newDate = new Date(currentMonth);
@@ -945,6 +959,39 @@ export default function AnalyticsPage() {
         title="דוחות וניתוחים"
         subtitle="ניתוח מעמיק של התפלגות הוצאות והכנסות"
         icon={<PieChart className="text-blue-600 shrink-0" size={20} />}
+        action={
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('categories');
+                analyticsLayout.setIsEditMode((v) => !v);
+              }}
+              className={`c2s-btn-tap hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap ${
+                analyticsLayout.isEditMode
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'bg-slate-100 hover:bg-slate-200/80 text-slate-800'
+              }`}
+              title="עריכת מיקום הווידג׳טים בניתוח"
+            >
+              <Pencil size={15} />
+              <span>{analyticsLayout.isEditMode ? 'סיום עריכה' : 'סדר מיקום'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('categories');
+                analyticsLayout.setIsAddModalOpen(true);
+              }}
+              className="c2s-btn-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
+              title="הוספת ווידג׳ט או בחירת פריסט"
+              aria-label="הוספת ווידג׳ט מידע"
+            >
+              <Plus size={18} className="shrink-0 stroke-[2.5]" />
+              <span className="hidden sm:inline">ווידג׳ט</span>
+            </button>
+          </div>
+        }
         controls={
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
             {/* Month Navigator below header */}
@@ -990,7 +1037,14 @@ export default function AnalyticsPage() {
       {/* CATEGORIES VIEW */}
       {viewMode === 'categories' && (
         <div className="space-y-6">
-          {/* Main Donut Chart & Category List */}
+          <WidgetPresetBar layout={analyticsLayout} />
+
+          <div className="grid grid-cols-12 gap-6 items-stretch">
+            {analyticsLayout.visibleWidgets.map((widgetConfig, widgetIndex) => {
+              const renderAnalyticWidget = (): React.ReactNode => {
+                switch (widgetConfig.id) {
+                  case 'donut_categories':
+                    return (
           <div className="bg-white border border-slate-200/80 p-4 sm:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col items-center">
             <div className="flex flex-row items-center justify-between w-full mb-8 gap-3">
               <h2 className="text-base sm:text-xl font-black text-slate-800 tracking-tight flex items-center">
@@ -1156,10 +1210,9 @@ export default function AnalyticsPage() {
               </div>
             )}
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* WIDGET 1: DYNAMIC CATEGORY COMPARISON WIDGET (3 Months vs 1 Year)          */}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'category_trend_comparison':
+                    return (
           <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
@@ -1444,10 +1497,9 @@ export default function AnalyticsPage() {
               </div>
             )}
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* WIDGET 2 (3RD OVERALL IN PAGE): CAR MAINTENANCE & REMINDERS               */}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'car_management':
+                    return (
           <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
@@ -1549,10 +1601,9 @@ export default function AnalyticsPage() {
               </>
             )}
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* WIDGET 3 (4TH OVERALL IN PAGE): HOME MANAGEMENT                           */}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'home_management':
+                    return (
           <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
@@ -1601,10 +1652,9 @@ export default function AnalyticsPage() {
               </div>
             )}
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* WIDGET: DIGITAL SUBSCRIPTIONS & MEDIA (Netflix, YouTube, AI, Spotify, etc.)*/}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'digital_subscriptions':
+                    return (
           <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
@@ -1658,10 +1708,9 @@ export default function AnalyticsPage() {
               </>
             )}
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* WIDGET 4 (5TH OVERALL IN PAGE): INSIGHTS, ANOMALIES & RECURRING           */}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'smart_insights_trio':
+                    return (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Box A: Month-over-Month Insights */}
             <div className="bg-gradient-to-br from-amber-50/60 to-white border border-amber-200/80 p-5 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col gap-3">
@@ -1810,10 +1859,9 @@ export default function AnalyticsPage() {
               </p>
             </div>
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* WIDGET 5 & 6: PAIR COMPARISONS (CAR VS BUS, RESTAURANTS VS SUPERMARKET)   */}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'lifestyle_comparisons':
+                    return (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* CAR VS PUBLIC TRANSPORT */}
             <div className="bg-white border border-slate-200 p-5 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
@@ -1931,10 +1979,9 @@ export default function AnalyticsPage() {
               </div>
             </div>
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* PAYMENT METHODS & CARDS BREAKDOWN TABLE                                    */}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'payment_methods_table':
+                    return (
           <div className="bg-white border border-slate-200 p-4 md:p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -1987,10 +2034,9 @@ export default function AnalyticsPage() {
               </div>
             )}
           </div>
-
-          {/* ------------------------------------------------------------------------- */}
-          {/* TRANSACTIONS LIST (פירוט החודש) - NOW POSITIONED AT THE BOTTOM OF PAGE     */}
-          {/* ------------------------------------------------------------------------- */}
+                    );
+                  case 'monthly_transactions_list':
+                    return (
           <div className="bg-white border border-slate-200 p-6 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col max-h-[500px]">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-slate-800 flex items-center">
@@ -2041,6 +2087,38 @@ export default function AnalyticsPage() {
               ))}
               {monthlyTransactions.length === 0 && <p className="text-center text-slate-400 text-sm py-8">אין נתונים לחודש זה</p>}
             </div>
+          </div>
+                    );
+                  case 'daily_burn_analytic':
+                    return (
+                      <DailyBurnAnalyticWidget
+                        monthlyExpenses={monthlyExpenses}
+                        currentMonth={currentMonth}
+                      />
+                    );
+                  case 'top_merchants_analytic':
+                    return <TopMerchantsAnalyticWidget monthlyExpenses={monthlyExpenses} />;
+                  case 'fixed_vs_variable_analytic':
+                    return <FixedVsVariableAnalyticWidget monthlyExpenses={monthlyExpenses} />;
+                  default:
+                    return null;
+                }
+              };
+
+              const content = renderAnalyticWidget();
+              if (!content) return null;
+
+              return (
+                <WidgetItemShell
+                  key={widgetConfig.id}
+                  layout={analyticsLayout}
+                  config={widgetConfig}
+                  index={widgetIndex}
+                >
+                  {content}
+                </WidgetItemShell>
+              );
+            })}
           </div>
         </div>
       )}
@@ -2201,6 +2279,9 @@ export default function AnalyticsPage() {
         onClose={() => { setIsModalOpen(false); setEditingTx(null); }} 
         editingTransaction={editingTx} 
       />
+
+      {/* Analytics Widget Studio & Layout Presets Modal */}
+      <WidgetCatalogModal layout={analyticsLayout} />
     </div>
   );
 }

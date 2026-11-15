@@ -11,6 +11,19 @@ import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import TravelBudgetWidget from '@/components/TravelBudgetWidget';
 import WeeklyPulseCard from '@/components/WeeklyPulseCard';
+import {
+  WidgetCatalogModal,
+  WidgetItemShell,
+  WidgetPresetBar,
+  useWidgetLayout,
+} from '@/components/WidgetSystem';
+import {
+  BurnRateWidget,
+  HourlyWorkSummaryWidget,
+  LoansSummaryWidget,
+  NetWorthSummaryWidget,
+  WishlistCooldownWidget,
+} from '@/components/ExtraInfoWidgets';
 import { useApp } from '@/context/TransactionContext';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
@@ -69,6 +82,7 @@ export default function Dashboard() {
     openBankScanner
   } = useApp();
   const { toggle } = useSidebar();
+  const widgetLayout = useWidgetLayout('dashboard');
   const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null);
 
   const [mounted, setMounted] = useState(false);
@@ -518,9 +532,29 @@ export default function Dashboard() {
       <UnifiedHeader
         title={`ברוך הבא, ${firstName}`}
         subtitle={mounted && currentDateFormatted ? currentDateFormatted : undefined}
-        onAdd={() => openAddModal()}
-        addLabel="הוסף"
-        addTitle="הוספת הוצאה / הכנסה"
+        action={
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => openAddModal()}
+              className="c2s-btn-tap hidden sm:inline-flex min-h-[44px] items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-800 px-3 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+              title="הוספת הוצאה / הכנסה"
+            >
+              <Plus size={16} className="shrink-0" />
+              <span>תנועה</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => widgetLayout.setIsAddModalOpen(true)}
+              className="c2s-btn-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
+              title="הוספת ווידג׳ט מידע ובחירת פריסה"
+              aria-label="הוספת ווידג׳ט מידע"
+            >
+              <Plus size={18} className="shrink-0 stroke-[2.5]" />
+              <span className="hidden sm:inline">ווידג׳ט</span>
+            </button>
+          </div>
+        }
         controls={
           <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-[var(--c2s-shadow-xs)]">
             <button 
@@ -564,9 +598,18 @@ export default function Dashboard() {
         </div>
       )}
 
-      <HeroBanner />
+      {/* Widget Layout Preset Bar & Edit Controls */}
+      <WidgetPresetBar layout={widgetLayout} />
 
-      {/* Quick Actions (Minimum Clicks) */}
+      {/* Dynamic Reorderable Dashboard Widgets */}
+      <div className="grid grid-cols-12 gap-4 sm:gap-6 items-stretch">
+        {widgetLayout.visibleWidgets.map((widgetConfig, widgetIndex) => {
+          const renderWidgetContent = (): React.ReactNode => {
+            switch (widgetConfig.id) {
+              case 'hero_banner':
+                return <HeroBanner />;
+              case 'quick_actions':
+                return (
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
         <button 
           onClick={() => openBankScanner()}
@@ -616,8 +659,9 @@ export default function Dashboard() {
           <span className="text-xs sm:text-sm font-bold text-slate-800 text-center">יעדי חיסכון</span>
         </Link>
       </div>
-
-      {/* Digital Wallet Direct Connect Banner */}
+                );
+              case 'apple_pay_banner':
+                return (
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border border-slate-800 rounded-2xl p-4 sm:px-5 text-white shadow-[var(--c2s-shadow-sm)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 shrink-0">
         <div className="flex items-center gap-3.5">
           <div className="bg-white/10 p-2.5 rounded-xl shrink-0 border border-white/10">
@@ -640,8 +684,9 @@ export default function Dashboard() {
           הגדר אוטומציה למכשיר
         </button>
       </div>
-
-      {/* Analytics Preview Window / חלון לניתוח הפיננסי */}
+                );
+              case 'analytics_preview':
+                return (
       <div className="bg-white border border-slate-200/80 rounded-2xl p-4 md:p-5 shadow-[var(--c2s-shadow-sm)] space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -875,18 +920,14 @@ export default function Dashboard() {
           )}
         </div>
       </div>
-
-      {/* Weekly Spending Comparison Pulse */}
-      <WeeklyPulseCard allTransactions={allTransactions} onNavigate={navigateTo} />
-
-      {/* Travel / Abroad Budget Widget */}
-      <TravelBudgetWidget />
-
-      {/* Row 2: Recent Transactions + Savings Goals */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-h-[250px] md:min-h-[300px] shrink-0">
-
-          {/* Recent Transactions */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-0">
+                );
+              case 'weekly_pulse':
+                return <WeeklyPulseCard allTransactions={allTransactions} onNavigate={navigateTo} />;
+              case 'travel_budget':
+                return <TravelBudgetWidget />;
+              case 'recent_transactions':
+                return (
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-[260px] h-full">
             <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-black text-slate-800 tracking-tight">תנועות אחרונות</h3>
@@ -979,9 +1020,10 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-
-          {/* Savings Goals */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-0">
+                );
+              case 'savings_goals':
+                return (
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-[260px] h-full">
             <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 shrink-0">
               <h3 className="text-sm font-black text-slate-800 tracking-tight">יעדי חיסכון</h3>
               <Link href="/savings" prefetch={false} onClick={(e) => navigateTo('/savings', e)} className="min-h-[34px] text-xs text-blue-600 hover:text-blue-700 inline-flex items-center font-bold px-2.5 py-1 rounded-xl hover:bg-blue-50 transition-colors c2s-btn-tap">
@@ -1023,13 +1065,10 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-        </div>
-
-        {/* Row 3: Budget Status + AI Insights */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-h-[250px] md:min-h-[300px] shrink-0">
-
-          {/* Budget Traffic Light */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-0">
+                );
+              case 'budget_status':
+                return (
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-[260px] h-full">
             <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 shrink-0">
               <h3 className="text-sm font-black text-slate-800 tracking-tight">סטטוס תקציב</h3>
               <Link href="/budget-limits" prefetch={false} onClick={(e) => navigateTo('/budget-limits', e)} className="min-h-[34px] text-xs text-blue-600 hover:text-blue-700 inline-flex items-center font-bold px-2.5 py-1 rounded-xl hover:bg-blue-50 transition-colors c2s-btn-tap">
@@ -1074,9 +1113,10 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-
-          {/* AI Insights */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-0">
+                );
+              case 'ai_insights':
+                return (
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[var(--c2s-shadow-sm)] overflow-hidden flex flex-col min-h-[260px] h-full">
             <div className="px-4 py-3 border-b border-slate-100 shrink-0 flex items-center justify-between">
               <h3 className="text-sm font-black text-slate-800 tracking-tight">תובנות חכמות</h3>
               <span className="text-[10px] font-bold bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full">ניתוח אוטומטי</span>
@@ -1180,7 +1220,37 @@ export default function Dashboard() {
               })()}
             </div>
           </div>
-        </div>
+                );
+              case 'burn_rate_widget':
+                return <BurnRateWidget onNavigate={navigateTo} />;
+              case 'net_worth_widget':
+                return <NetWorthSummaryWidget onNavigate={navigateTo} />;
+              case 'loans_widget':
+                return <LoansSummaryWidget onNavigate={navigateTo} />;
+              case 'hourly_widget':
+                return <HourlyWorkSummaryWidget onNavigate={navigateTo} />;
+              case 'wishlist_widget':
+                return <WishlistCooldownWidget onNavigate={navigateTo} />;
+              default:
+                return null;
+            }
+          };
+
+          const content = renderWidgetContent();
+          if (!content) return null;
+
+          return (
+            <WidgetItemShell
+              key={widgetConfig.id}
+              layout={widgetLayout}
+              config={widgetConfig}
+              index={widgetIndex}
+            >
+              {content}
+            </WidgetItemShell>
+          );
+        })}
+      </div>
 
       {/* All Transactions & Search Modal */}
       {isAllTransactionsModalOpen && mounted && createPortal(
@@ -1521,6 +1591,12 @@ export default function Dashboard() {
         isOpen={isApplePayGuideOpen}
         onClose={() => setIsApplePayGuideOpen(false)}
         syncToken={syncToken}
+      />
+
+      {/* Widget Catalog & Layout Presets Studio Modal */}
+      <WidgetCatalogModal
+        layout={widgetLayout}
+        onQuickAddTransaction={() => openAddModal()}
       />
     </div>
   );
