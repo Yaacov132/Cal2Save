@@ -159,6 +159,16 @@ export const DASHBOARD_WIDGET_CATALOG: WidgetCatalogItem[] = [
     iconName: 'ShoppingBag',
   },
   {
+    id: 'payday_countdown',
+    screen: 'dashboard',
+    title: 'תזכורת וספירה למשכורת',
+    description: 'ספירה לאחור של הימים עד המשכורת הבאה ותכנון המחזור החודשי',
+    category: 'מעקב יומי וכלים',
+    defaultSize: 'half',
+    badge: 'חדש',
+    iconName: 'Calendar',
+  },
+  {
     id: 'travel_budget',
     screen: 'dashboard',
     title: 'תקציב חופשה וחו״ל',

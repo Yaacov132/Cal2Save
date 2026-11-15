@@ -22,6 +22,7 @@ import {
   HourlyWorkSummaryWidget,
   LoansSummaryWidget,
   NetWorthSummaryWidget,
+  PaydayCountdownWidget,
   WishlistCooldownWidget,
 } from '@/components/ExtraInfoWidgets';
 import { useApp } from '@/context/TransactionContext';
@@ -1223,6 +1224,8 @@ export default function Dashboard() {
                 return <HourlyWorkSummaryWidget onNavigate={navigateTo} />;
               case 'wishlist_widget':
                 return <WishlistCooldownWidget onNavigate={navigateTo} />;
+              case 'payday_countdown':
+                return <PaydayCountdownWidget />;
               default:
                 return null;
             }

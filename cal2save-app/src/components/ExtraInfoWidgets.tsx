@@ -16,9 +16,12 @@ import {
   CheckCircle2,
   Briefcase,
   Sparkles,
+  Bell,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useApp, Transaction } from '@/context/TransactionContext';
 import { useAuth } from '@/context/AuthContext';
+import { usePaydayReminder, PaydaySetupModal } from '@/components/PaydayReminder';
 
 interface StoredPortfolio {
   snapshots?: { date: string; valueUSD?: number; valueILS?: number }[];
@@ -853,6 +856,128 @@ export function FixedVsVariableAnalyticWidget({ monthlyExpenses }: { monthlyExpe
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 9. DASHBOARD: Payday Countdown & Reminder Widget
+ * ============================================================================ */
+export function PaydayCountdownWidget() {
+  const {
+    config,
+    status,
+    isConfigured,
+    isAutoDetected,
+    saveConfig,
+    isModalOpen,
+    setIsModalOpen,
+  } = usePaydayReminder();
+
+  return (
+    <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[var(--c2s-shadow-sm)] space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+              status.isToday
+                ? 'bg-emerald-100 text-emerald-700'
+                : status.isReminderActive
+                  ? 'bg-amber-100 text-amber-700'
+                  : 'bg-blue-50 text-blue-600'
+            }`}
+          >
+            {status.isReminderActive ? <Bell size={17} /> : <Calendar size={17} />}
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-bold text-slate-800 text-base truncate">ספירה לאחור למשכורת</h3>
+            {isConfigured && isAutoDetected && (
+              <span className="text-[10px] font-bold text-blue-600">זוהה אוטומטית מהכנסות עבר</span>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1 shrink-0"
+        >
+          <SlidersHorizontal size={13} />
+          <span>{isConfigured ? 'ערוך' : 'הגדר'}</span>
+        </button>
+      </div>
+
+      {isConfigured ? (
+        <>
+          <div
+            className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+              status.isToday
+                ? 'bg-emerald-50/80 border-emerald-200'
+                : status.isReminderActive
+                  ? 'bg-amber-50/80 border-amber-200'
+                  : 'bg-slate-50 border-slate-200/70'
+            }`}
+          >
+            <div>
+              <span className="text-xs font-bold text-slate-500 block mb-1">
+                {status.isToday ? 'יום המשכורת הגיע' : 'זמן שנותר'}
+              </span>
+              <div className="text-2xl font-black text-slate-900 tracking-tight">
+                {status.countdownText}
+              </div>
+              <span className="text-[11px] font-bold text-slate-500 mt-1 block">
+                תאריך יעד: {status.formattedDate}
+              </span>
+            </div>
+
+            {config.expectedAmount ? (
+              <div className="text-left shrink-0">
+                <span className="text-[10px] font-bold text-slate-500 block mb-0.5">צפי נטו</span>
+                <span dir="ltr" className="text-lg font-black text-emerald-700 tabular-nums">
+                  ₪{config.expectedAmount.toLocaleString()}
+                </span>
+              </div>
+            ) : (
+              <div className="text-center px-3 py-2 rounded-xl bg-white border border-slate-200/80 shrink-0">
+                <span dir="ltr" className="text-xl font-black text-blue-600 tabular-nums block leading-none">
+                  {status.daysUntil}
+                </span>
+                <span className="text-[10px] font-bold text-slate-500">ימים</span>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <span>התקדמות במחזור החודשי</span>
+              <span dir="ltr" className="tabular-nums">{status.cycleProgressPct}%</span>
+            </div>
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  status.isToday ? 'bg-emerald-500' : status.isReminderActive ? 'bg-amber-500' : 'bg-blue-600'
+                }`}
+                style={{ width: `${status.cycleProgressPct}%` }}
+              />
+            </div>
+          </div>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          className="w-full p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition-all text-center space-y-1.5"
+        >
+          <p className="text-sm font-black text-slate-800">עוד לא הוגדר יום משכורת</p>
+          <p className="text-xs text-slate-500">לחץ כדי לבחור באיזה יום בחודש נכנסת המשכורת שלך</p>
+        </button>
+      )}
+
+      <PaydaySetupModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        initialConfig={config}
+        onSave={saveConfig}
+      />
     </div>
   );
 }
