@@ -12,6 +12,7 @@ import {
   Car,
   Check,
   Clock,
+  Columns2,
   CreditCard,
   Flame,
   GripVertical,
@@ -20,7 +21,6 @@ import {
   Lightbulb,
   List,
   Maximize2,
-  Minimize2,
   Pencil,
   PieChart,
   Plane,
@@ -30,11 +30,11 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Store,
   Target,
-  Trash2,
   TrendingUp,
   Tv,
   Utensils,
@@ -60,6 +60,8 @@ import {
   moveVisibleWidgetToIndex,
   saveLayoutState,
 } from '@/lib/widgetLayouts';
+
+export type StudioTab = 'catalog' | 'order' | 'presets';
 
 const WIDGET_ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
   Wallet,
@@ -105,6 +107,9 @@ export interface WidgetLayoutController {
   setIsEditMode: React.Dispatch<React.SetStateAction<boolean>>;
   isAddModalOpen: boolean;
   setIsAddModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  studioTab: StudioTab;
+  setStudioTab: React.Dispatch<React.SetStateAction<StudioTab>>;
+  openStudio: (tab?: StudioTab) => void;
   draggedWidgetId: string | null;
   setDraggedWidgetId: React.Dispatch<React.SetStateAction<string | null>>;
   applyPreset: (presetId: string) => void;
@@ -130,6 +135,7 @@ export function useWidgetLayout(screen: WidgetScreen): WidgetLayoutController {
   const [isHydrated, setIsHydrated] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [studioTab, setStudioTab] = useState<StudioTab>('catalog');
   const [draggedWidgetId, setDraggedWidgetId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -150,6 +156,11 @@ export function useWidgetLayout(screen: WidgetScreen): WidgetLayoutController {
     },
     [isHydrated, screen, uid]
   );
+
+  const openStudio = useCallback((tab: StudioTab = 'catalog') => {
+    setStudioTab(tab);
+    setIsAddModalOpen(true);
+  }, []);
 
   const visibleWidgets = useMemo(
     () => state.widgets.filter((w) => w.visible),
@@ -184,9 +195,7 @@ export function useWidgetLayout(screen: WidgetScreen): WidgetLayoutController {
     (widgetId: string) => {
       commitState((prev) => {
         const visibleCount = prev.widgets.filter((w) => w.visible).length;
-        if (visibleCount <= 1) {
-          return prev;
-        }
+        if (visibleCount <= 1) return prev;
         return {
           activePresetId: 'custom',
           widgets: prev.widgets.map((w) => (w.id === widgetId ? { ...w, visible: false } : w)),
@@ -292,6 +301,9 @@ export function useWidgetLayout(screen: WidgetScreen): WidgetLayoutController {
     setIsEditMode,
     isAddModalOpen,
     setIsAddModalOpen,
+    studioTab,
+    setStudioTab,
+    openStudio,
     draggedWidgetId,
     setDraggedWidgetId,
     applyPreset,
@@ -308,7 +320,7 @@ export function useWidgetLayout(screen: WidgetScreen): WidgetLayoutController {
 }
 
 /* ============================================================================
- * Top Preset & Layout Toolbar
+ * 1. Sleek Single-Line Segmented Preset Strip + Floating Edit Dock
  * ============================================================================ */
 export function WidgetPresetBar({ layout }: { layout: WidgetLayoutController }) {
   const {
@@ -317,124 +329,138 @@ export function WidgetPresetBar({ layout }: { layout: WidgetLayoutController }) 
     applyPreset,
     isEditMode,
     setIsEditMode,
-    setIsAddModalOpen,
+    openStudio,
     resetLayout,
-    visibleWidgets,
   } = layout;
 
-  return (
-    <div className="space-y-2.5">
-      <div className="bg-white/95 border border-slate-200/80 rounded-2xl p-2 sm:px-3.5 sm:py-2.5 shadow-[var(--c2s-shadow-xs)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        {/* Preset Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5">
-          <span className="text-[11px] font-black text-slate-400 shrink-0 ml-1 flex items-center gap-1">
-            <LayoutGrid size={13} className="text-blue-500" />
-            תצוגה:
-          </span>
+  const [mounted, setMounted] = useState(false);
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2.5">
+        {/* Recessed Segmented Control for Layout Presets */}
+        <div
+          className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-2xl overflow-x-auto hide-scrollbar min-w-0 flex-1 sm:flex-initial"
+          role="tablist"
+          aria-label="פריסות תצוגה"
+        >
           {presets.map((preset) => {
             const isActive = activePresetId === preset.id;
             return (
               <button
                 key={preset.id}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => applyPreset(preset.id)}
                 title={preset.subtitle}
-                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 inline-flex items-center gap-1.5 cursor-pointer c2s-btn-tap ${
+                className={`min-h-[34px] px-3 sm:px-3.5 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-150 shrink-0 cursor-pointer active:scale-[0.98] ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/70'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
-                <span>{preset.iconEmoji}</span>
-                <span>{preset.name}</span>
+                {preset.name}
               </button>
             );
           })}
 
           {activePresetId === 'custom' && (
-            <span className="min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200/80 whitespace-nowrap shrink-0 inline-flex items-center gap-1">
-              <Sparkles size={11} />
-              מותאם אישית
-            </span>
+            <button
+              type="button"
+              onClick={() => openStudio('presets')}
+              className="min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 bg-indigo-600 text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-200" />
+              <span>מותאם אישית</span>
+            </button>
           )}
         </div>
 
-        {/* Layout Edit & Add Widget Actions */}
-        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 border-t lg:border-t-0 border-slate-100 pt-2 lg:pt-0">
-          <span className="text-[11px] font-bold text-slate-400 lg:hidden tabular-nums">
-            {visibleWidgets.length} ווידג׳טים פעילים
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsEditMode((v) => !v)}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer c2s-btn-tap ${
-                isEditMode
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
-                  : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700'
-              }`}
-            >
-              {isEditMode ? (
-                <>
-                  <Check size={14} />
-                  <span>סיום עריכה</span>
-                </>
-              ) : (
-                <>
-                  <Pencil size={13} />
-                  <span>עריכת מיקום</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 inline-flex items-center gap-1.5 transition-all cursor-pointer c2s-btn-tap"
-            >
-              <Plus size={14} className="stroke-[2.5]" />
-              <span>הוסף ווידג׳ט</span>
-            </button>
-          </div>
-        </div>
+        {/* Single Clean Customize Toggle Button */}
+        <button
+          type="button"
+          onClick={() => setIsEditMode((v) => !v)}
+          className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-2 transition-all duration-150 shrink-0 cursor-pointer active:scale-[0.98] border ${
+            isEditMode
+              ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-sm'
+              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/90 shadow-[var(--c2s-shadow-xs)]'
+          }`}
+        >
+          {isEditMode ? (
+            <>
+              <Check size={15} className="stroke-[2.5]" />
+              <span>שמור סידור</span>
+            </>
+          ) : (
+            <>
+              <SlidersHorizontal size={14} className="text-slate-500" />
+              <span className="hidden sm:inline">עריכת מיקום</span>
+              <span className="sm:hidden">סדר</span>
+            </>
+          )}
+        </button>
       </div>
 
-      {/* Edit Mode Banner */}
-      {isEditMode && (
-        <div className="bg-gradient-to-l from-blue-50 via-indigo-50/70 to-blue-50 border border-blue-200/90 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-center gap-2 text-blue-900 font-bold">
-            <GripVertical size={16} className="text-blue-600 shrink-0" />
-            <span>
-              מצב עריכת מיקום פעיל — בחר מיקום מדויק לכל ווידג׳ט, הזז למעלה/למטה או גרור כרטיסים לסידור מחדש.
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={resetLayout}
-              className="min-h-[34px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <RotateCcw size={12} />
-              <span>אפס לברירת מחדל</span>
-            </button>
+      {/* Floating Bottom Dock in Thumb-Zone when Edit Mode is Active */}
+      {isEditMode &&
+        mounted &&
+        createPortal(
+          <div
+            dir="rtl"
+            className="fixed bottom-24 md:bottom-6 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:min-w-[430px] z-[9990] bg-slate-900/95 backdrop-blur-xl text-white px-3 py-2 rounded-2xl shadow-2xl border border-white/15 flex items-center justify-between gap-2 animate-in fade-in slide-in-from-bottom-4 duration-200"
+          >
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => openStudio('catalog')}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <Plus size={15} className="stroke-[2.5]" />
+                <span>הוסף</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openStudio('order')}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <List size={14} />
+                <span>רשימת סידור</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={resetLayout}
+                title="איפוס לפריסת ברירת מחדל"
+                aria-label="איפוס לפריסת ברירת מחדל"
+                className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 hover:text-white inline-flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <RotateCcw size={14} />
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setIsEditMode(false)}
-              className="min-h-[34px] px-3.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shrink-0"
             >
-              <Check size={13} />
-              <span>שמור וסגור עריכה</span>
+              <Check size={15} className="stroke-[2.5]" />
+              <span>סיום</span>
             </button>
-          </div>
-        </div>
-      )}
-    </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
 /* ============================================================================
- * Widget Item Grid Shell + Interactive Position Controls
+ * 2. Clean Widget Grid Item Shell (Zero Overhead Normally, Sleek Bar in Edit Mode)
  * ============================================================================ */
 export function WidgetItemShell({
   layout,
@@ -466,15 +492,18 @@ export function WidgetItemShell({
   const totalVisible = visibleWidgets.length;
   const colClass = config.size === 'half' ? 'col-span-12 md:col-span-6' : 'col-span-12';
 
+  if (!isEditMode) {
+    return <div className={colClass}>{children}</div>;
+  }
+
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
-    if (!isEditMode) return;
     setDraggedWidgetId(config.id);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', config.id);
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    if (!isEditMode || !draggedWidgetId || draggedWidgetId === config.id) return;
+    if (!draggedWidgetId || draggedWidgetId === config.id) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (!isDragOver) setIsDragOver(true);
@@ -485,7 +514,6 @@ export function WidgetItemShell({
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    if (!isEditMode) return;
     e.preventDefault();
     setIsDragOver(false);
     const src = draggedWidgetId || e.dataTransfer.getData('text/plain');
@@ -502,123 +530,121 @@ export function WidgetItemShell({
 
   return (
     <div
-      className={`${colClass} transition-all duration-200 ${
-        isEditMode
-          ? `rounded-3xl p-2 sm:p-2.5 border-2 border-dashed ${
-              isDragOver
-                ? 'border-blue-600 bg-blue-50/40 scale-[0.99]'
-                : draggedWidgetId === config.id
-                ? 'border-indigo-400 opacity-60 bg-slate-50'
-                : 'border-blue-300/90 bg-blue-50/20'
-            }`
-          : ''
+      className={`${colClass} rounded-3xl overflow-hidden transition-all duration-150 ring-2 ${
+        isDragOver
+          ? 'ring-blue-600 scale-[0.985] shadow-lg'
+          : draggedWidgetId === config.id
+          ? 'ring-slate-400 opacity-60'
+          : 'ring-slate-900/80 shadow-md'
       }`}
-      draggable={isEditMode}
+      draggable={true}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onDragEnd={handleDragEnd}
     >
-      {isEditMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-2 py-1.5 bg-white/95 border border-blue-200/80 rounded-2xl shadow-xs">
-          {/* Drag handle + Name */}
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className="p-1.5 rounded-lg bg-blue-50 text-blue-600 cursor-grab active:cursor-grabbing shrink-0"
-              title="גרור לשינוי מיקום"
-            >
-              <GripVertical size={15} />
-            </span>
-            <span className="text-[11px] font-black bg-slate-900 text-white px-2 py-0.5 rounded-lg tabular-nums shrink-0">
-              #{index + 1}
-            </span>
-            <span className="text-xs font-black text-slate-800 truncate">
-              {meta?.title || config.id}
-            </span>
-          </div>
-
-          {/* Position & Size Controls */}
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <select
-              value={index}
-              onChange={(e) => moveWidgetToIndex(config.id, Number(e.target.value))}
-              aria-label={`בחר מיקום עבור ${meta?.title || config.id}`}
-              className="min-h-[34px] text-[11px] font-bold bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-            >
-              {visibleWidgets.map((_, posIdx) => (
-                <option key={posIdx} value={posIdx}>
-                  {posIdx === 0
-                    ? `מיקום #1 (ראש המסך)`
-                    : posIdx === totalVisible - 1
-                    ? `מיקום #${posIdx + 1} (סוף המסך)`
-                    : `מיקום #${posIdx + 1}`}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => moveWidgetUp(config.id)}
-              disabled={index === 0}
-              className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
-              title="הזז למעלה"
-              aria-label="הזז למעלה"
-            >
-              <ArrowUp size={14} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => moveWidgetDown(config.id)}
-              disabled={index === totalVisible - 1}
-              className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
-              title="הזז למטה"
-              aria-label="הזז למטה"
-            >
-              <ArrowDown size={14} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => toggleWidgetSize(config.id)}
-              className="min-h-[34px] px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] hidden md:inline-flex items-center gap-1 transition-colors cursor-pointer"
-              title="שנה רוחב תצוגה במחשב"
-            >
-              {config.size === 'full' ? (
-                <>
-                  <Minimize2 size={12} />
-                  <span>חצי רוחב</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 size={12} />
-                  <span>רוחב מלא</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => removeWidget(config.id)}
-              disabled={totalVisible <= 1}
-              className="min-w-[34px] min-h-[34px] px-2 inline-flex items-center justify-center gap-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 disabled:opacity-35 disabled:pointer-events-none font-bold text-[11px] transition-colors cursor-pointer"
-              title="הסר ווידג׳ט מהמסך"
-            >
-              <Trash2 size={13} />
-              <span className="hidden sm:inline">הסר</span>
-            </button>
-          </div>
+      {/* Compact Single-Line Handle Strip */}
+      <div className="bg-slate-900 text-white px-3 py-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="text-slate-400 hover:text-white cursor-grab active:cursor-grabbing shrink-0"
+            title="גרור לשינוי מיקום"
+          >
+            <GripVertical size={16} />
+          </span>
+          <span className="w-5 h-5 rounded-md bg-white/15 text-[11px] font-black flex items-center justify-center tabular-nums shrink-0">
+            {index + 1}
+          </span>
+          <span className="text-xs font-bold truncate">{meta?.title || config.id}</span>
         </div>
-      )}
 
-      {children}
+        <div className="flex items-center gap-1 shrink-0">
+          <select
+            value={index}
+            onChange={(e) => moveWidgetToIndex(config.id, Number(e.target.value))}
+            aria-label={`בחר מיקום עבור ${meta?.title || config.id}`}
+            className="h-7 text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 rounded-lg px-1.5 cursor-pointer focus:outline-none"
+          >
+            {visibleWidgets.map((_, posIdx) => (
+              <option key={posIdx} value={posIdx}>
+                #{posIdx + 1}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => moveWidgetUp(config.id)}
+            disabled={index === 0}
+            className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+            title="הזז למעלה"
+            aria-label="הזז למעלה"
+          >
+            <ArrowUp size={13} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => moveWidgetDown(config.id)}
+            disabled={index === totalVisible - 1}
+            className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+            title="הזז למטה"
+            aria-label="הזז למטה"
+          >
+            <ArrowDown size={13} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleWidgetSize(config.id)}
+            className="h-7 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold hidden md:inline-flex items-center gap-1 transition-colors cursor-pointer"
+            title={config.size === 'full' ? 'כווץ לחצי רוחב' : 'הרחב לרוחב מלא'}
+          >
+            {config.size === 'full' ? <Columns2 size={12} /> : <Maximize2 size={12} />}
+            <span>{config.size === 'full' ? 'חצי' : 'מלא'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => removeWidget(config.id)}
+            disabled={totalVisible <= 1}
+            className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+            title="הסר מהמסך"
+            aria-label="הסר מהמסך"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      </div>
+
+      {/* Inert Preview Body so Clicking Cards While Reordering Never Navigates */}
+      <div className="pointer-events-none select-none opacity-95 bg-slate-50/40">{children}</div>
     </div>
   );
 }
 
 /* ============================================================================
- * Widget Catalog, Placement & Presets Modal (Triggered from Top-Left "+" or Toolbar)
+ * 3. Mini Wireframe Preview for Preset Cards
+ * ============================================================================ */
+function PresetWireframe({ preset }: { preset: LayoutPreset }) {
+  const visible = preset.widgets.filter((w) => w.visible).slice(0, 6);
+  return (
+    <div className="w-16 h-12 rounded-xl bg-slate-100 border border-slate-200/80 p-1.5 grid grid-cols-12 gap-1 shrink-0 content-start overflow-hidden">
+      {visible.map((w) => (
+        <div
+          key={w.id}
+          className={`h-2 rounded-sm ${
+            w.size === 'half' ? 'col-span-6 bg-blue-500/75' : 'col-span-12 bg-slate-400/75'
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 4. Studio Bottom Sheet Modal (Catalog, Quick Order List, Presets)
  * ============================================================================ */
 export function WidgetCatalogModal({
   layout,
@@ -631,34 +657,41 @@ export function WidgetCatalogModal({
     screen,
     catalog,
     presets,
-    allWidgets,
     visibleWidgets,
     activePresetId,
     isAddModalOpen,
     setIsAddModalOpen,
+    studioTab,
+    setStudioTab,
     applyPreset,
     addWidgetAtPosition,
     removeWidget,
     moveWidgetUp,
     moveWidgetDown,
     moveWidgetToIndex,
+    toggleWidgetSize,
     setIsEditMode,
+    resetLayout,
     getMeta,
   } = layout;
 
   const [mounted, setMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<'catalog' | 'presets'>('catalog');
   const [selectedCategory, setSelectedCategory] = useState<'הכל' | WidgetCategory>('הכל');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlacement, setSelectedPlacement] = useState<WidgetPlacement>('top');
   const [selectedSize, setSelectedSize] = useState<'auto' | WidgetSize>('auto');
-  const [recentlyPlacedId, setRecentlyPlacedId] = useState<string | null>(null);
+  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   if (!isAddModalOpen || !mounted) return null;
+
+  const showToast = (msg: string) => {
+    setFeedbackToast(msg);
+    setTimeout(() => setFeedbackToast(null), 2200);
+  };
 
   const visibleIndexMap = new Map(visibleWidgets.map((w, idx) => [w.id, idx]));
 
@@ -670,11 +703,23 @@ export function WidgetCatalogModal({
     return matchCategory && matchSearch;
   });
 
+  const availableItems = filteredCatalog.filter((item) => !visibleIndexMap.has(item.id));
+  const activeItems = filteredCatalog.filter((item) => visibleIndexMap.has(item.id));
+
+  const placementLabels: Record<string, string> = {
+    top: 'בראש המסך',
+    after_hero: 'אחרי הסיכום',
+    middle: 'במרכז המסך',
+    bottom: 'בסוף המסך',
+  };
+
   const handlePlaceWidget = (item: WidgetCatalogItem) => {
     const chosenSize: WidgetSize = selectedSize === 'auto' ? item.defaultSize : selectedSize;
     addWidgetAtPosition(item.id, selectedPlacement, chosenSize);
-    setRecentlyPlacedId(item.id);
-    setTimeout(() => setRecentlyPlacedId(null), 1800);
+    const placeLabel =
+      placementLabels[selectedPlacement] ||
+      `אחרי ${getMeta(selectedPlacement.replace('after:', ''))?.title || ''}`;
+    showToast(`"${item.title}" הוצב ${placeLabel}`);
   };
 
   const categories: ('הכל' | WidgetCategory)[] = [
@@ -685,147 +730,138 @@ export function WidgetCatalogModal({
     'מעקב יומי וכלים',
   ];
 
-  const screenLabel = screen === 'dashboard' ? 'הדאשבורד' : 'מסך הניתוח';
+  const screenLabel = screen === 'dashboard' ? 'דאשבורד' : 'ניתוחים';
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/65 backdrop-blur-sm animate-in fade-in"
+      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       data-modal="true"
       onClick={() => setIsAddModalOpen(false)}
     >
       <div
-        className="bg-white rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-3xl flex flex-col max-h-[92vh] overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-2xl flex flex-col max-h-[90vh] sm:max-h-[86vh] overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/90 shrink-0 gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-2xl bg-blue-600 text-white shadow-sm shrink-0">
-              <LayoutGrid size={20} />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-black text-slate-900 truncate">
-                סטודיו ווידג׳טים ופריסות — {screenLabel}
-              </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 font-medium">
-                הוסף ווידג׳טים של מידע, בחר איפה למקם אותם או החלף פריסט תצוגה בלחיצה
-              </p>
-            </div>
+        {/* Mobile Sheet Drag Handle */}
+        <div className="pt-2.5 pb-1 flex justify-center sm:hidden shrink-0">
+          <div className="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+
+        {/* Clean Header */}
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+              התאמת מסך {screenLabel}
+            </h3>
+            <p className="text-xs text-slate-500 font-medium">
+              בחר ווידג׳טים, קבע מיקום מדויק או החלף פריסה בלחיצה
+            </p>
           </div>
 
           <button
             type="button"
             onClick={() => setIsAddModalOpen(false)}
-            className="min-w-[40px] min-h-[40px] rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
             aria-label="סגור"
           >
-            <X size={18} />
+            <X size={17} />
           </button>
         </div>
 
-        {/* Navigation Tabs inside Studio */}
-        <div className="px-4 sm:px-6 pt-3 pb-2 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex bg-slate-100 p-1 rounded-2xl">
-            <button
-              type="button"
-              onClick={() => setActiveTab('catalog')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                activeTab === 'catalog'
-                  ? 'bg-white text-blue-600 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-800'
-              }`}
-            >
-              + הוספת ווידג׳ט ומיקום
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('presets')}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                activeTab === 'presets'
-                  ? 'bg-white text-blue-600 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-800'
-              }`}
-            >
-              פריסטים מובנים וסדר ({visibleWidgets.length})
-            </button>
+        {/* Segmented Modal Navigation */}
+        <div className="px-4 sm:px-6 py-2.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-full sm:w-auto">
+            {(
+              [
+                { id: 'catalog', label: 'הוספת ווידג׳ט' },
+                { id: 'order', label: `סדר ומיקום (${visibleWidgets.length})` },
+                { id: 'presets', label: 'פריסטים' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStudioTab(tab.id)}
+                className={`flex-1 sm:flex-initial min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  studioTab === tab.id
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            {onQuickAddTransaction && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsAddModalOpen(false);
-                  onQuickAddTransaction();
-                }}
-                className="min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 inline-flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <Plus size={13} />
-                <span>הוסף תנועה</span>
-              </button>
-            )}
+          {onQuickAddTransaction && (
             <button
               type="button"
               onClick={() => {
                 setIsAddModalOpen(false);
-                setIsEditMode(true);
+                onQuickAddTransaction();
               }}
-              className="min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 inline-flex items-center gap-1 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold text-blue-600 hover:bg-blue-50 items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
-              <Pencil size={12} />
-              <span>ערוך ישירות על המסך</span>
+              <Plus size={14} />
+              <span>תנועה חדשה</span>
             </button>
-          </div>
+          )}
         </div>
 
-        {/* Scrollable Body */}
+        {/* Toast Banner inside Modal */}
+        {feedbackToast && (
+          <div className="mx-4 sm:mx-6 mt-3 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm animate-in fade-in slide-in-from-top-1 shrink-0">
+            <Check size={14} className="stroke-[2.5]" />
+            <span>{feedbackToast}</span>
+          </div>
+        )}
+
+        {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
-          {activeTab === 'catalog' ? (
+          {studioTab === 'catalog' && (
             <>
-              {/* Target Placement & Size Selector */}
-              <div className="bg-gradient-to-l from-blue-50/80 to-indigo-50/50 border border-blue-200/80 rounded-2xl p-3.5 sm:p-4 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-xs font-black text-blue-950">
-                    1. איפה תרצה למקם את הווידג׳ט החדש במסך?
-                  </span>
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                    <span>גודל:</span>
+              {/* Clean Placement Selector */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-700">מיקום יעד להוספה:</span>
+                  <div className="hidden sm:flex items-center gap-1 bg-white border border-slate-200 p-0.5 rounded-xl text-[11px] font-bold">
                     {(['auto', 'full', 'half'] as const).map((sz) => (
                       <button
                         key={sz}
                         type="button"
                         onClick={() => setSelectedSize(sz)}
-                        className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                        className={`px-2 py-1 rounded-lg transition-colors cursor-pointer ${
                           selectedSize === sz
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-white text-slate-700 border border-slate-200'
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-500 hover:text-slate-800'
                         }`}
                       >
-                        {sz === 'auto' ? 'אוטומטי' : sz === 'full' ? 'רוחב מלא' : 'חצי רוחב'}
+                        {sz === 'auto' ? 'רוחב אוטומטי' : sz === 'full' ? 'מלא' : 'חצי'}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* Quick Placement Pills + Specific Widget Anchor Dropdown */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { id: 'top' as WidgetPlacement, label: 'בראש המסך (#1)' },
-                    { id: 'after_hero' as WidgetPlacement, label: 'מתחת לווידג׳ט הראשון (#2)' },
-                    { id: 'middle' as WidgetPlacement, label: 'במרכז המסך' },
-                    { id: 'bottom' as WidgetPlacement, label: 'בסוף המסך' },
-                  ].map((opt) => (
+                  {(
+                    [
+                      { id: 'top', label: 'בראש המסך' },
+                      { id: 'after_hero', label: 'אחרי הסיכום' },
+                      { id: 'middle', label: 'במרכז' },
+                      { id: 'bottom', label: 'בסוף המסך' },
+                    ] as const
+                  ).map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedPlacement(opt.id)}
-                      className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      className={`min-h-[32px] px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         selectedPlacement === opt.id
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80'
                       }`}
                     >
                       {opt.label}
@@ -837,13 +873,13 @@ export function WidgetCatalogModal({
                     onChange={(e) => {
                       if (e.target.value) setSelectedPlacement(e.target.value as WidgetPlacement);
                     }}
-                    className={`min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    className={`min-h-[32px] px-2.5 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                       selectedPlacement.startsWith('after:')
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200'
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white text-slate-600 border-slate-200/80'
                     }`}
                   >
-                    <option value="">או בחר אחרי ווידג׳ט ספציפי...</option>
+                    <option value="">אחרי ווידג׳ט...</option>
                     {visibleWidgets.map((vw, idx) => (
                       <option key={vw.id} value={`after:${vw.id}`}>
                         אחרי #{idx + 1}: {getMeta(vw.id)?.title || vw.id}
@@ -853,37 +889,32 @@ export function WidgetCatalogModal({
                 </div>
               </div>
 
-              {/* Search & Category Filters */}
+              {/* Filter & Search Row */}
               <div className="space-y-2.5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-xs font-black text-slate-800">
-                    2. בחר ווידג׳ט להוספה או שינוי מיקום:
-                  </span>
-                  <div className="relative sm:w-56">
-                    <Search
-                      size={14}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="חפש ווידג׳ט..."
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-8 pl-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
-                    />
-                  </div>
+                <div className="relative">
+                  <Search
+                    size={15}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="חפש ווידג׳ט לפי שם או נושא..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl pr-10 pl-4 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:bg-white transition-all"
+                  />
                 </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
                   {categories.map((cat) => (
                     <button
                       key={cat}
                       type="button"
                       onClick={() => setSelectedCategory(cat)}
-                      className={`min-h-[32px] px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
+                      className={`min-h-[30px] px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                         selectedCategory === cat
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
                       }`}
                     >
                       {cat}
@@ -892,247 +923,313 @@ export function WidgetCatalogModal({
                 </div>
               </div>
 
-              {/* Catalog Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {filteredCatalog.map((item) => {
-                  const visIdx = visibleIndexMap.get(item.id);
-                  const isVisible = visIdx !== undefined;
-                  const wasJustPlaced = recentlyPlacedId === item.id;
-
-                  return (
-                    <div
-                      key={item.id}
-                      className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
-                        isVisible
-                          ? 'bg-blue-50/30 border-blue-200/80'
-                          : 'bg-white border-slate-200/90 hover:border-blue-300'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2.5">
+              {/* Section 1: Available Widgets Ready to Add */}
+              {availableItems.length > 0 && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-black text-slate-500">
+                    זמינים להוספה ({availableItems.length})
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {availableItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-3.5 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-300 transition-all flex items-center justify-between gap-3"
+                      >
                         <div className="flex items-start gap-2.5 min-w-0">
-                          <div
-                            className={`p-2 rounded-xl shrink-0 ${
-                              isVisible
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {renderWidgetIcon(item.iconName, 17)}
+                          <div className="p-2 rounded-xl bg-blue-50 text-blue-600 shrink-0 mt-0.5">
+                            {renderWidgetIcon(item.iconName, 16)}
                           </div>
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-xs sm:text-sm font-black text-slate-900">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-black text-slate-900 truncate">
                                 {item.title}
-                              </h4>
+                              </span>
                               {item.badge && (
-                                <span className="text-[10px] font-black bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
+                                <span className="text-[9px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200/70 px-1.5 py-0.5 rounded-md shrink-0">
                                   {item.badge}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                            <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-snug">
                               {item.description}
                             </p>
                           </div>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handlePlaceWidget(item)}
+                          className="min-h-[34px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 transition-all active:scale-[0.97] cursor-pointer"
+                        >
+                          <Plus size={14} className="stroke-[2.5]" />
+                          <span>הוסף</span>
+                        </button>
                       </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400">
-                          {isVisible ? `פעיל במיקום #${visIdx + 1}` : item.category}
-                        </span>
+              {/* Section 2: Already Active Widgets */}
+              {activeItems.length > 0 && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-black text-slate-500">
+                    מוצגים כעת במסך ({activeItems.length})
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {activeItems.map((item) => {
+                      const pos = visibleIndexMap.get(item.id) ?? 0;
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex items-center justify-between gap-2.5"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="p-2 rounded-xl bg-white border border-slate-200/70 text-slate-700 shrink-0">
+                              {renderWidgetIcon(item.iconName, 15)}
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-xs font-bold text-slate-800 block truncate">
+                                {item.title}
+                              </span>
+                              <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                                מיקום #{pos + 1}
+                              </span>
+                            </div>
+                          </div>
 
-                        <div className="flex items-center gap-1.5">
-                          {isVisible && visibleWidgets.length > 1 && (
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
-                              onClick={() => removeWidget(item.id)}
-                              className="min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
+                              onClick={() => handlePlaceWidget(item)}
+                              className="min-h-[30px] px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 transition-colors cursor-pointer"
                             >
-                              הסתר
+                              העבר ליעד
                             </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => handlePlaceWidget(item)}
-                            className={`min-h-[32px] px-3 py-1 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
-                              wasJustPlaced
-                                ? 'bg-emerald-600 text-white'
-                                : isVisible
-                                ? 'bg-slate-900 hover:bg-slate-800 text-white'
-                                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
-                            }`}
-                          >
-                            {wasJustPlaced ? (
-                              <>
-                                <Check size={13} />
-                                <span>עודכן!</span>
-                              </>
-                            ) : isVisible ? (
-                              <span>העבר לכאן</span>
-                            ) : (
-                              <>
-                                <Plus size={13} />
-                                <span>הוסף למסך</span>
-                              </>
+                            {visibleWidgets.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => removeWidget(item.id)}
+                                className="min-h-[30px] px-2 py-1 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              >
+                                הסתר
+                              </button>
                             )}
-                          </button>
+                          </div>
                         </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {studioTab === 'order' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-slate-500 font-medium">
+                  סדר את הווידג׳טים ברשימה המרוכזת או עבור לעריכה ישירה על המסך:
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddModalOpen(false);
+                    setIsEditMode(true);
+                  }}
+                  className="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <Pencil size={12} />
+                  <span>ערוך על המסך</span>
+                </button>
+              </div>
+
+              <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
+                {visibleWidgets.map((vw, idx) => {
+                  const meta = getMeta(vw.id);
+                  return (
+                    <div
+                      key={vw.id}
+                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-6 h-6 rounded-lg bg-slate-900 text-white text-[11px] font-black flex items-center justify-center shrink-0 tabular-nums">
+                          {idx + 1}
+                        </span>
+                        <div className="p-1.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">
+                          {renderWidgetIcon(meta?.iconName || 'LayoutGrid', 14)}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-slate-800 block truncate">
+                            {meta?.title || vw.id}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <select
+                          value={idx}
+                          onChange={(e) => moveWidgetToIndex(vw.id, Number(e.target.value))}
+                          className="h-8 text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-1.5 text-slate-700 cursor-pointer"
+                        >
+                          {visibleWidgets.map((_, pIdx) => (
+                            <option key={pIdx} value={pIdx}>
+                              #{pIdx + 1}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => moveWidgetUp(vw.id)}
+                          disabled={idx === 0}
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-30 cursor-pointer"
+                          title="העלה"
+                        >
+                          <ArrowUp size={13} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => moveWidgetDown(vw.id)}
+                          disabled={idx === visibleWidgets.length - 1}
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-30 cursor-pointer"
+                          title="הורד"
+                        >
+                          <ArrowDown size={13} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleWidgetSize(vw.id)}
+                          className="h-8 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold hidden sm:inline-flex items-center cursor-pointer"
+                          title="רוחב תצוגה במחשב"
+                        >
+                          {vw.size === 'full' ? 'מלא' : 'חצי'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => removeWidget(vw.id)}
+                          disabled={visibleWidgets.length <= 1}
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
+                          title="הסר"
+                        >
+                          <X size={14} />
+                        </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </>
-          ) : (
-            /* Presets & Active Ordering Tab */
-            <div className="space-y-6">
-              {/* Built-in Presets */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-black text-slate-700">
-                  בחר תבנית פריסה מובנית (Presets):
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {presets.map((preset) => {
-                    const isActive = activePresetId === preset.id;
-                    const count = preset.widgets.filter((w) => w.visible).length;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applyPreset(preset.id)}
-                        className={`text-right p-4 rounded-2xl border transition-all flex items-start justify-between gap-3 cursor-pointer ${
-                          isActive
-                            ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-                            : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800'
-                        }`}
-                      >
-                        <div className="space-y-1">
+            </div>
+          )}
+
+          {studioTab === 'presets' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-slate-500 font-medium">
+                  החלף בלחיצה את מבנה המסך לאחת התבניות המעוצבות:
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetLayout();
+                    showToast('שוחזר לפריסת ברירת המחדל');
+                  }}
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw size={12} />
+                  <span>אפס לברירת מחדל</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5">
+                {presets.map((preset) => {
+                  const isActive = activePresetId === preset.id;
+                  const count = preset.widgets.filter((w) => w.visible).length;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        applyPreset(preset.id);
+                        showToast(`הופעלה תבנית "${preset.name}"`);
+                      }}
+                      className={`text-right p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3.5 cursor-pointer active:scale-[0.99] ${
+                        isActive
+                          ? 'bg-slate-900 text-white border-blue-500 ring-2 ring-blue-500/30 shadow-md'
+                          : 'bg-white hover:bg-slate-50 border-slate-200/90 text-slate-900'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <PresetWireframe preset={preset} />
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-base">{preset.iconEmoji}</span>
                             <span className="text-sm font-black">{preset.name}</span>
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                                 isActive
-                                  ? 'bg-white/20 text-white'
+                                  ? 'bg-white/15 text-slate-200'
                                   : 'bg-slate-100 text-slate-500'
                               }`}
                             >
-                              {count} ווידג׳טים
+                              {count} כרטיסים
                             </span>
                           </div>
                           <p
-                            className={`text-xs ${
+                            className={`text-xs mt-0.5 truncate ${
                               isActive ? 'text-slate-300' : 'text-slate-500'
                             }`}
                           >
                             {preset.subtitle}
                           </p>
                         </div>
-
-                        {isActive && (
-                          <span className="p-1.5 rounded-full bg-emerald-500 text-white shrink-0">
-                            <Check size={14} />
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Active Order Management List */}
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-black text-slate-700">
-                    סדר הווידג׳טים הפעילים כרגע ({visibleWidgets.length}):
-                  </h4>
-                  <span className="text-[11px] font-medium text-slate-400">
-                    ניתן גם לערוך ישירות על המסך
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {visibleWidgets.map((vw, idx) => {
-                    const meta = getMeta(vw.id);
-                    return (
-                      <div
-                        key={vw.id}
-                        className="flex items-center justify-between gap-2 p-2.5 sm:px-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-6 h-6 rounded-lg bg-slate-900 text-white text-[11px] font-black flex items-center justify-center shrink-0 tabular-nums">
-                            {idx + 1}
-                          </span>
-                          <div className="p-1.5 rounded-lg bg-white border border-slate-200/70 text-slate-700 shrink-0">
-                            {renderWidgetIcon(meta?.iconName || 'LayoutGrid', 14)}
-                          </div>
-                          <span className="text-xs font-bold text-slate-800 truncate">
-                            {meta?.title || vw.id}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <select
-                            value={idx}
-                            onChange={(e) => moveWidgetToIndex(vw.id, Number(e.target.value))}
-                            className="min-h-[30px] text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-1.5 text-slate-700 cursor-pointer"
-                          >
-                            {visibleWidgets.map((_, pIdx) => (
-                              <option key={pIdx} value={pIdx}>
-                                #{pIdx + 1}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => moveWidgetUp(vw.id)}
-                            disabled={idx === 0}
-                            className="min-w-[30px] min-h-[30px] inline-flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-blue-50 text-slate-700 disabled:opacity-35 cursor-pointer"
-                            title="העלה למעלה"
-                          >
-                            <ArrowUp size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => moveWidgetDown(vw.id)}
-                            disabled={idx === visibleWidgets.length - 1}
-                            className="min-w-[30px] min-h-[30px] inline-flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-blue-50 text-slate-700 disabled:opacity-35 cursor-pointer"
-                            title="הורד למטה"
-                          >
-                            <ArrowDown size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removeWidget(vw.id)}
-                            disabled={visibleWidgets.length <= 1}
-                            className="min-w-[30px] min-h-[30px] inline-flex items-center justify-center rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 disabled:opacity-35 cursor-pointer"
-                            title="הסר מהמסך"
-                          >
-                            <X size={13} />
-                          </button>
-                        </div>
                       </div>
-                    );
-                  })}
-                </div>
+
+                      <div
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                          isActive ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'
+                        }`}
+                      >
+                        <Check size={14} className="stroke-[2.5]" />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
 
-        {/* Footer */}
-        <div className="px-4 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/90 flex items-center justify-between gap-3 shrink-0">
-          <span className="text-[11px] font-medium text-slate-500">
-            מציג {visibleWidgets.length} מתוך {allWidgets.length} ווידג׳טים • נשמר אוטומטית לחשבון
+        {/* Clean Footer */}
+        <div className="px-4 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-3 shrink-0">
+          {onQuickAddTransaction ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddModalOpen(false);
+                onQuickAddTransaction();
+              }}
+              className="sm:hidden min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-200/80 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>תנועה</span>
+            </button>
+          ) : (
+            <span className="text-[11px] font-medium text-slate-500">נשמר אוטומטית</span>
+          )}
+
+          <span className="hidden sm:inline text-[11px] font-medium text-slate-500">
+            השינויים נשמרים אוטומטית לחשבון שלך
           </span>
+
           <button
             type="button"
             onClick={() => setIsAddModalOpen(false)}
-            className="min-h-[38px] px-5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            className="min-h-[38px] px-5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer active:scale-[0.98]"
           >
-            סיום וצפייה במסך
+            סיום
           </button>
         </div>
       </div>

@@ -526,34 +526,23 @@ export default function Dashboard() {
   }, [mounted]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-6 pb-24 md:pb-8 selection:bg-blue-500/30">
+    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-4 sm:space-y-5 pb-28 md:pb-10 selection:bg-blue-500/30">
       
       {/* Unified Header */}
       <UnifiedHeader
         title={`ברוך הבא, ${firstName}`}
         subtitle={mounted && currentDateFormatted ? currentDateFormatted : undefined}
         action={
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => openAddModal()}
-              className="c2s-btn-tap hidden sm:inline-flex min-h-[44px] items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-800 px-3 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
-              title="הוספת הוצאה / הכנסה"
-            >
-              <Plus size={16} className="shrink-0" />
-              <span>תנועה</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => widgetLayout.setIsAddModalOpen(true)}
-              className="c2s-btn-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
-              title="הוספת ווידג׳ט מידע ובחירת פריסה"
-              aria-label="הוספת ווידג׳ט מידע"
-            >
-              <Plus size={18} className="shrink-0 stroke-[2.5]" />
-              <span className="hidden sm:inline">ווידג׳ט</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => widgetLayout.openStudio('catalog')}
+            className="c2s-btn-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
+            title="הוסף ווידג׳ט מידע או שנה פריסה"
+            aria-label="הוסף ווידג׳ט מידע"
+          >
+            <Plus size={18} className="shrink-0 stroke-[2.5]" />
+            <span className="hidden sm:inline">הוסף ווידג׳ט</span>
+          </button>
         }
         controls={
           <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-[var(--c2s-shadow-xs)]">

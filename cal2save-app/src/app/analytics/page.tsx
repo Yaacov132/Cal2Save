@@ -37,8 +37,7 @@ import {
   Cpu,
   Edit2,
   Trash2,
-  Plus,
-  Pencil
+  Plus
 } from 'lucide-react';
 import { useApp } from '@/context/TransactionContext';
 import { useSidebar } from '@/context/SidebarContext';
@@ -953,44 +952,26 @@ export default function AnalyticsPage() {
   const hoveredCategoryData = chartSortedCategories.find(c => c.name === hoveredSlice);
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-6 pb-24 md:pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500 tabular-nums">
+    <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-4 sm:space-y-5 pb-28 md:pb-10 animate-in fade-in slide-in-from-bottom-4 duration-500 tabular-nums">
       {/* Unified Header */}
       <UnifiedHeader
         title="דוחות וניתוחים"
         subtitle="ניתוח מעמיק של התפלגות הוצאות והכנסות"
         icon={<PieChart className="text-blue-600 shrink-0" size={20} />}
         action={
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode('categories');
-                analyticsLayout.setIsEditMode((v) => !v);
-              }}
-              className={`c2s-btn-tap hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap ${
-                analyticsLayout.isEditMode
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-slate-100 hover:bg-slate-200/80 text-slate-800'
-              }`}
-              title="עריכת מיקום הווידג׳טים בניתוח"
-            >
-              <Pencil size={15} />
-              <span>{analyticsLayout.isEditMode ? 'סיום עריכה' : 'סדר מיקום'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setViewMode('categories');
-                analyticsLayout.setIsAddModalOpen(true);
-              }}
-              className="c2s-btn-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
-              title="הוספת ווידג׳ט או בחירת פריסט"
-              aria-label="הוספת ווידג׳ט מידע"
-            >
-              <Plus size={18} className="shrink-0 stroke-[2.5]" />
-              <span className="hidden sm:inline">ווידג׳ט</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('categories');
+              analyticsLayout.openStudio('catalog');
+            }}
+            className="c2s-btn-tap min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
+            title="הוסף ווידג׳ט מידע או שנה פריסה"
+            aria-label="הוסף ווידג׳ט מידע"
+          >
+            <Plus size={18} className="shrink-0 stroke-[2.5]" />
+            <span className="hidden sm:inline">הוסף ווידג׳ט</span>
+          </button>
         }
         controls={
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
@@ -1036,10 +1017,10 @@ export default function AnalyticsPage() {
 
       {/* CATEGORIES VIEW */}
       {viewMode === 'categories' && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-5">
           <WidgetPresetBar layout={analyticsLayout} />
 
-          <div className="grid grid-cols-12 gap-6 items-stretch">
+          <div className="grid grid-cols-12 gap-4 sm:gap-6 items-stretch">
             {analyticsLayout.visibleWidgets.map((widgetConfig, widgetIndex) => {
               const renderAnalyticWidget = (): React.ReactNode => {
                 switch (widgetConfig.id) {
