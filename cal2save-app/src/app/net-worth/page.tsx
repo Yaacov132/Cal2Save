@@ -39,9 +39,9 @@ import {
 } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
-import { db, functions } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import { DEFAULT_RATES, convertToILS, convertFromILSToCurrency, getCurrencySymbol, fetchLiveExchangeRates, getLatestLiveUsdRate } from '@/lib/currencies';
@@ -964,15 +964,14 @@ export default function StockPortfolioPage() {
       throw new Error('ניתוח תיק השקעות באמצעות AI דורש התחברות לחשבון.');
     }
 
-    const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
-    const cloudRes: any = await analyzeDoc({
+    const aiRes = await analyzeFinancialDocumentSecure({
       base64Data,
       mimeType: mimeType || 'image/jpeg',
       documentType: 'portfolio'
     });
 
-    if (cloudRes?.data?.success && cloudRes.data.data) {
-      return cloudRes.data.data;
+    if (aiRes?.success && aiRes.data) {
+      return aiRes.data;
     }
 
     throw new Error('לא הצלחנו לפענח את צילום המסך בעזרת AI. אנא נסה צילום ברור יותר או הזן ידנית.');

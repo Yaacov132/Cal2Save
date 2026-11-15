@@ -30,8 +30,7 @@ import {
 } from 'lucide-react';
 import { useApp, Transaction } from '@/context/TransactionContext';
 import { detectCategoryForMerchant, extractMerchantKeywords } from '@/lib/merchantCategorizer';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '@/lib/firebase';
+import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
 
 export interface ScannedItem {
   id: string;
@@ -1708,19 +1707,17 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     return canvas.toDataURL('image/png');
   };
 
-  // 7. Gemini AI Vision Extraction (Exclusively via Secure Cloud Function — Zero Client Keys)
+  // 7. Gemini AI Vision Extraction (Exclusively via Secure Free-Tier Backend — Zero Client Keys)
   const extractWithGeminiVision = async (base64Data: string, mimeType: string): Promise<ScannedItem[] | null> => {
-    // Priority 1: Secure Cloud Function (Zero Retention - Image processed in-memory only, API key hidden in Cloud Secret Manager)
     try {
-      const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
-      const cloudRes: any = await analyzeDoc({
+      const aiRes = await analyzeFinancialDocumentSecure({
         base64Data,
         mimeType: mimeType || 'image/jpeg',
         documentType: 'bank_statement'
       });
 
-      if (cloudRes?.data?.success && Array.isArray(cloudRes.data.data)) {
-        const rawList: any[] = cloudRes.data.data;
+      if (aiRes?.success && Array.isArray(aiRes.data)) {
+        const rawList: any[] = aiRes.data;
         const scanned: ScannedItem[] = rawList.map((item, idx) => {
           const itemType: 'expense' | 'income' = item.type === 'income' ? 'income' : 'expense';
           const cleanName = cleanMerchantName(item.merchant || 'עסקה');

@@ -22,9 +22,9 @@ import {
 import * as XLSX from 'xlsx';
 import { useApp } from '@/context/TransactionContext';
 import { useAuth } from '@/context/AuthContext';
-import { db, functions } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
 
 export interface MortgageTrack {
   name: string;
@@ -209,7 +209,7 @@ export default function LoansPage() {
     });
   };
 
-  // Analyze file contents securely via Cloud Function (Zero Retention, API key isolated server-side)
+  // Analyze file contents securely via Free-Tier Backend (Zero Retention, API key isolated server-side)
   const analyzeWithGemini = async (payload: {
     base64Data?: string;
     mimeType?: string;
@@ -219,16 +219,15 @@ export default function LoansPage() {
       throw new Error('ניתוח לוח סילוקין באמצעות AI דורש התחברות לחשבון.');
     }
 
-    const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
-    const cloudRes: any = await analyzeDoc({
+    const aiRes = await analyzeFinancialDocumentSecure({
       base64Data: payload.base64Data,
       mimeType: payload.mimeType,
       textContent: payload.textContent,
       documentType: 'mortgage'
     });
 
-    const parsed = cloudRes?.data?.data;
-    if (!cloudRes?.data?.success || !parsed || typeof parsed !== 'object') {
+    const parsed = aiRes?.data;
+    if (!aiRes?.success || !parsed || typeof parsed !== 'object') {
       throw new Error('לא הצלחנו לפענח את לוח הסילוקין בעזרת AI. ודא שהקובץ תקין וקריא.');
     }
 

@@ -20,8 +20,7 @@ import {
 } from 'lucide-react';
 
 import { parseDinerNames } from '@/lib/dinerUtils';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '@/lib/firebase';
+import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
 
 export interface ScannedReceiptDish {
   id: string;
@@ -264,19 +263,17 @@ export default function ReceiptScannerModal({
     return { parsedItems, detectedSum };
   };
 
-  // 2.5 Gemini AI Vision Receipt Parser (Exclusively via Secure Cloud Function — Zero Client Keys)
+  // 2.5 Gemini AI Vision Receipt Parser (Exclusively via Secure Free-Tier Backend — Zero Client Keys)
   const extractDishesWithGemini = async (base64Data: string, mimeType: string): Promise<{ items: ScannedReceiptDish[]; total: number | null } | null> => {
-    // Priority 1: Secure Cloud Function (Zero Retention - image processed in-memory only)
     try {
-      const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
-      const cloudRes: any = await analyzeDoc({
+      const aiRes = await analyzeFinancialDocumentSecure({
         base64Data,
         mimeType: mimeType || 'image/jpeg',
         documentType: 'receipt'
       });
 
-      if (cloudRes?.data?.success && cloudRes.data.data) {
-        const parsed = cloudRes.data.data;
+      if (aiRes?.success && aiRes.data) {
+        const parsed = aiRes.data;
         const rawItems = parsed.items || [];
         const detectedTotal = typeof parsed.totalAmount === 'number' ? parsed.totalAmount : (typeof parsed.total === 'number' ? parsed.total : null);
 
