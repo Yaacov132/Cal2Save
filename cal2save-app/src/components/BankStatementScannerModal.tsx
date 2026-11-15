@@ -198,22 +198,10 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
   const [isImporting, setIsImporting] = useState<boolean>(false);
 
   // Privacy Shield & Client-Side Redaction Controls
-  const [autoRedactHeader, setAutoRedactHeader] = useState<boolean>(true);
-  const [redactHeaderPercent, setRedactHeaderPercent] = useState<number>(18);
   const [localOnlyPrivacyMode, setLocalOnlyPrivacyMode] = useState<boolean>(false);
 
-  const autoRedactHeaderRef = useRef<boolean>(true);
-  const redactHeaderPercentRef = useRef<number>(18);
   const localOnlyPrivacyModeRef = useRef<boolean>(false);
   const rawOriginalImageRef = useRef<{ dataUrl: string; mimeType: string } | null>(null);
-
-  useEffect(() => {
-    autoRedactHeaderRef.current = autoRedactHeader;
-  }, [autoRedactHeader]);
-
-  useEffect(() => {
-    redactHeaderPercentRef.current = redactHeaderPercent;
-  }, [redactHeaderPercent]);
 
   useEffect(() => {
     localOnlyPrivacyModeRef.current = localOnlyPrivacyMode;
@@ -373,10 +361,82 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
   if (!isOpen || !mounted) return null;
 
-  // Client-side Canvas privacy shield: physically blacks out top header (account number/name) on device before preview or upload
+  // Client-side Canvas privacy shield: automatically detects where the bank header ends and blacks it out on device before preview or upload
+  const detectHeaderBoundaryY = (
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number
+  ): number => {
+    const defaultMaskHeight = Math.round(height * 0.18);
+    const minY = Math.round(height * 0.13);
+    const maxY = Math.round(height * 0.23);
+    const clampMin = Math.round(height * 0.14);
+    if (maxY <= minY + 4 || width < 40) return defaultMaskHeight;
+
+    try {
+      const startX = Math.round(width * 0.15);
+      const endX = Math.round(width * 0.85);
+      const scanWidth = Math.max(10, endX - startX);
+      const scanHeight = maxY - minY + 1;
+      const imgData = ctx.getImageData(startX, minY, scanWidth, scanHeight).data;
+
+      const rowR = new Float32Array(scanHeight);
+      const rowG = new Float32Array(scanHeight);
+      const rowB = new Float32Array(scanHeight);
+      const rowLum = new Float32Array(scanHeight);
+
+      for (let yOff = 0; yOff < scanHeight; yOff++) {
+        let rSum = 0;
+        let gSum = 0;
+        let bSum = 0;
+        let lumSum = 0;
+        let count = 0;
+        const rowBase = yOff * scanWidth * 4;
+        for (let xOff = 0; xOff < scanWidth; xOff += 4) {
+          const idx = rowBase + xOff * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+          rSum += r;
+          gSum += g;
+          bSum += b;
+          lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+          count++;
+        }
+        rowR[yOff] = rSum / count;
+        rowG[yOff] = gSum / count;
+        rowB[yOff] = bSum / count;
+        rowLum[yOff] = lumSum / count;
+      }
+
+      let maxStepDelta = 0;
+      let detectedY = defaultMaskHeight;
+      for (let yOff = 3; yOff < scanHeight; yOff++) {
+        const lumDelta = Math.abs(rowLum[yOff] - rowLum[yOff - 3]);
+        const rgbDelta =
+          (Math.abs(rowR[yOff] - rowR[yOff - 3]) +
+            Math.abs(rowG[yOff] - rowG[yOff - 3]) +
+            Math.abs(rowB[yOff] - rowB[yOff - 3])) /
+          3;
+        const stepDelta = Math.max(lumDelta, rgbDelta);
+        if (stepDelta > maxStepDelta) {
+          maxStepDelta = stepDelta;
+          detectedY = minY + yOff;
+        }
+      }
+
+      if (maxStepDelta > 18) {
+        return Math.min(maxY, Math.max(clampMin, detectedY));
+      }
+    } catch {
+      // Fallback to default height when canvas pixel read is unavailable
+    }
+
+    return defaultMaskHeight;
+  };
+
   const redactImageTopHeader = (
-    sourceDataUrl: string,
-    percentToMask: number
+    sourceDataUrl: string
   ): Promise<{ dataUrl: string; base64Data: string; mimeType: string }> => {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -391,20 +451,19 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) {
           const base64 = sourceDataUrl.split(',')[1] || '';
           resolve({ dataUrl: sourceDataUrl, base64Data: base64, mimeType: 'image/jpeg' });
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        if (percentToMask > 0) {
-          const maskHeight = Math.round(height * (percentToMask / 100));
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(0, 0, width, maskHeight);
-          ctx.fillStyle = '#10b981';
-          ctx.fillRect(0, Math.max(0, maskHeight - 3), width, 3);
-        }
+        const maskHeight = detectHeaderBoundaryY(ctx, width, height);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, width, maskHeight);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(0, Math.max(0, maskHeight - 3), width, 3);
+
         const maskedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
         const maskedBase64 = maskedDataUrl.split(',')[1] || '';
         resolve({ dataUrl: maskedDataUrl, base64Data: maskedBase64, mimeType: 'image/jpeg' });
@@ -414,23 +473,16 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     });
   };
 
-  // Re-apply redaction mask on already loaded image and trigger a fresh scan
-  const reapplyMaskAndScan = async (
-    nextAutoRedact: boolean,
-    nextPercent: number,
-    nextLocalOnly?: boolean
-  ) => {
+  // Re-apply automatic redaction mask on already loaded image and trigger a fresh scan
+  const reapplyMaskAndScan = async (nextLocalOnly?: boolean) => {
     if (typeof nextLocalOnly === 'boolean') {
       localOnlyPrivacyModeRef.current = nextLocalOnly;
     }
-    autoRedactHeaderRef.current = nextAutoRedact;
-    redactHeaderPercentRef.current = nextPercent;
 
     if (!rawOriginalImageRef.current) return;
 
     try {
-      const effectivePercent = nextAutoRedact ? nextPercent : 0;
-      const masked = await redactImageTopHeader(rawOriginalImageRef.current.dataUrl, effectivePercent);
+      const masked = await redactImageTopHeader(rawOriginalImageRef.current.dataUrl);
       setImagePreview(masked.dataUrl);
       setImageBase64(masked.base64Data);
       setScannedItems([]);
@@ -455,8 +507,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
       rawOriginalImageRef.current = { dataUrl: result, mimeType: sourceMime };
 
       try {
-        const effectivePercent = autoRedactHeaderRef.current ? redactHeaderPercentRef.current : 0;
-        const masked = await redactImageTopHeader(result, effectivePercent);
+        const masked = await redactImageTopHeader(result);
         setImagePreview(masked.dataUrl);
         setImageBase64(masked.base64Data);
         setScannedItems([]);
@@ -1851,14 +1902,11 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     setProgressPercent(20);
 
     const isLocalOnly = localOnlyPrivacyModeRef.current;
-    const isRedacted = autoRedactHeaderRef.current && redactHeaderPercentRef.current > 0;
 
     setStatusMessage(
       isLocalOnly
         ? 'מצב פרטיות מקומי: מפענח תמונה על המכשיר בלבד ללא שליחה לענן...'
-        : isRedacted
-          ? 'מפענח תנועות ב-AI Vision (החלק העליון עם פרטי החשבון הוסתר מקומית)...'
-          : 'מפענח את צילום המסך באמצעות AI Vision חכם...'
+        : 'מפענח תנועות ב-AI Vision (החלק העליון עם פרטי החשבון הוסתר אוטומטית)...'
     );
 
     try {
@@ -2202,57 +2250,20 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                 className="hidden" 
               />
 
-              {/* Client-Side Privacy Shield & Auto-Redaction Controls */}
-              <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 sm:p-4 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                  <label className="flex items-start sm:items-center gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={autoRedactHeader}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setAutoRedactHeader(checked);
-                        reapplyMaskAndScan(checked, redactHeaderPercent);
-                      }}
-                      className="mt-0.5 sm:mt-0 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
-                    />
-                    <div>
-                      <span className="text-xs sm:text-sm font-black text-emerald-950 flex items-center gap-1.5">
-                        <ShieldCheck size={15} className="text-emerald-600 shrink-0" />
-                        הסתרה אוטומטית של החלק העליון (שם ומספר חשבון)
-                      </span>
-                      <span className="text-[11px] text-emerald-800/80 block font-medium">
-                        נמחק מקומית מהתמונה במכשיר לפני שליחה ל-AI – פרטי הזיהוי לא נשלחים לענן
-                      </span>
-                    </div>
-                  </label>
-
-                  {autoRedactHeader && (
-                    <div className="flex items-center gap-1.5 shrink-0 mr-6 sm:mr-0">
-                      {[
-                        { val: 12, label: '12%' },
-                        { val: 18, label: '18% (מומלץ)' },
-                        { val: 25, label: '25%' },
-                        { val: 32, label: '32%' }
-                      ].map((preset) => (
-                        <button
-                          key={preset.val}
-                          type="button"
-                          onClick={() => {
-                            setRedactHeaderPercent(preset.val);
-                            reapplyMaskAndScan(true, preset.val);
-                          }}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                            redactHeaderPercent === preset.val
-                              ? 'bg-emerald-600 text-white shadow-2xs'
-                              : 'bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-100/70'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+              {/* Client-Side Privacy Shield Banner & On-Device OCR Mode */}
+              <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                <div className="flex items-start sm:items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <ShieldCheck size={15} />
+                  </div>
+                  <div>
+                    <span className="text-xs sm:text-sm font-black text-emerald-950 block">
+                      הגנת פרטיות אוטומטית פעילה
+                    </span>
+                    <span className="text-[11px] text-emerald-800/85 block font-medium">
+                      החלק העליון של צילום המסך (שם ומספר חשבון) מזוהה ומוסתר אוטומטית על המכשיר לפני הסריקה
+                    </span>
+                  </div>
                 </div>
 
                 <div className="pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-2">
@@ -2263,7 +2274,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                       onChange={(e) => {
                         const checked = e.target.checked;
                         setLocalOnlyPrivacyMode(checked);
-                        reapplyMaskAndScan(autoRedactHeader, redactHeaderPercent, checked);
+                        reapplyMaskAndScan(checked);
                       }}
                       className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
                     />
@@ -2339,7 +2350,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                     />
                     <div>
                       <span className="text-xs font-bold text-slate-800 block">
-                        {autoRedactHeader ? `צילום המסך נטען (החלק העליון ${redactHeaderPercent}% הוסתר)` : 'צילום המסך נטען בהצלחה'}
+                        צילום המסך נטען (אזור פרטי החשבון למעלה הוסתר אוטומטית)
                       </span>
                       <span className="text-[11px] text-slate-400 block mt-0.5">
                         {isProcessing ? 'המערכת מעבדת את התמונה...' : `זוהו ${scannedItems.length} שורות תנועה`}
@@ -2352,7 +2363,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                       type="button"
                       onClick={() => {
                         if (rawOriginalImageRef.current) {
-                          reapplyMaskAndScan(autoRedactHeader, redactHeaderPercent, localOnlyPrivacyMode);
+                          reapplyMaskAndScan(localOnlyPrivacyMode);
                         } else if (imageBase64) {
                           processImage(imageBase64, 'image/jpeg');
                         } else {
