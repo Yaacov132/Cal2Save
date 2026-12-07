@@ -6,3 +6,23 @@ node_modules/
 out/
 build/
 .env*
+
+# --- secrets and private material (added 2026-12-07, migration phase 1) ---
+*.p8
+*.p12
+*.pem
+*.jks
+*.keystore
+*.mobileprovision
+serviceAccount*.json
+*-adminsdk-*.json
+# contains a personal sync token (tracked earlier in history; do not push that history)
+Cal2Save_downloaded.shortcut
+.claude/settings.local.json
+# local snapshots, backups and scan output
+_backup*/
+_backups/
+_vault_local/
+_rules_snapshot_tmp.rules
+migration/reports/security/
+migration/node_modules/
