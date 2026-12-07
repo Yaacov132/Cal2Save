@@ -17,25 +17,29 @@ import {
   Calendar,
   FileSpreadsheet,
   HelpCircle,
-  ExternalLink
+  ExternalLink,
+  MessageSquareText
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useApp } from '@/context/TransactionContext';
 import {
   lookupAdvisorByCode,
-  isAdvisorNameMatch,
   linkClientToAdvisor,
+  normalizeAdvisorCode,
   unlinkClientFromAdvisor,
-  getActiveClientAdvisorLink
+  getActiveClientAdvisorLink,
+  subscribeClientActiveLink,
+  hasUnreadAdvisorActivity,
+  markAdvisorActivitySeen
 } from '@/services/advisorClientsService';
 import { AdvisorProfile } from '@/services/advisorExcelService';
+import ClientAdvisorTasksCard from '@/components/ClientAdvisorTasksCard';
 
 export default function AdvisorLinkPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { transactions, sharedBudgets, totalIncome, totalExpenses, currentMonth } = useApp();
 
-  const [inputName, setInputName] = useState('');
   const [inputCode, setInputCode] = useState('');
   const [shareHistory, setShareHistory] = useState<'current_year' | 'full_history'>('current_year');
 
@@ -49,6 +53,37 @@ export default function AdvisorLinkPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showUnlinkConfirm, setShowUnlinkConfirm] = useState(false);
+
+  // Live copy of the link doc (notes, unread tracking). Kept apart from activeLink so the
+  // existing link/unlink flow is unchanged.
+  const [liveLink, setLiveLink] = useState<(Record<string, any> & { linkId: string }) | null>(null);
+  const [seenError, setSeenError] = useState<string | null>(null);
+  // clientSeenAdvisorAt as it was when this visit started: anything newer is marked "חדש"
+  const seenBeforeRef = React.useRef<string | null>(null);
+  const markingRef = React.useRef(false);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    seenBeforeRef.current = null;
+    return subscribeClientActiveLink(user.uid, link => {
+      if (link && seenBeforeRef.current === null) seenBeforeRef.current = String(link.clientSeenAdvisorAt || '');
+      setLiveLink(link);
+    });
+  }, [user?.uid]);
+
+  // Opening the page marks the advisor's notes/tasks as seen (clears the sidebar badge)
+  useEffect(() => {
+    if (!liveLink || !hasUnreadAdvisorActivity(liveLink) || markingRef.current) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    markingRef.current = true;
+    markAdvisorActivitySeen(liveLink.linkId, liveLink.advisorActivityAt)
+      .then(() => setSeenError(null))
+      .catch(err => {
+        console.warn('Mark advisor activity seen failed:', err);
+        setSeenError('לא הצלחנו לסמן את העדכונים מהיועץ כנקראו, ולכן הסימון בתפריט עשוי להישאר. נסה לרענן את הדף.');
+      })
+      .finally(() => { markingRef.current = false; });
+  }, [liveLink]);
 
   // Load existing advisor link for logged-in user
   useEffect(() => {
@@ -67,6 +102,17 @@ export default function AdvisorLinkPage() {
       }
     }
     loadLink();
+
+    // Re-read when the client returns to the app, so new advisor notes show up
+    const handleVisible = async () => {
+      if (document.visibilityState !== 'visible' || !user) return;
+      try {
+        const link = await getActiveClientAdvisorLink(user.uid);
+        setActiveLink(link);
+      } catch {}
+    };
+    document.addEventListener('visibilitychange', handleVisible);
+    return () => document.removeEventListener('visibilitychange', handleVisible);
   }, [user]);
 
   // Step 1: Client enters name & code and clicks "הצטרף ליועץ"
@@ -76,13 +122,13 @@ export default function AdvisorLinkPage() {
     setSuccessMessage(null);
     setMatchedAdvisor(null);
 
-    const cleanCode = inputCode.trim().toUpperCase();
-    const cleanName = inputName.trim();
-
-    if (!cleanName) {
-      setErrorMessage('נא למלא את שם היועץ או שם הארגון.');
+    if (!user) {
+      setErrorMessage('יש להתחבר לחשבון כדי להצטרף ליועץ.');
       return;
     }
+
+    const cleanCode = normalizeAdvisorCode(inputCode);
+
     if (!cleanCode) {
       setErrorMessage('נא להזין את קוד היועץ האישי.');
       return;
@@ -98,16 +144,15 @@ export default function AdvisorLinkPage() {
         return;
       }
 
-      // 2. Validate Name match
-      if (!isAdvisorNameMatch(cleanName, foundAdvisor)) {
-        setErrorMessage(
-          `שם היועץ שהזנת ("${cleanName}") אינו תואם לקוד "${cleanCode}". בדוק את האיות או פנה ליועץ לוודא את שמו המדויק.`
-        );
+      // 2. The code is the identifier. The next step shows the advisor's name so the
+      //    client confirms it is the right person (no need to type the name exactly).
+      if (foundAdvisor.advisorUid && foundAdvisor.advisorUid === user.uid) {
+        setErrorMessage('זה קוד היועץ שלך. כדי לצרף לקוח, שלח לו את הקוד והוא יזין אותו בחשבון שלו.');
         setIsVerifying(false);
         return;
       }
 
-      // Valid match! Display preview confirmation step
+      // Valid code! Display preview confirmation step
       setMatchedAdvisor(foundAdvisor);
     } catch (err: any) {
       console.error('Verification error:', err);
@@ -160,8 +205,9 @@ export default function AdvisorLinkPage() {
           recentTransactions: recentFormatted
         },
         matchedAdvisor.advisorCode,
-        inputName.trim(),
-        shareHistory
+        '',
+        shareHistory,
+        matchedAdvisor
       );
 
       if (!res.success) {
@@ -185,7 +231,6 @@ export default function AdvisorLinkPage() {
 
       setActiveLink(activeData);
       setMatchedAdvisor(null);
-      setInputName('');
       setInputCode('');
       setSuccessMessage(`השיוך ליועץ "${matchedAdvisor.name}" בוצע בהצלחה! היועץ יכול כעת לצפות בנתוניך.`);
     } catch (err: any) {
@@ -200,6 +245,8 @@ export default function AdvisorLinkPage() {
   const handleUnlink = async () => {
     if (!user || isUnlinking) return;
     setIsUnlinking(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
 
     try {
       await unlinkClientFromAdvisor(user.uid, activeLink?.advisorUid);
@@ -208,11 +255,20 @@ export default function AdvisorLinkPage() {
       setSuccessMessage('השיוך ליועץ הוסר בהצלחה. הגישה לנתוניך נחסמה מיד.');
     } catch (err: any) {
       console.error('Unlink error:', err);
-      setErrorMessage('אירעה שגיאה בהסרת השיוך.');
+      setErrorMessage(err?.message || 'אירעה שגיאה בהסרת השיוך.');
     } finally {
       setIsUnlinking(false);
     }
   };
+
+  // Notes/tasks come from the live link doc when available
+  const advisorNotes: string = (liveLink?.advisorNotes ?? activeLink?.advisorNotes ?? '') as string;
+  const seenBefore = seenBeforeRef.current || '';
+  const notesAreNew = Boolean(advisorNotes.trim())
+    && Boolean(liveLink?.advisorNotesUpdatedAt)
+    && String(liveLink?.advisorNotesUpdatedAt) > seenBefore;
+  const currentLinkId: string = liveLink?.linkId
+    || (activeLink?.advisorUid && user?.uid ? `${activeLink.advisorUid}_${user.uid}` : '');
 
   return (
     <div className="w-full max-w-2xl mx-auto p-4 md:p-8 space-y-6 pb-24 md:pb-8 animate-in fade-in duration-300" dir="rtl">
@@ -282,6 +338,35 @@ export default function AdvisorLinkPage() {
               </strong>
             </div>
           </div>
+
+          {seenError && (
+            <p className="text-[11px] text-rose-700 font-bold bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5" role="alert">{seenError}</p>
+          )}
+
+          {/* Notes written by the advisor (read-only for the client) */}
+          <div className={`rounded-2xl p-4 space-y-2 border ${notesAreNew ? 'bg-amber-50/40 border-amber-300 ring-2 ring-amber-200/60' : 'bg-blue-50/60 border-blue-200'}`}>
+            <h4 className="font-black text-xs text-blue-950 flex items-center gap-1.5">
+              <MessageSquareText size={16} className="text-blue-600 shrink-0" />
+              <span>הערות מהיועץ שלך</span>
+              {notesAreNew && (
+                <span className="bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">חדש</span>
+              )}
+            </h4>
+            {typeof advisorNotes === 'string' && advisorNotes.trim() ? (
+              <p dir="auto" className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap break-words bg-white border border-blue-100 rounded-xl p-3">
+                {advisorNotes}
+              </p>
+            ) : (
+              <p className="text-xs text-slate-500 leading-relaxed">
+                עדיין אין הערות. כשהיועץ יכתוב לך דגשים, המלצות או משימות, הן יופיעו כאן.
+              </p>
+            )}
+          </div>
+
+          {/* Goals / tasks from the advisor */}
+          {currentLinkId && (
+            <ClientAdvisorTasksCard linkId={currentLinkId} seenBefore={seenBeforeRef.current || ''} />
+          )}
 
           {/* Details of shared data */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
@@ -456,27 +541,11 @@ export default function AdvisorLinkPage() {
           <div className="space-y-1">
             <h3 className="text-base font-black text-slate-900">הזנת פרטי היועץ</h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              הזן את שם היועץ ואת הקוד האישי שנמסר לך על ידו כדי להצטרף לתיק הליווי שלו:
+              הזן את קוד היועץ האישי שנמסר לך על ידו כדי להצטרף לתיק הליווי שלו:
             </p>
           </div>
 
           <form onSubmit={handleVerifyAdvisor} className="space-y-4">
-            {/* Field 1: Advisor Name */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Building2 size={14} className="text-blue-600 shrink-0" />
-                <span>שם היועץ / הארגון *</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={inputName}
-                onChange={(e) => setInputName(e.target.value)}
-                placeholder="לדוגמה: איתיאל מחלב או פעמונים"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs sm:text-sm text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:font-normal min-h-[46px]"
-              />
-            </div>
-
             {/* Field 2: Advisor Personal Code */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -489,7 +558,7 @@ export default function AdvisorLinkPage() {
                 dir="ltr"
                 value={inputCode}
                 onChange={(e) => setInputCode(e.target.value)}
-                placeholder="לדוגמה: ADV-ITIEL23"
+                placeholder="לדוגמה: ADV-7K3QXM"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono font-black text-blue-900 text-left focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:font-normal tracking-wider min-h-[46px]"
               />
             </div>
@@ -520,7 +589,7 @@ export default function AdvisorLinkPage() {
           <div className="p-3.5 bg-blue-50/60 border border-blue-200/80 rounded-2xl flex items-start gap-2 text-xs text-blue-900">
             <Info size={15} className="text-blue-600 shrink-0 mt-0.5" />
             <p className="leading-relaxed text-[11.5px]">
-              הקוד מזהה את היועץ והשם מסייע לך לוודא שבחרת באדם הנכון. לאחר האימות, תתבקש לאשר את השיתוף לפני שהנתונים ייפתחו בפניו.
+              הקוד מזהה את היועץ. במסך הבא יופיע שם היועץ כדי שתוודא שבחרת באדם הנכון, ותתבקש לאשר את השיתוף לפני שהנתונים ייפתחו בפניו.
             </p>
           </div>
         </div>

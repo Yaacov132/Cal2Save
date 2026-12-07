@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useAdvisorUnread } from '@/hooks/useAdvisorUnread';
 import { Menu, Plus, ArrowRight, LogIn } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
@@ -32,6 +33,8 @@ export interface UnifiedHeaderProps {
   onBack?: () => void;
   /** Optional extra classes on the root container */
   className?: string;
+  /** If true, keeps controls on the same row as the title even on small screens */
+  inlineControls?: boolean;
   /** If true, shows user profile avatar pill on the left when no action/onAdd is provided */
   showProfilePill?: boolean;
 }
@@ -48,18 +51,20 @@ export default function UnifiedHeader({
   backHref,
   onBack,
   className = '',
+  inlineControls = false,
   showProfilePill = false,
 }: UnifiedHeaderProps) {
   const { toggle } = useSidebar();
+  const advisorUnread = useAdvisorUnread();
   const { user } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
 
   return (
     <div className={`w-full space-y-3 sm:space-y-4 ${className}`}>
-      {/* 1. Top Navbar: Branded, Balanced, Centered Logo with ZERO overlaps */}
-      <header className="w-full bg-white/95 backdrop-blur-md border border-slate-200/80 px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-[0_2px_12px_-3px_rgba(15,23,42,0.05)] relative flex items-center justify-between min-h-[58px] sm:min-h-[62px]">
+      {/* 1. Top Navbar: Branded, Balanced, Centered Logo via 3-Column Grid (ZERO overlaps) */}
+      <header className="w-full bg-white/95 backdrop-blur-md border border-slate-200/80 px-2.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl shadow-[0_2px_12px_-3px_rgba(15,23,42,0.05)] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 min-h-[58px] sm:min-h-[62px]">
         {/* Right Side (RTL Start): Hamburger Menu or Back Button */}
-        <div className="flex items-center gap-1.5 sm:gap-2 z-10 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 justify-self-start">
           {backHref ? (
             <Link
               href={backHref}
@@ -81,23 +86,26 @@ export default function UnifiedHeader({
           ) : (
             <button
               onClick={toggle}
-              className="c2s-btn-tap min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer flex items-center justify-center focus-visible:ring-2 focus-visible:ring-blue-500/30 outline-none"
+              className="relative c2s-btn-tap min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-95 text-slate-700 transition-all shrink-0 cursor-pointer flex items-center justify-center focus-visible:ring-2 focus-visible:ring-blue-500/30 outline-none"
               aria-label="תפריט ניווט"
               title="תפריט ניווט"
             >
               <Menu size={20} className="text-slate-700" />
+              {advisorUnread && (
+                <span className="absolute top-1.5 left-1.5 w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-white" aria-label="יש עדכון חדש מהיועץ" />
+              )}
             </button>
           )}
           <ThemeToggleButton variant="icon" />
         </div>
 
-        {/* Center: Exact Same Branded Logo on All Pages (Free & Clear) */}
-        <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center select-none pointer-events-auto z-0">
+        {/* Center: Exact Same Branded Logo on All Pages (Dedicated Grid Track — Always Free & Clear) */}
+        <div className="flex items-center justify-center select-none pointer-events-auto justify-self-center px-1">
           <Logo size="lg" asLink={true} />
         </div>
 
         {/* Left Side (RTL End): Plus (+) Button or Custom Actions */}
-        <div className="flex items-center gap-2 shrink-0 z-10 justify-end">
+        <div className="flex items-center gap-2 min-w-0 justify-self-end justify-end">
           {action ? (
             action
           ) : onAdd ? (
@@ -137,19 +145,29 @@ export default function UnifiedHeader({
         </div>
       </header>
 
-      {/* 2. Below Header Bar: Page Title & Contextual Controls (e.g. Month Navigator) */}
+      {/* 2. Below Header Bar: Page Title & Contextual Controls (Wrap-safe Flex Layout) */}
       {(title || subtitle || controls) && (
-        <div className={`flex ${controls ? 'flex-col sm:flex-row sm:items-center sm:justify-between' : 'items-center justify-between'} gap-2.5 sm:gap-3 px-1 py-0.5 sm:py-1`}>
+        <div
+          className={`flex ${
+            controls && !inlineControls
+              ? 'flex-col sm:flex-row sm:items-center sm:justify-between'
+              : 'flex-wrap items-center justify-between'
+          } gap-2.5 sm:gap-3 px-1 py-0.5 sm:py-1`}
+        >
           {/* Title & Icon & Subtitle */}
           {(title || subtitle) && (
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 w-full sm:w-auto">
+            <div
+              className={`flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 ${
+                inlineControls ? 'basis-[155px]' : 'w-full sm:w-auto'
+              }`}
+            >
               {icon && (
                 <div className="w-10 h-10 sm:w-11 sm:h-11 p-2 sm:p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] shrink-0 flex items-center justify-center">
                   {icon}
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <h1 className="text-base sm:text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-tight">
+                <h1 className="text-base sm:text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-snug line-clamp-2 break-words">
                   {title}
                 </h1>
                 {subtitle && (
@@ -161,9 +179,13 @@ export default function UnifiedHeader({
             </div>
           )}
 
-          {/* Contextual Controls (e.g. Date Navigator below header) */}
+          {/* Contextual Controls (e.g. Date Navigator or Trip Action Buttons below header) */}
           {controls && (
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end shrink-0">
+            <div
+              className={`flex items-center gap-2 shrink-0 max-w-full ${
+                inlineControls ? 'justify-end ms-auto flex-wrap' : 'w-full sm:w-auto justify-between sm:justify-end'
+              }`}
+            >
               {controls}
             </div>
           )}

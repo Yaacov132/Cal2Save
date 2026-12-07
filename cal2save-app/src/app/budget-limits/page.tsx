@@ -5,6 +5,7 @@ import UnifiedHeader from '@/components/UnifiedHeader';
 import SmartAIBudgetBuilder from '@/components/SmartAIBudgetBuilder';
 import { useApp, DEFAULT_EXPENSE_CATEGORIES } from '@/context/TransactionContext';
 import { triggerHaptic } from '@/lib/haptics';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 import { 
   AlertTriangle, 
   ShieldCheck, 
@@ -31,6 +32,7 @@ export default function BudgetLimitsPage() {
     currentMonth,
     setCurrentMonth 
   } = useApp();
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
   const [isAdding, setIsAdding] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [newLimit, setNewLimit] = useState('');
@@ -74,6 +76,21 @@ export default function BudgetLimitsPage() {
   const totalBudgetLimit = sharedBudgets.reduce((sum, b) => sum + (Number(b.limit) || 0), 0);
   const formattedTotalLimit = totalBudgetLimit.toLocaleString();
 
+  // Spending for the selected month (transactions from context are already filtered to currentMonth)
+  const budgetedCategories = new Set(sharedBudgets.map(b => b.category));
+  const monthExpenses = transactions.filter(t => t.type === 'expense');
+  const totalBudgetSpent = monthExpenses
+    .filter(t => budgetedCategories.has(t.category))
+    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const unbudgetedSpent = monthExpenses
+    .filter(t => !budgetedCategories.has(t.category))
+    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const totalBudgetRemaining = totalBudgetLimit - totalBudgetSpent;
+  const isTotalOver = totalBudgetLimit > 0 && totalBudgetRemaining < 0;
+  const totalSpentPct = totalBudgetLimit > 0 ? Math.min((totalBudgetSpent / totalBudgetLimit) * 100, 100) : 0;
+  const isTotalWarning = !isTotalOver && totalSpentPct >= 80;
+  const fmtILS = (n: number) => Math.round(n).toLocaleString('he-IL');
+
   const allKnownCategories = Array.from(new Set([
     ...DEFAULT_EXPENSE_CATEGORIES.map(c => c.name),
     ...customCategories.map(c => c.name),
@@ -101,7 +118,13 @@ export default function BudgetLimitsPage() {
         addCustomCategory({ name: newCategory, icon: '✨', type: 'variable' });
       }
 
-      setSharedBudgets([...sharedBudgets, { category: newCategory, limit: Number(newLimit) }]);
+      const cat = newCategory;
+      const lim = Number(newLimit);
+      // Same category again updates its limit instead of creating a duplicate entry
+      setSharedBudgets(prev => prev.some(b => b.category === cat)
+        ? prev.map(b => b.category === cat ? { ...b, limit: lim } : b)
+        : [...prev, { category: cat, limit: lim }]);
+      confirmSave({ title: 'מגבלת התקציב נשמרה!', summary: `${cat} • ₪${lim.toLocaleString('he-IL')}` });
       setIsAdding(false);
       setNewCategory('');
       setNewLimit('');
@@ -111,7 +134,9 @@ export default function BudgetLimitsPage() {
   const handleSaveEdit = (category: string) => {
     if (editLimit && !isNaN(Number(editLimit))) {
       triggerHaptic('medium');
-      setSharedBudgets(sharedBudgets.map(b => b.category === category ? { ...b, limit: Number(editLimit) } : b));
+      const lim = Number(editLimit);
+      setSharedBudgets(prev => prev.map(b => b.category === category ? { ...b, limit: lim } : b));
+      confirmSave({ title: 'מגבלת התקציב עודכנה!', summary: `${category} • ₪${lim.toLocaleString('he-IL')}` });
       setEditingCategory(null);
     }
   };
@@ -123,13 +148,15 @@ export default function BudgetLimitsPage() {
       setSharedBudgets(prev =>
         prev.map(b => b.category === editingBudget.category ? { ...b, limit: newLimitNum } : b)
       );
+      confirmSave({ title: 'מגבלת התקציב עודכנה!', summary: `${editingBudget.category} • ₪${newLimitNum.toLocaleString('he-IL')}` });
       setEditingBudget(null);
     }
   };
 
   const handleDelete = (category: string) => {
     if (window.confirm(`האם אתה בטוח שברצונך למחוק את מגבלת התקציב עבור ${category}?`)) {
-      setSharedBudgets(sharedBudgets.filter(b => b.category !== category));
+      setSharedBudgets(prev => prev.filter(b => b.category !== category));
+      confirmSave({ title: 'מגבלת התקציב נמחקה', summary: category });
     }
   };
 
@@ -171,6 +198,36 @@ export default function BudgetLimitsPage() {
             </span>
             <span className="text-xs font-medium text-slate-400">/ לחודש</span>
           </div>
+        </div>
+
+        {/* Spent / remaining for the selected month */}
+        {sharedBudgets.length > 0 && (
+          <div className="mt-5 space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+              <span>{monthDisplay}</span>
+              <span className="tabular-nums">{Math.round(totalBudgetLimit > 0 ? (totalBudgetSpent / totalBudgetLimit) * 100 : 0)}% נוצל</span>
+            </div>
+            <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${isTotalOver ? 'bg-rose-500' : isTotalWarning ? 'bg-amber-400' : 'bg-emerald-500'}`}
+                style={{ width: `${totalSpentPct}%` }}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3">
+                <div className="text-xs font-bold text-slate-500">יצא מהתקציב</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums mt-0.5" dir="ltr">₪{fmtILS(totalBudgetSpent)}</div>
+              </div>
+              <div className={`rounded-2xl px-4 py-3 border ${isTotalOver ? 'bg-rose-50 border-rose-200/80' : 'bg-emerald-50 border-emerald-200/80'}`}>
+                <div className={`text-xs font-bold ${isTotalOver ? 'text-rose-600' : 'text-emerald-700'}`}>{isTotalOver ? 'חריגה מהתקציב' : 'נשאר בתקציב'}</div>
+                <div className={`text-xl sm:text-2xl font-black tabular-nums mt-0.5 ${isTotalOver ? 'text-rose-600' : 'text-emerald-700'}`} dir="ltr">₪{fmtILS(Math.abs(totalBudgetRemaining))}</div>
+              </div>
+            </div>
+          </div>
+        )}
+        <div className={`${sharedBudgets.length > 0 ? 'mt-3' : 'mt-5'} flex items-center justify-between bg-amber-50/60 border border-amber-200/70 rounded-2xl px-4 py-3`}>
+          <span className="text-sm font-bold text-slate-700">הוצאות שלא מהתקציב:</span>
+          <span className="text-lg font-black text-amber-700 tabular-nums" dir="ltr">₪{fmtILS(unbudgetedSpent)}</span>
         </div>
       </div>
 
@@ -475,12 +532,15 @@ export default function BudgetLimitsPage() {
       {/* Dedicated Edit Budget Target Modal */}
       {editingBudget && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          data-modal="true"
+          className="c2s-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
           dir="rtl"
           onClick={() => setEditingBudget(null)}
         >
           <div 
-            className="bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 max-w-md w-full space-y-5 animate-in zoom-in-95 duration-200 tabular-nums"
+            className="c2s-modal-card bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 max-w-md w-full space-y-5 animate-in zoom-in-95 duration-200 tabular-nums"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -609,6 +669,7 @@ export default function BudgetLimitsPage() {
           </div>
         </div>
       )}
+      {saveOverlay}
     </div>
   );
 }

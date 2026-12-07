@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 import { 
   Menu, 
   Target, 
@@ -150,6 +151,8 @@ const PRESET_GOAL_IMAGES = [
 
 export default function SavingsPage() {
   const { goals, addGoal, updateGoal, deleteGoal, addGoalDeposit, deleteGoalDeposit } = useApp();
+  // Success animation only after Firestore's server acknowledged the change (same as transactions)
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
   const { toggle } = useSidebar();
   
   // Modals state
@@ -292,14 +295,15 @@ export default function SavingsPage() {
       });
     }
 
-    // Check if goal was just reached / achieved!
-    if (previousAmount < target && newAmount >= target) {
-      setCelebrationGoal({
-        title: goal.title,
-        amount: newAmount,
-        currency: goalCurr
-      });
-    }
+    // Celebrate reaching the goal only after the deposit is really stored
+    const reached = previousAmount < target && newAmount >= target;
+    confirmSave({
+      title: 'ההפקדה נשמרה!',
+      summary: `${getCurrencySymbol(goalCurr)}${add.toLocaleString()} • ${goal.title || ''}`,
+      onDone: () => {
+        if (reached) setCelebrationGoal({ title: goal.title, amount: newAmount, currency: goalCurr });
+      }
+    });
 
     // Auto expand this goal to show the new deposit in history
     setExpandedGoalId(goal.id);
@@ -325,8 +329,8 @@ export default function SavingsPage() {
     setEditingGoal(goal);
     setTitle(goal.title);
     setCurrency(goal.currency || 'ILS');
-    setTargetAmount(goal.targetAmount.toString());
-    setCurrentAmount(goal.currentAmount.toString());
+    setTargetAmount(String(goal.targetAmount ?? ''));
+    setCurrentAmount(String(goal.currentAmount ?? 0));
     const initialDate = goal.targetDate || (goal.monthsLeft ? getInitialTargetDate(goal.monthsLeft) : getInitialTargetDate(12));
     setTargetDate(initialDate);
     const m = goal.monthsLeft || calculateMonthsLeftFromDate(initialDate, 12);
@@ -339,6 +343,7 @@ export default function SavingsPage() {
     if (confirm('האם אתה בטוח שברצונך למחוק יעד זה?')) {
       if (deleteGoal) {
         deleteGoal(goalId);
+        confirmSave({ title: 'היעד נמחק' });
       }
       setIsModalOpen(false);
     }
@@ -363,18 +368,21 @@ export default function SavingsPage() {
     const newCurrent = parseFloat(currentAmount || '0');
 
     if (editingGoal) {
-      updateGoal({ ...editingGoal, ...goalData });
+      // Only the edited fields + id: the context merges them into the CURRENT goal, so the
+      // form's copy (taken when it opened, incl. display-only fields) never overwrites newer data
+      updateGoal({ id: editingGoal.id, ...goalData });
     } else {
       addGoal(goalData);
     }
 
-    if (prevCurrent < target && newCurrent >= target) {
-      setCelebrationGoal({
-        title,
-        amount: newCurrent,
-        currency
-      });
-    }
+    const reached = prevCurrent < target && newCurrent >= target;
+    confirmSave({
+      title: editingGoal ? 'היעד עודכן!' : 'היעד נוסף!',
+      summary: title,
+      onDone: () => {
+        if (reached) setCelebrationGoal({ title, amount: newCurrent, currency });
+      }
+    });
     
     setIsModalOpen(false);
   };
@@ -898,6 +906,7 @@ export default function SavingsPage() {
                                         e.stopPropagation();
                                         if (confirm(`האם למחוק הפקדה זו על סך ${symbol}${(dep.amount || 0).toLocaleString()}?`)) {
                                           deleteGoalDeposit(goal.id, dep.id);
+                                          confirmSave({ title: 'ההפקדה נמחקה' });
                                         }
                                       }}
                                       className="c2s-btn-tap min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
@@ -939,9 +948,9 @@ export default function SavingsPage() {
 
       {/* REQUIREMENT 3: Add/Edit Goal Modal with Currency Selector */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto" dir="rtl">
-          <div className="bg-white rounded-3xl w-full max-w-md sm:max-w-lg overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200/90 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center px-5 py-4 border-b border-slate-100 bg-slate-50/80 sticky top-0 z-20 backdrop-blur-md">
+        <div className="c2s-modal-overlay fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm" dir="rtl" role="dialog" aria-modal="true" data-modal="true">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-md sm:max-w-lg shadow-2xl border border-slate-200/90 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center px-5 py-4 border-b border-slate-100 bg-slate-50 sticky top-0 z-20 rounded-t-3xl">
               <h2 className="font-black text-slate-900 text-base sm:text-lg">{editingGoal ? 'עריכת יעד חיסכון' : 'יעד חיסכון חדש'}</h2>
               <button
                 type="button"
@@ -1177,8 +1186,8 @@ export default function SavingsPage() {
 
       {/* Exchange Rates Settings Modal */}
       {isRatesModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto" dir="rtl">
-          <div className="bg-white rounded-3xl w-full max-w-sm overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200/90 animate-in fade-in zoom-in-95 duration-200">
+        <div className="c2s-modal-overlay fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm" dir="rtl" role="dialog" aria-modal="true" data-modal="true">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-slate-200/90 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center px-5 py-4 border-b border-slate-100 bg-slate-50/80">
               <h2 className="font-black text-slate-900 flex items-center gap-2 text-base">
                 <DollarSign size={18} className="text-emerald-600 shrink-0" />
@@ -1255,6 +1264,8 @@ export default function SavingsPage() {
           onDismiss={() => setCelebrationGoal(null)}
         />
       )}
+
+      {saveOverlay}
 
     </div>
   );

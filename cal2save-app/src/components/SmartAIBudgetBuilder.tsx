@@ -23,6 +23,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useApp } from '@/context/TransactionContext';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 import { 
   analyzeBudgetHistory, 
   BudgetAnalysisResult, 
@@ -36,6 +37,7 @@ export default function SmartAIBudgetBuilder() {
     setSharedBudgets, 
     customCategories 
   } = useApp();
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
 
   const [isOpen, setIsOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -136,11 +138,12 @@ export default function SmartAIBudgetBuilder() {
       }));
 
     setSharedBudgets(updatedSharedBudgets);
-    setAppliedSuccess(true);
-    setTimeout(() => {
-      setAppliedSuccess(false);
-      setIsOpen(false);
-    }, 1800);
+    // Success only after the server acknowledged the new limits
+    confirmSave({
+      title: 'התקציב נשמר!',
+      summary: `${updatedSharedBudgets.length} קטגוריות`,
+      onDone: () => setIsOpen(false)
+    });
   };
 
   const filteredCategories = useMemo(() => {
@@ -601,6 +604,7 @@ export default function SmartAIBudgetBuilder() {
 
         </div>
       )}
+      {saveOverlay}
     </div>
   );
 }

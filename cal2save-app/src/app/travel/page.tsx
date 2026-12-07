@@ -39,6 +39,27 @@ import UnifiedHeader from '@/components/UnifiedHeader';
 import TravelDocumentPouchModal, { TripDocumentItem } from '@/components/TravelDocumentPouchModal';
 import DocumentViewerModal, { DocumentViewerItem } from '@/components/DocumentViewerModal';
 import { compressImage, readFileAsDataUrl, formatFileSize, downloadDataUrl } from '@/lib/fileUtils';
+import TripCategoryBreakdown from '@/components/TripCategoryBreakdown';
+import SaveConfirmOverlay, { SaveConfirmState } from '@/components/SaveConfirmOverlay';
+import { summarizeTrip, TripExpenseView } from '@/lib/tripExpenses';
+
+function todayYmd(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function isoToYmd(iso?: string): string {
+  if (!iso) return todayYmd();
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return todayYmd();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function newDraftId(): string {
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+}
 
 const PRESET_TRIP_IMAGES = [
   {
@@ -103,6 +124,96 @@ const PRESET_TRIP_IMAGES = [
   }
 ];
 
+type TravelExpenseCategoryId =
+  | 'flights'
+  | 'hotels'
+  | 'food'
+  | 'transport'
+  | 'attractions'
+  | 'shopping'
+  | 'insurance'
+  | 'misc';
+
+interface TravelExpenseCategoryDef {
+  id: TravelExpenseCategoryId;
+  name: string;
+  supportsDocument: boolean;
+  documentLabel?: string;
+  docCategory?: 'flight' | 'hotel' | 'insurance' | 'attraction' | 'other';
+}
+
+const DOCUMENT_SUPPORTED_CATEGORY_IDS: ReadonlySet<TravelExpenseCategoryId> = new Set([
+  'flights',
+  'hotels',
+  'attractions',
+  'insurance',
+]);
+
+const TRAVEL_CATEGORY_REGISTRY: readonly TravelExpenseCategoryDef[] = [
+  {
+    id: 'flights',
+    name: 'טיסות',
+    supportsDocument: true,
+    documentLabel: 'צרף כרטיס טיסה או אישור הזמנה',
+    docCategory: 'flight',
+  },
+  {
+    id: 'hotels',
+    name: 'מלונות',
+    supportsDocument: true,
+    documentLabel: 'צרף אישור הזמנת מלון',
+    docCategory: 'hotel',
+  },
+  { id: 'food', name: 'אוכל ומסעדות', supportsDocument: false },
+  { id: 'transport', name: 'תחבורה ורכב', supportsDocument: false },
+  {
+    id: 'attractions',
+    name: 'בילויים ואטרקציות',
+    supportsDocument: true,
+    documentLabel: 'צרף כרטיס, שובר או אישור הזמנה',
+    docCategory: 'attraction',
+  },
+  { id: 'shopping', name: 'קניות ושופינג', supportsDocument: false },
+  {
+    id: 'insurance',
+    name: 'ביטוח נסיעות',
+    supportsDocument: true,
+    documentLabel: 'צרף פוליסת ביטוח',
+    docCategory: 'insurance',
+  },
+  { id: 'misc', name: 'שונות / לא צפוי', supportsDocument: false },
+];
+
+function getTravelCategoryById(id: TravelExpenseCategoryId): TravelExpenseCategoryDef {
+  return (
+    TRAVEL_CATEGORY_REGISTRY.find((c) => c.id === id) ||
+    TRAVEL_CATEGORY_REGISTRY[TRAVEL_CATEGORY_REGISTRY.length - 1]
+  );
+}
+
+function resolveTravelCategoryDef(idOrName?: string | null): TravelExpenseCategoryDef {
+  if (!idOrName) return TRAVEL_CATEGORY_REGISTRY[TRAVEL_CATEGORY_REGISTRY.length - 1];
+  return (
+    TRAVEL_CATEGORY_REGISTRY.find((c) => c.id === idOrName || c.name === idOrName) ||
+    TRAVEL_CATEGORY_REGISTRY[TRAVEL_CATEGORY_REGISTRY.length - 1]
+  );
+}
+
+function categorySupportsDocument(categoryId: TravelExpenseCategoryId): boolean {
+  return DOCUMENT_SUPPORTED_CATEGORY_IDS.has(categoryId);
+}
+
+const TRAVEL_CATEGORY_ICONS: Record<TravelExpenseCategoryId, React.ReactNode> = {
+  flights: <Plane size={15} />,
+  hotels: <Hotel size={15} />,
+  food: <Utensils size={15} />,
+  transport: <Car size={15} />,
+  attractions: <Ticket size={15} />,
+  shopping: <ShoppingBag size={15} />,
+  insurance: <ShieldCheck size={15} />,
+  misc: <MapPin size={15} />,
+};
+
 export default function TravelPage() {
   const { 
     trips, 
@@ -113,7 +224,9 @@ export default function TravelPage() {
     updateTripExpense, 
     deleteTripExpense,
     addTripDocument,
-    deleteTripDocument
+    deleteTripDocument,
+    cloudSyncStatus,
+    waitForCloudConfirmation
   } = useApp();
   const { toggle } = useSidebar();
   
@@ -140,9 +253,19 @@ export default function TravelPage() {
   // Add Expense State
   const [isExpenseOpen, setIsExpenseOpen] = useState(false);
   const [expenseAmount, setExpenseAmount] = useState('');
-  const [expenseCategory, setExpenseCategory] = useState('טיסות');
+  const [expenseCategoryId, setExpenseCategoryId] = useState<TravelExpenseCategoryId>('flights');
   const [expenseDesc, setExpenseDesc] = useState('');
   const [expenseNotes, setExpenseNotes] = useState('');
+  const [expenseDate, setExpenseDate] = useState<string>(todayYmd());
+  // Stable id for the open "add expense" form: a retry after a failure can never create a duplicate
+  const [expenseDraftId, setExpenseDraftId] = useState('');
+  const [expenseSaveError, setExpenseSaveError] = useState('');
+  const [toastMessage, setToastMessage] = useState('');
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Save animation: shown only after the Firestore server acknowledged the write
+  const [saveOverlay, setSaveOverlay] = useState<{ state: SaveConfirmState; title: string; summary: string } | null>(null);
+  const saveOverlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [pendingAddCategorySwitch, setPendingAddCategorySwitch] = useState<TravelExpenseCategoryId | null>(null);
   
   // Specialized Flight & Hotel Fields
   const [flightDep, setFlightDep] = useState('');
@@ -159,9 +282,11 @@ export default function TravelPage() {
   const [attachmentError, setAttachmentError] = useState('');
 
   // Edit Expense State
-  const [editingExpenseId, setEditingExpenseId] = useState<number | null>(null);
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
+  const [editExpenseDate, setEditExpenseDate] = useState<string>(todayYmd());
+  const [editExpenseDocId, setEditExpenseDocId] = useState<string | undefined>(undefined);
   const [editExpenseAmount, setEditExpenseAmount] = useState('');
-  const [editExpenseCategory, setEditExpenseCategory] = useState('');
+  const [editExpenseCategoryId, setEditExpenseCategoryId] = useState<TravelExpenseCategoryId>('misc');
   const [editExpenseDesc, setEditExpenseDesc] = useState('');
   const [editExpenseNotes, setEditExpenseNotes] = useState('');
   const [editFlightDep, setEditFlightDep] = useState('');
@@ -172,6 +297,9 @@ export default function TravelPage() {
   const [editAttachmentFileName, setEditAttachmentFileName] = useState('');
   const [editAttachmentFileType, setEditAttachmentFileType] = useState<'pdf' | 'image'>('image');
   const [editAttachmentFileSize, setEditAttachmentFileSize] = useState(0);
+  const [editHasNewDraftAttachment, setEditHasNewDraftAttachment] = useState(false);
+  const [editLinkedDocSnapshot, setEditLinkedDocSnapshot] = useState<DocumentViewerItem | null>(null);
+  const [pendingEditCategorySwitch, setPendingEditCategorySwitch] = useState<TravelExpenseCategoryId | null>(null);
   const [isEditUploadingAttachment, setIsEditUploadingAttachment] = useState(false);
 
   // Document Pouch State
@@ -183,16 +311,18 @@ export default function TravelPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editFileInputRef = useRef<HTMLInputElement>(null);
 
-  const expenseCategories = [
-    { name: 'טיסות', icon: <Plane size={15} /> },
-    { name: 'מלונות', icon: <Hotel size={15} /> },
-    { name: 'אוכל ומסעדות', icon: <Utensils size={15} /> },
-    { name: 'תחבורה ורכב', icon: <Car size={15} /> },
-    { name: 'בילויים ואטרקציות', icon: <Ticket size={15} /> },
-    { name: 'קניות ושופינג', icon: <ShoppingBag size={15} /> },
-    { name: 'ביטוח נסיעות', icon: <ShieldCheck size={15} /> },
-    { name: 'שונות / לא צפוי', icon: <MapPin size={15} /> }
-  ];
+  const selectedAddCategory = getTravelCategoryById(expenseCategoryId);
+  const expenseCategory = selectedAddCategory.name;
+  const supportsAddDocument = categorySupportsDocument(expenseCategoryId);
+
+  const selectedEditCategory = getTravelCategoryById(editExpenseCategoryId);
+  const editExpenseCategory = selectedEditCategory.name;
+  const supportsEditDocument = categorySupportsDocument(editExpenseCategoryId);
+
+  const expenseCategories = TRAVEL_CATEGORY_REGISTRY.map((cat) => ({
+    ...cat,
+    icon: TRAVEL_CATEGORY_ICONS[cat.id],
+  }));
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, isEdit: boolean = false) => {
     const file = e.target.files?.[0];
@@ -236,9 +366,11 @@ export default function TravelPage() {
         if (isPdf) {
           const dataUrl = await readFileAsDataUrl(file);
           setEditAttachmentDataUrl(dataUrl);
+          setEditHasNewDraftAttachment(true);
         } else {
           const compressed = await compressImage(file, 1400, 0.82);
           setEditAttachmentDataUrl(compressed);
+          setEditHasNewDraftAttachment(true);
         }
       } catch (err) {
         console.error(err);
@@ -268,6 +400,91 @@ export default function TravelPage() {
         setIsUploadingAttachment(false);
       }
     }
+  };
+
+  const clearAddDraftAttachment = () => {
+    setAttachmentDataUrl('');
+    setAttachmentFileName('');
+    setAttachmentFileSize(0);
+    setAttachmentError('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // Every time the add form opens it gets a fresh draft id and today's date
+  React.useEffect(() => {
+    if (isExpenseOpen) {
+      setExpenseDraftId((prev) => prev || newDraftId());
+      setExpenseSaveError('');
+    }
+  }, [isExpenseOpen]);
+
+  React.useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
+
+  const showSaveConfirmation = (txId: string, sinceIso: string | undefined, title: string, summary: string) => {
+    if (saveOverlayTimerRef.current) clearTimeout(saveOverlayTimerRef.current);
+    setSaveOverlay({ state: 'saving', title, summary });
+    waitForCloudConfirmation(txId, sinceIso).then((confirmed) => {
+      setSaveOverlay((cur) => (cur ? { ...cur, state: confirmed ? 'confirmed' : 'unconfirmed' } : cur));
+      if (saveOverlayTimerRef.current) clearTimeout(saveOverlayTimerRef.current);
+      saveOverlayTimerRef.current = setTimeout(() => setSaveOverlay(null), confirmed ? 2000 : 3500);
+    });
+  };
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(''), 2600);
+  };
+
+  const handleSelectAddCategory = (targetId: TravelExpenseCategoryId) => {
+    if (targetId === expenseCategoryId) return;
+    if (attachmentDataUrl && !categorySupportsDocument(targetId)) {
+      setPendingAddCategorySwitch(targetId);
+      return;
+    }
+    setPendingAddCategorySwitch(null);
+    setExpenseCategoryId(targetId);
+  };
+
+  const confirmAddCategorySwitch = () => {
+    if (!pendingAddCategorySwitch) return;
+    clearAddDraftAttachment();
+    setExpenseCategoryId(pendingAddCategorySwitch);
+    setPendingAddCategorySwitch(null);
+  };
+
+  const handleSelectEditCategory = (targetId: TravelExpenseCategoryId) => {
+    if (targetId === editExpenseCategoryId) return;
+    if (editHasNewDraftAttachment && editAttachmentDataUrl && !categorySupportsDocument(targetId)) {
+      setPendingEditCategorySwitch(targetId);
+      return;
+    }
+    setPendingEditCategorySwitch(null);
+    setEditExpenseCategoryId(targetId);
+  };
+
+  const confirmEditCategorySwitch = () => {
+    if (!pendingEditCategorySwitch) return;
+    if (editLinkedDocSnapshot) {
+      // Restore previously saved historical document rather than keeping the discarded new draft
+      setEditAttachmentDataUrl(editLinkedDocSnapshot.dataUrl);
+      setEditAttachmentFileName(editLinkedDocSnapshot.fileName);
+      setEditAttachmentFileType(editLinkedDocSnapshot.fileType);
+    } else {
+      setEditAttachmentDataUrl('');
+      setEditAttachmentFileName('');
+      setEditAttachmentFileSize(0);
+    }
+    setEditHasNewDraftAttachment(false);
+    if (editFileInputRef.current) {
+      editFileInputRef.current.value = '';
+    }
+    setEditExpenseCategoryId(pendingEditCategorySwitch);
+    setPendingEditCategorySwitch(null);
   };
 
   const handleCreateTrip = () => {
@@ -322,7 +539,7 @@ export default function TravelPage() {
     if (e) {
       e.stopPropagation();
     }
-    if (window.confirm(`האם אתה בטוח שברצונך למחוק את תקציב הטיול ל"${destinationName}"?`)) {
+    if (window.confirm(`האם אתה בטוח שברצונך למחוק את תקציב הטיול ל"${destinationName}"?\nגם ההוצאות שנרשמו בטיול יימחקו.`)) {
       deleteTrip(tripId);
       if (activeTripId === tripId) {
         setActiveTripId(null);
@@ -346,25 +563,51 @@ export default function TravelPage() {
   const handleAddExpense = () => {
     if (!expenseAmount || !expenseCategory || !activeTripId) return;
 
-    const expenseId = Date.now();
     const priceNum = parseFloat(expenseAmount);
-    let docId: string | undefined = undefined;
+    if (!(priceNum > 0)) {
+      setExpenseSaveError('יש להזין סכום גדול מאפס');
+      return;
+    }
+    const draftId = expenseDraftId || newDraftId();
+    if (!expenseDraftId) setExpenseDraftId(draftId);
+    const allowAttachment = categorySupportsDocument(expenseCategoryId);
+    const effectiveAttachmentUrl = allowAttachment ? attachmentDataUrl : '';
+    // Deterministic per form: a retry re-uses the same document instead of adding another one
+    const docId: string | undefined = effectiveAttachmentUrl ? `doc-${draftId}` : undefined;
 
-    // If an attachment was provided, automatically save it into the Travel Document Pouch!
-    if (attachmentDataUrl) {
-      docId = `doc-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-      
-      const categoryDocMap: Record<string, 'flight' | 'hotel' | 'passport' | 'insurance' | 'attraction' | 'other'> = {
-        'טיסות': 'flight',
-        'מלונות': 'hotel',
-        'ביטוח נסיעות': 'insurance',
-        'בילויים ואטרקציות': 'attraction'
-      };
+    let result: { success: boolean; id: string; isDuplicate?: boolean };
+    try {
+      result = addTripExpense(activeTripId, {
+        amount: priceNum,
+        categoryId: expenseCategoryId,
+        description: expenseDesc.trim(),
+        notes: expenseNotes.trim() || undefined,
+        date: expenseDate || todayYmd(),
+        departureDate: expenseCategoryId === 'flights' ? flightDep || undefined : undefined,
+        arrivalDate: expenseCategoryId === 'flights' ? flightArr || undefined : undefined,
+        checkInDate: expenseCategoryId === 'hotels' ? hotelCheckIn || undefined : undefined,
+        checkOutDate: expenseCategoryId === 'hotels' ? hotelCheckOut || undefined : undefined,
+        documentId: docId,
+      }, { draftId });
+    } catch (err) {
+      console.error('Travel expense save failed:', err);
+      result = { success: false, id: '' };
+    }
 
-      const docCategory = categoryDocMap[expenseCategory] || 'other';
+    if (!result.success) {
+      // Keep everything the user typed so they can simply press save again
+      setExpenseSaveError('השמירה נכשלה. הפרטים נשארו בטופס, אפשר לנסות שוב.');
+      return;
+    }
+
+    // Only attach or save a document to the pouch if this category supports documents
+    const alreadyHasDoc = Boolean(docId && tripDocuments.some((d) => d.id === docId));
+    if (effectiveAttachmentUrl && docId && !alreadyHasDoc) {
+      const expenseId = result.id;
+      const docCategory = selectedAddCategory.docCategory || 'other';
       const docName = expenseDesc.trim() || (
-        expenseCategory === 'טיסות' ? `כרטיס טיסה - ${activeTrip?.destination || ''}` :
-        expenseCategory === 'מלונות' ? `אישור מלון - ${activeTrip?.destination || ''}` :
+        expenseCategoryId === 'flights' ? `כרטיס טיסה - ${activeTrip?.destination || ''}` :
+        expenseCategoryId === 'hotels' ? `אישור מלון - ${activeTrip?.destination || ''}` :
         `קבלה - ${expenseCategory}`
       );
 
@@ -375,109 +618,138 @@ export default function TravelPage() {
         fileType: attachmentFileType,
         fileName: attachmentFileName || (attachmentFileType === 'pdf' ? `${docName}.pdf` : `${docName}.jpg`),
         fileSize: attachmentFileSize,
-        dataUrl: attachmentDataUrl,
+        dataUrl: effectiveAttachmentUrl,
         uploadedAt: new Date().toISOString(),
         notes: expenseNotes.trim() || undefined,
         price: priceNum,
         linkedExpenseId: expenseId,
         dates: {
-          departure: expenseCategory === 'טיסות' ? flightDep || undefined : undefined,
-          arrival: expenseCategory === 'טיסות' ? flightArr || undefined : undefined,
-          checkIn: expenseCategory === 'מלונות' ? hotelCheckIn || undefined : undefined,
-          checkOut: expenseCategory === 'מלונות' ? hotelCheckOut || undefined : undefined
+          departure: expenseCategoryId === 'flights' ? flightDep || undefined : undefined,
+          arrival: expenseCategoryId === 'flights' ? flightArr || undefined : undefined,
+          checkIn: expenseCategoryId === 'hotels' ? hotelCheckIn || undefined : undefined,
+          checkOut: expenseCategoryId === 'hotels' ? hotelCheckOut || undefined : undefined
         }
       };
 
       addTripDocument(activeTripId, newDoc);
     }
 
-    addTripExpense(activeTripId, {
-      id: expenseId,
-      amount: priceNum,
-      category: expenseCategory,
-      description: expenseDesc.trim(),
-      notes: expenseNotes.trim() || undefined,
-      departureDate: expenseCategory === 'טיסות' ? flightDep || undefined : undefined,
-      arrivalDate: expenseCategory === 'טיסות' ? flightArr || undefined : undefined,
-      checkInDate: expenseCategory === 'מלונות' ? hotelCheckIn || undefined : undefined,
-      checkOutDate: expenseCategory === 'מלונות' ? hotelCheckOut || undefined : undefined,
-      hasAttachment: !!attachmentDataUrl,
-      documentId: docId,
-      attachment: attachmentDataUrl ? {
-        fileName: attachmentFileName,
-        fileType: attachmentFileType,
-        fileSize: attachmentFileSize,
-        dataUrl: attachmentDataUrl
-      } : undefined
-    });
+    showSaveConfirmation(
+      result.id,
+      undefined,
+      'ההוצאה נוספה!',
+      `₪${priceNum.toLocaleString('he-IL')} • ${expenseCategory} • ירדו מהתקציב`
+    );
 
     // Reset Form
+    setExpenseDraftId('');
+    setExpenseSaveError('');
+    setExpenseDate(todayYmd());
     setExpenseAmount('');
-    setExpenseCategory('טיסות');
+    setExpenseCategoryId('flights');
+    setPendingAddCategorySwitch(null);
     setExpenseDesc('');
     setExpenseNotes('');
     setFlightDep('');
     setFlightArr('');
     setHotelCheckIn('');
     setHotelCheckOut('');
-    setAttachmentDataUrl('');
-    setAttachmentFileName('');
-    setAttachmentFileSize(0);
-    setAttachmentError('');
+    clearAddDraftAttachment();
     setIsExpenseOpen(false);
   };
 
-  const handleOpenEditExpense = (expense: any) => {
+  const handleOpenEditExpense = (expense: TripExpenseView & {
+    attachment?: {
+      dataUrl?: string;
+      fileName?: string;
+      fileType?: 'pdf' | 'image';
+      fileSize?: number;
+    };
+  }) => {
+    const resolvedCategory = resolveTravelCategoryDef(expense.categoryId || expense.category);
     setEditingExpenseId(expense.id);
+    setEditExpenseDate(isoToYmd(expense.date));
+    setEditExpenseDocId(expense.documentId);
     setEditExpenseAmount(String(expense.amount));
-    setEditExpenseCategory(expense.category || '');
+    setEditExpenseCategoryId(resolvedCategory.id);
     setEditExpenseDesc(expense.description || '');
     setEditExpenseNotes(expense.notes || '');
     setEditFlightDep(expense.departureDate || '');
     setEditFlightArr(expense.arrivalDate || '');
     setEditHotelCheckIn(expense.checkInDate || '');
     setEditHotelCheckOut(expense.checkOutDate || '');
+    setEditHasNewDraftAttachment(false);
+    setPendingEditCategorySwitch(null);
 
-    if (expense.attachment) {
-      setEditAttachmentDataUrl(expense.attachment.dataUrl || '');
-      setEditAttachmentFileName(expense.attachment.fileName || '');
-      setEditAttachmentFileType(expense.attachment.fileType || 'image');
-      setEditAttachmentFileSize(expense.attachment.fileSize || 0);
-    } else {
-      setEditAttachmentDataUrl('');
-      setEditAttachmentFileName('');
-      setEditAttachmentFileType('image');
-      setEditAttachmentFileSize(0);
-    }
+    const linkedDoc = getExpenseDocument(expense);
+    setEditLinkedDocSnapshot(linkedDoc);
+
+    // The document itself lives in the trip pouch; the expense only links to it
+    setEditAttachmentDataUrl('');
+    setEditAttachmentFileName('');
+    setEditAttachmentFileType('image');
+    setEditAttachmentFileSize(0);
   };
 
   const handleSaveEditExpense = () => {
     if (!activeTripId || !editingExpenseId || !editExpenseAmount || !editExpenseCategory) return;
-    
+
+    const parsedAmount = parseFloat(editExpenseAmount);
+    if (!(parsedAmount > 0)) return;
+    const allowNewDraft = categorySupportsDocument(editExpenseCategoryId);
+
+    // Resolve which pouch document stays linked to the expense
+    let documentId: string | undefined = editLinkedDocSnapshot ? editExpenseDocId : undefined;
+    if (editHasNewDraftAttachment && editAttachmentDataUrl && allowNewDraft) {
+      documentId = `doc-${newDraftId()}`;
+      const docName = editExpenseDesc.trim() || `קבלה - ${editExpenseCategory}`;
+      addTripDocument(activeTripId, {
+        id: documentId,
+        name: docName,
+        category: selectedEditCategory.docCategory || 'other',
+        fileType: editAttachmentFileType,
+        fileName: editAttachmentFileName || (editAttachmentFileType === 'pdf' ? `${docName}.pdf` : `${docName}.jpg`),
+        fileSize: editAttachmentFileSize,
+        dataUrl: editAttachmentDataUrl,
+        uploadedAt: new Date().toISOString(),
+        notes: editExpenseNotes.trim() || undefined,
+        price: parsedAmount,
+        linkedExpenseId: editingExpenseId,
+        dates: {
+          departure: editExpenseCategoryId === 'flights' ? editFlightDep || undefined : undefined,
+          arrival: editExpenseCategoryId === 'flights' ? editFlightArr || undefined : undefined,
+          checkIn: editExpenseCategoryId === 'hotels' ? editHotelCheckIn || undefined : undefined,
+          checkOut: editExpenseCategoryId === 'hotels' ? editHotelCheckOut || undefined : undefined
+        }
+      } as any);
+    }
+
+    const editSinceIso = new Date().toISOString();
     updateTripExpense(activeTripId, editingExpenseId, {
-      amount: parseFloat(editExpenseAmount),
-      category: editExpenseCategory,
+      amount: parsedAmount,
+      categoryId: editExpenseCategoryId,
       description: editExpenseDesc.trim(),
       notes: editExpenseNotes.trim() || undefined,
-      departureDate: editExpenseCategory === 'טיסות' ? editFlightDep || undefined : undefined,
-      arrivalDate: editExpenseCategory === 'טיסות' ? editFlightArr || undefined : undefined,
-      checkInDate: editExpenseCategory === 'מלונות' ? editHotelCheckIn || undefined : undefined,
-      checkOutDate: editExpenseCategory === 'מלונות' ? editHotelCheckOut || undefined : undefined,
-      hasAttachment: !!editAttachmentDataUrl,
-      attachment: editAttachmentDataUrl ? {
-        fileName: editAttachmentFileName,
-        fileType: editAttachmentFileType,
-        fileSize: editAttachmentFileSize,
-        dataUrl: editAttachmentDataUrl
-      } : undefined
+      date: editExpenseDate || undefined,
+      departureDate: editExpenseCategoryId === 'flights' ? editFlightDep || undefined : undefined,
+      arrivalDate: editExpenseCategoryId === 'flights' ? editFlightArr || undefined : undefined,
+      checkInDate: editExpenseCategoryId === 'hotels' ? editHotelCheckIn || undefined : undefined,
+      checkOutDate: editExpenseCategoryId === 'hotels' ? editHotelCheckOut || undefined : undefined,
+      documentId
     });
+    showSaveConfirmation(editingExpenseId, editSinceIso, 'ההוצאה עודכנה!', `₪${parsedAmount.toLocaleString('he-IL')} • ${editExpenseCategory}`);
+    setPendingEditCategorySwitch(null);
+    setEditHasNewDraftAttachment(false);
+    setEditLinkedDocSnapshot(null);
+    setEditExpenseDocId(undefined);
     setEditingExpenseId(null);
   };
 
-  const handleDeleteExpense = (expenseId: number) => {
+  const handleDeleteExpense = (expenseId: string) => {
     if (!activeTripId) return;
     if (window.confirm('האם למחוק הוצאה זו?')) {
       deleteTripExpense(activeTripId, expenseId);
+      showToast('ההוצאה נמחקה');
     }
   };
 
@@ -531,9 +803,10 @@ export default function TravelPage() {
     daysLength = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
     if (isNaN(daysLength) || daysLength <= 0) daysLength = 1;
     
-    const curExpenses = Array.isArray(activeTrip.expenses) ? activeTrip.expenses : [];
-    totalSpent = curExpenses.reduce((s: number, e: any) => s + (Number(e.amount) || 0), 0);
-    remainingBudget = activeTrip.budget - totalSpent;
+    const curExpenses: TripExpenseView[] = Array.isArray(activeTrip.expenses) ? activeTrip.expenses : [];
+    const summary = summarizeTrip(activeTrip.budget, curExpenses);
+    totalSpent = summary.totalSpent;
+    remainingBudget = summary.remaining;
     dailyBudget = remainingBudget / daysLength;
   }
 
@@ -556,49 +829,45 @@ export default function TravelPage() {
           subtitle={`${daysLength} ימים`}
           icon={<Plane className="text-blue-600 shrink-0" size={20} />}
           onBack={() => setActiveTripId(null)}
-          action={
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <button 
+          inlineControls={true}
+          controls={
+            <div
+              className="flex items-center gap-1.5 sm:gap-2 flex-wrap"
+              role="group"
+              aria-label="פעולות לטיול"
+            >
+              <button
                 type="button"
                 onClick={() => setIsPouchOpen(true)}
-                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700 px-3 py-2 rounded-xl hover:bg-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/40"
-                title="פאוץ' מסמכים לחו״ל"
-                aria-label="פאוץ' מסמכים לחו״ל"
+                className="c2s-btn-tap min-h-[42px] bg-gradient-to-r from-slate-900 to-slate-800 text-white border border-slate-700 px-3 py-2 rounded-xl hover:bg-slate-700 font-bold text-xs transition-all inline-flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/40 shrink-0"
+                title="פאוץ' אישי ומסמכי טיול"
+                aria-label={`פאוץ' אישי (${tripDocuments.length} מסמכים)`}
               >
-                <span>👝</span>
-                <span className="hidden sm:inline">פאוץ&apos; מסמכים</span>
+                <span aria-hidden="true">👝</span>
+                <span>פאוץ&apos; אישי</span>
                 <span className="bg-blue-500/30 text-blue-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums">
                   {tripDocuments.length}
                 </span>
               </button>
-              <button 
+              <button
                 type="button"
                 onClick={(e) => handleOpenEditTrip(activeTrip, e)}
-                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] min-w-[40px] text-slate-700 bg-white border border-slate-200/90 px-3 py-2 rounded-xl hover:bg-slate-50 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
-                title="ערוך תקציב ויעד"
-                aria-label="ערוך תקציב ויעד"
+                className="c2s-btn-tap min-h-[42px] min-w-[42px] text-slate-700 bg-white border border-slate-200/90 px-2.5 sm:px-3 py-2 rounded-xl hover:bg-slate-50 font-bold text-xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 shrink-0"
+                title="ערוך פרטי טיול ותקציב"
+                aria-label="ערוך פרטי טיול ותקציב"
               >
-                <Edit2 size={14} />
+                <Edit2 size={15} aria-hidden="true" />
                 <span className="hidden sm:inline">עריכה</span>
               </button>
-              <button 
+              <button
                 type="button"
                 onClick={(e) => handleDeleteTrip(activeTrip.id, activeTrip.destination, e)}
-                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] min-w-[40px] text-rose-600 border border-rose-200 bg-rose-50/70 px-3 py-2 rounded-xl hover:bg-rose-100 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30"
-                title="מחק יעד"
-                aria-label="מחק יעד"
+                className="c2s-btn-tap min-h-[42px] min-w-[42px] text-rose-600 border border-rose-200 bg-rose-50/70 px-2.5 sm:px-3 py-2 rounded-xl hover:bg-rose-100 font-bold text-xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 shrink-0"
+                title="מחק טיול"
+                aria-label="מחק טיול"
               >
-                <Trash2 size={14} />
+                <Trash2 size={15} aria-hidden="true" />
                 <span className="hidden sm:inline">מחיקה</span>
-              </button>
-              <button 
-                type="button"
-                onClick={() => setActiveTripId(null)}
-                className="c2s-btn-tap min-h-[40px] sm:min-h-[42px] min-w-[40px] text-blue-600 border border-blue-200 bg-blue-50/70 px-3 py-2 rounded-xl hover:bg-blue-100 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
-                aria-label="חזור ליעדים"
-              >
-                <ArrowRight size={14} />
-                <span className="hidden sm:inline">חזור ליעדים</span>
               </button>
             </div>
           }
@@ -783,153 +1052,28 @@ export default function TravelPage() {
             </button>
           </div>
 
-          {/* Expenses Breakdown Card */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
-            <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Wallet size={18} className="text-blue-600 shrink-0" />
-                <h3 className="font-black text-slate-900 text-xs sm:text-base truncate">
-                  פירוט הוצאות ({activeTrip.destination})
-                </h3>
-              </div>
-              <span className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
-                {activeTrip.expenses?.length || 0} הוצאות
-              </span>
-            </div>
-
-            <div className="p-0">
-              {(!activeTrip.expenses || activeTrip.expenses.length === 0) ? (
-                <div className="text-center py-12 px-4 text-slate-500 text-xs sm:text-sm flex flex-col items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
-                    <Wallet size={20} />
-                  </div>
-                  <p className="font-bold text-slate-700">אין הוצאות רשומות ביעד זה עדיין</p>
-                  <button
-                    type="button"
-                    onClick={() => setIsExpenseOpen(true)}
-                    className="c2s-btn-tap min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer"
-                  >
-                    + הוסף הוצאת טיול ראשונה
-                  </button>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {activeTrip.expenses.slice().reverse().map((exp: any) => {
-                    const linkedDoc = getExpenseDocument(exp);
-
-                    return (
-                      <div 
-                        key={exp.id} 
-                        className="flex justify-between items-center p-3.5 sm:p-4 hover:bg-slate-50/80 transition-colors group gap-2"
-                      >
-                        <div className="min-w-0 flex-1 pr-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="font-bold text-xs sm:text-sm text-slate-900 truncate">
-                              {exp.category}
-                            </p>
-                            {exp.description && (
-                              <span className="text-xs text-slate-600 font-medium truncate">
-                                • {exp.description}
-                              </span>
-                            )}
-                            {/* Clickable Attachment Badge */}
-                            {linkedDoc && (
-                              <button
-                                type="button"
-                                onClick={() => setViewerDoc(linkedDoc)}
-                                className="c2s-btn-tap min-h-[30px] inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                                title="לחץ לצפייה בכרטיס / שובר המצורף"
-                              >
-                                <Paperclip size={11} className="text-blue-600" />
-                                <span>{exp.category === 'טיסות' ? 'כרטיס טיסה' : exp.category === 'מלונות' ? 'שובר מלון' : 'מסמך מצורף'}</span>
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Extra Flight / Hotel Dates */}
-                          {(exp.departureDate || exp.checkInDate) && (
-                            <p className="text-[11px] text-slate-500 truncate mt-1 flex items-center gap-2 flex-wrap tabular-nums">
-                              {exp.departureDate && <span>🛫 המראה: <span dir="ltr">{exp.departureDate}</span></span>}
-                              {exp.arrivalDate && <span>🛬 נחיתה: <span dir="ltr">{exp.arrivalDate}</span></span>}
-                              {exp.checkInDate && <span>🏨 צ׳ק-אין: <span dir="ltr">{exp.checkInDate}</span></span>}
-                              {exp.checkOutDate && <span>🚪 צ׳ק-אאוט: <span dir="ltr">{exp.checkOutDate}</span></span>}
-                            </p>
-                          )}
-
-                          {exp.notes && (
-                            <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                              הערה: {exp.notes}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                          <span className="font-black text-xs sm:text-base text-rose-600 tabular-nums" dir="ltr">
-                            -₪{(Number(exp.amount) || 0).toLocaleString()}
-                          </span>
-
-                          {/* Action Buttons: View, Edit & Delete */}
-                          <div className="flex items-center gap-1 border-r border-slate-200 pr-1.5 sm:pr-2">
-                            {linkedDoc && (
-                              <button
-                                type="button"
-                                onClick={() => setViewerDoc(linkedDoc)}
-                                className="c2s-btn-tap min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
-                                title="צפה במסמך המצורף"
-                                aria-label="צפה במסמך המצורף"
-                              >
-                                <Eye size={15} />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditExpense(exp)}
-                              className="c2s-btn-tap min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
-                              title="ערוך הוצאה"
-                              aria-label={`ערוך הוצאה ${exp.description || exp.category}`}
-                            >
-                              <Edit2 size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteExpense(exp.id)}
-                              className="c2s-btn-tap min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-                              title="מחק הוצאה"
-                              aria-label={`מחק הוצאה ${exp.description || exp.category}`}
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Total Spent Footer */}
-            {activeTrip.expenses && activeTrip.expenses.length > 0 && (
-              <div className="p-3.5 sm:p-4 bg-slate-50/80 border-t border-slate-100 flex justify-between items-center text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
-                <span>סך כל ההוצאות בטיול:</span>
-                <span className="font-black text-slate-900 text-sm sm:text-base" dir="ltr">
-                  ₪{totalSpent.toLocaleString()}
-                </span>
-              </div>
-            )}
-          </div>
+          {/* Expenses by category (same design as the Analytics tab donut) */}
+          <TripCategoryBreakdown
+            key={activeTrip.id}
+            expenses={Array.isArray(activeTrip.expenses) ? activeTrip.expenses : []}
+            onAdd={() => setIsExpenseOpen(true)}
+            onEdit={(exp) => handleOpenEditExpense(exp)}
+            onDelete={(id) => handleDeleteExpense(id)}
+            getDocument={(exp) => getExpenseDocument(exp)}
+            onViewDocument={(d) => setViewerDoc(d)}
+          />
         </div>
       )}
 
       {/* New Trip Modal */}
       {isNewTripOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          className="c2s-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <h2 className="font-black text-slate-900 text-sm sm:text-base">יעד טיול חדש</h2>
               <button
@@ -1082,12 +1226,12 @@ export default function TravelPage() {
       {/* Edit Trip Modal */}
       {isEditTripOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          className="c2s-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <h2 className="font-black text-slate-900 text-sm sm:text-base">עריכת תקציב ויעד</h2>
               <button
@@ -1235,26 +1379,29 @@ export default function TravelPage() {
       {/* Add Expense Modal with Flight & Hotel Dedicated Inputs & File Attachment */}
       {isExpenseOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          className="c2s-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <div className="flex items-center gap-2">
-                {expenseCategory === 'טיסות' ? <Plane className="text-blue-600" size={18} /> :
-                 expenseCategory === 'מלונות' ? <Hotel className="text-indigo-600" size={18} /> :
+                {expenseCategoryId === 'flights' ? <Plane className="text-blue-600" size={18} /> :
+                 expenseCategoryId === 'hotels' ? <Hotel className="text-indigo-600" size={18} /> :
                  <Wallet className="text-blue-600" size={18} />}
                 <h2 className="font-black text-slate-900 text-sm sm:text-base">
-                  {expenseCategory === 'טיסות' ? 'הוספת טיסה וכרטיס' :
-                   expenseCategory === 'מלונות' ? 'הוספת מלון ואישור הזמנה' :
+                  {expenseCategoryId === 'flights' ? 'הוספת טיסה וכרטיס' :
+                   expenseCategoryId === 'hotels' ? 'הוספת מלון ואישור הזמנה' :
                    'הוספת הוצאה בחו"ל'}
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setIsExpenseOpen(false)}
+                onClick={() => {
+                  setPendingAddCategorySwitch(null);
+                  setIsExpenseOpen(false);
+                }}
                 className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
                 aria-label="סגור"
               >
@@ -1270,16 +1417,48 @@ export default function TravelPage() {
                   {expenseCategories.map(cat => (
                     <button 
                       type="button"
-                      key={cat.name} 
-                      onClick={() => setExpenseCategory(cat.name)}
+                      key={cat.id} 
+                      onClick={() => handleSelectAddCategory(cat.id)}
                       className={`c2s-btn-tap min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer active:scale-[0.97] ${
-                        expenseCategory === cat.name ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        expenseCategoryId === cat.id ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
                       {cat.icon} {cat.name}
                     </button>
                   ))}
                 </div>
+
+                {/* Confirmation Prompt When Switching Away With an Attached Draft File */}
+                {pendingAddCategorySwitch && (
+                  <div
+                    role="alertdialog"
+                    aria-label="אישור הסרת קובץ מצורף"
+                    className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-300/90 text-amber-950 space-y-2.5 animate-in fade-in duration-150"
+                  >
+                    <p className="text-xs font-bold leading-relaxed flex items-start gap-2">
+                      <AlertCircle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        בקטגוריה &quot;{getTravelCategoryById(pendingAddCategorySwitch).name}&quot; לא ניתן לצרף מסמך. להסיר את הקובץ ({attachmentFileName || 'מסמך'}) מהטיוטה ולעבור קטגוריה?
+                      </span>
+                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={confirmAddCategorySwitch}
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        הסר קובץ ועבור קטגוריה
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingAddCategorySwitch(null)}
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        הישאר בקטגוריה הנוכחית
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Price / Amount */}
@@ -1296,6 +1475,18 @@ export default function TravelPage() {
                   placeholder="250"
                   autoFocus
                   className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                  dir="ltr"
+                />
+              </div>
+
+              {/* Expense date */}
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">תאריך ההוצאה</label>
+                <input
+                  type="date"
+                  value={expenseDate}
+                  onChange={e => setExpenseDate(e.target.value)}
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                   dir="ltr"
                 />
               </div>
@@ -1404,88 +1595,89 @@ export default function TravelPage() {
                 />
               </div>
 
-              {/* PDF or Image Attachment Box */}
-              <div>
-                <label className="text-xs font-bold text-slate-700 flex items-center justify-between mb-1.5">
-                  <span className="flex items-center gap-1.5">
-                    <Paperclip size={14} className="text-blue-600" />
-                    <span>
-                      {expenseCategory === 'טיסות' ? 'צרף כרטיס טיסה / כרטיס עלייה למטוס' :
-                       expenseCategory === 'מלונות' ? 'צרף אישור הזמנה (Reservation) / שובר' :
-                       'צרף קבלה או מסמך (אופציונלי)'}
+              {/* PDF or Image Attachment Box — Only rendered for supported categories */}
+              {supportsAddDocument && (
+                <div>
+                  <label className="text-xs font-bold text-slate-700 flex items-center justify-between gap-2 mb-1.5">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <Paperclip size={14} className="text-blue-600 shrink-0" />
+                      <span>{selectedAddCategory.documentLabel}</span>
                     </span>
-                  </span>
-                  <span className="text-[11px] text-slate-500">PDF או תמונה</span>
-                </label>
+                    <span className="text-[11px] text-slate-500 shrink-0">אופציונלי • PDF או תמונה</span>
+                  </label>
 
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,application/pdf"
-                  onChange={(e) => handleFileUploadForExpense(e, false)}
-                  className="hidden"
-                />
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={(e) => handleFileUploadForExpense(e, false)}
+                    className="hidden"
+                  />
 
-                {attachmentDataUrl ? (
-                  <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                        {attachmentFileType === 'pdf' ? <FileText size={16} /> : <FileCheck size={16} />}
+                  {attachmentDataUrl ? (
+                    <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                          {attachmentFileType === 'pdf' ? <FileText size={16} /> : <FileCheck size={16} />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold text-xs text-slate-900 truncate">{attachmentFileName}</p>
+                          <p className="text-[10px] text-slate-500 tabular-nums">{attachmentFileType === 'pdf' ? 'מסמך PDF' : 'תמונה'} • {formatFileSize(attachmentFileSize)}</p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="font-bold text-xs text-slate-900 truncate">{attachmentFileName}</p>
-                        <p className="text-[10px] text-slate-500 tabular-nums">{attachmentFileType === 'pdf' ? 'מסמך PDF' : 'תמונה'} • {formatFileSize(attachmentFileSize)}</p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="min-h-[36px] text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg cursor-pointer"
+                        >
+                          החלף
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearAddDraftAttachment}
+                          className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                          aria-label="הסר קובץ מצורף"
+                        >
+                          <X size={16} />
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="min-h-[36px] text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg cursor-pointer"
-                      >
-                        החלף
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAttachmentDataUrl('');
-                          setAttachmentFileName('');
-                          setAttachmentFileSize(0);
-                        }}
-                        className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                        aria-label="הסר קובץ מצורף"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="c2s-btn-tap w-full min-h-[52px] border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/40 rounded-2xl p-3.5 text-center transition-colors flex items-center justify-center gap-2 cursor-pointer text-slate-600"
-                  >
-                    <Upload size={16} className="text-blue-600" />
-                    <span className="text-xs font-bold">
-                      {isUploadingAttachment ? 'מעלה ומעבד קובץ...' : 'לחץ להעלאת קובץ PDF או תמונה'}
-                    </span>
-                  </button>
-                )}
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="c2s-btn-tap w-full min-h-[52px] border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/40 rounded-2xl p-3.5 text-center transition-colors flex items-center justify-center gap-2 cursor-pointer text-slate-600"
+                    >
+                      <Upload size={16} className="text-blue-600" />
+                      <span className="text-xs font-bold">
+                        {isUploadingAttachment ? 'מעלה ומעבד קובץ...' : 'לחץ להעלאת קובץ PDF או תמונה'}
+                      </span>
+                    </button>
+                  )}
 
-                {attachmentError && (
-                  <p className="text-xs text-rose-600 font-bold mt-1.5 flex items-center gap-1">
-                    <AlertCircle size={13} />
-                    <span>{attachmentError}</span>
-                  </p>
-                )}
-                
-                {attachmentDataUrl && (
-                  <p className="text-[11px] text-blue-600 mt-1.5 flex items-center gap-1">
-                    <span>💡</span>
-                    <span>הקובץ יישמר אוטומטית גם בתוך פאוץ׳ המסמכים של הטיול!</span>
-                  </p>
-                )}
-              </div>
+                  {attachmentError && (
+                    <p className="text-xs text-rose-600 font-bold mt-1.5 flex items-center gap-1">
+                      <AlertCircle size={13} />
+                      <span>{attachmentError}</span>
+                    </p>
+                  )}
+
+                  {attachmentDataUrl && (
+                    <p className="text-[11px] text-blue-600 mt-1.5 flex items-center gap-1">
+                      <span>💡</span>
+                      <span>הקובץ יישמר אוטומטית גם בתוך פאוץ׳ המסמכים של הטיול!</span>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {expenseSaveError && (
+                <div role="alert" className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-start gap-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <span>{expenseSaveError}</span>
+                </div>
+              )}
 
               <button 
                 type="button"
@@ -1503,17 +1695,22 @@ export default function TravelPage() {
       {/* Edit Expense Modal */}
       {editingExpenseId !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
+          className="c2s-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-sm sm:max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <h2 className="font-black text-slate-900 text-sm sm:text-base">עריכת הוצאה</h2>
               <button
                 type="button"
-                onClick={() => setEditingExpenseId(null)}
+                onClick={() => {
+                  setPendingEditCategorySwitch(null);
+                  setEditHasNewDraftAttachment(false);
+                  setEditLinkedDocSnapshot(null);
+                  setEditingExpenseId(null);
+                }}
                 className="c2s-btn-tap min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
                 aria-label="סגור"
               >
@@ -1522,12 +1719,71 @@ export default function TravelPage() {
             </div>
             <div className="p-4 sm:p-5 space-y-4">
               <div>
+                <label className="text-xs font-bold text-slate-700 mb-1.5 block">קטגוריה</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {expenseCategories.map(cat => (
+                    <button 
+                      type="button"
+                      key={cat.id} 
+                      onClick={() => handleSelectEditCategory(cat.id)}
+                      className={`c2s-btn-tap min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer active:scale-[0.97] ${
+                        editExpenseCategoryId === cat.id ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {cat.icon} {cat.name}
+                    </button>
+                  ))}
+                </div>
+
+                {pendingEditCategorySwitch && (
+                  <div
+                    role="alertdialog"
+                    aria-label="אישור הסרת קובץ מצורף"
+                    className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-300/90 text-amber-950 space-y-2.5 animate-in fade-in duration-150"
+                  >
+                    <p className="text-xs font-bold leading-relaxed flex items-start gap-2">
+                      <AlertCircle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        בקטגוריה &quot;{getTravelCategoryById(pendingEditCategorySwitch).name}&quot; לא ניתן לצרף מסמך חדש. להסיר את הקובץ ({editAttachmentFileName || 'טיוטה'}) ולהחליף קטגוריה?
+                      </span>
+                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={confirmEditCategorySwitch}
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        הסר קובץ ועבור קטגוריה
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingEditCategorySwitch(null)}
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        הישאר בקטגוריה הנוכחית
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1.5">סכום (₪)</label>
                 <input 
                   type="number" 
                   value={editExpenseAmount} 
                   onChange={e => setEditExpenseAmount(e.target.value)} 
                   className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base font-black text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" 
+                  dir="ltr"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">תאריך ההוצאה</label>
+                <input
+                  type="date"
+                  value={editExpenseDate}
+                  onChange={e => setEditExpenseDate(e.target.value)}
+                  className="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 tabular-nums focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
                   dir="ltr"
                 />
               </div>
@@ -1542,7 +1798,7 @@ export default function TravelPage() {
               </div>
 
               {/* Flight Specific Dates */}
-              {editExpenseCategory === 'טיסות' && (
+              {editExpenseCategoryId === 'flights' && (
                 <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-2xl space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <div className="min-w-0">
@@ -1576,7 +1832,7 @@ export default function TravelPage() {
               )}
 
               {/* Hotel Specific Dates */}
-              {editExpenseCategory === 'מלונות' && (
+              {editExpenseCategoryId === 'hotels' && (
                 <div className="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-2xl space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <div className="min-w-0">
@@ -1619,79 +1875,123 @@ export default function TravelPage() {
                 />
               </div>
 
-              {/* Attachment in Edit */}
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5">מסמך מצורף</label>
-                <input
-                  ref={editFileInputRef}
-                  type="file"
-                  accept="image/*,application/pdf"
-                  onChange={(e) => handleFileUploadForExpense(e, true)}
-                  className="hidden"
-                />
+              {/* Conditional Attachment Section in Edit Modal */}
+              {supportsEditDocument ? (
+                <div>
+                  <label className="text-xs font-bold text-slate-700 flex items-center justify-between gap-2 mb-1.5">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <Paperclip size={14} className="text-blue-600 shrink-0" />
+                      <span>{selectedEditCategory.documentLabel}</span>
+                    </span>
+                    <span className="text-[11px] text-slate-500 shrink-0">אופציונלי • PDF או תמונה</span>
+                  </label>
+                  <input
+                    ref={editFileInputRef}
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={(e) => handleFileUploadForExpense(e, true)}
+                    className="hidden"
+                  />
 
-                {editAttachmentDataUrl ? (
-                  <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-2.5 rounded-xl gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-                        {editAttachmentFileType === 'pdf' ? <FileText size={16} /> : <FileCheck size={16} />}
+                  {editAttachmentDataUrl ? (
+                    <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-2.5 rounded-xl gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+                          {editAttachmentFileType === 'pdf' ? <FileText size={16} /> : <FileCheck size={16} />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold text-xs text-slate-900 truncate">{editAttachmentFileName}</p>
+                          <p className="text-[10px] text-slate-500">{editAttachmentFileType === 'pdf' ? 'PDF' : 'תמונה'}</p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="font-bold text-xs text-slate-900 truncate">{editAttachmentFileName}</p>
-                        <p className="text-[10px] text-slate-500">{editAttachmentFileType === 'pdf' ? 'PDF' : 'תמונה'}</p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => editFileInputRef.current?.click()}
+                          className="min-h-[36px] text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg cursor-pointer"
+                        >
+                          החלף
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditAttachmentDataUrl('');
+                            setEditAttachmentFileName('');
+                            setEditAttachmentFileSize(0);
+                            setEditHasNewDraftAttachment(false);
+                            setEditLinkedDocSnapshot(null);
+                            if (editFileInputRef.current) {
+                              editFileInputRef.current.value = '';
+                            }
+                          }}
+                          className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                          aria-label="הסר קובץ מצורף"
+                        >
+                          <X size={16} />
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => editFileInputRef.current?.click()}
-                        className="min-h-[36px] text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg cursor-pointer"
-                      >
-                        החלף
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditAttachmentDataUrl('');
-                          setEditAttachmentFileName('');
-                          setEditAttachmentFileSize(0);
-                        }}
-                        className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                        aria-label="הסר קובץ מצורף"
-                      >
-                        <X size={16} />
-                      </button>
+                  ) : editLinkedDocSnapshot ? (
+                    <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-2.5 rounded-xl gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+                          <FileText size={16} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold text-xs text-slate-900 truncate">{editLinkedDocSnapshot.fileName}</p>
+                          <p className="text-[10px] text-slate-500">שמור בפאוץ&apos; המסמכים</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setViewerDoc(editLinkedDocSnapshot)}
+                          className="min-h-[36px] text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg cursor-pointer"
+                        >
+                          צפה
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => editFileInputRef.current?.click()}
+                          className="min-h-[36px] text-xs font-bold text-slate-600 hover:bg-slate-200/70 px-2.5 py-1 rounded-lg cursor-pointer"
+                        >
+                          החלף
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => editFileInputRef.current?.click()}
+                      className="c2s-btn-tap w-full min-h-[48px] border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 rounded-2xl p-3 text-center flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer"
+                    >
+                      <Upload size={15} className="text-blue-600" />
+                      <span>{isEditUploadingAttachment ? 'מעלה...' : 'צרף קובץ PDF או תמונה'}</span>
+                    </button>
+                  )}
+                </div>
+              ) : !editHasNewDraftAttachment && editLinkedDocSnapshot ? (
+                /* Preserve access to already-saved historical documents on unsupported categories without showing upload UI */
+                <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-2.5 rounded-xl gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-slate-700 text-white flex items-center justify-center shrink-0">
+                      <FileText size={16} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-xs text-slate-900 truncate">{editLinkedDocSnapshot.fileName}</p>
+                      <p className="text-[10px] text-slate-500">מסמך היסטורי שמור</p>
                     </div>
                   </div>
-                ) : (
                   <button
                     type="button"
-                    onClick={() => editFileInputRef.current?.click()}
-                    className="c2s-btn-tap w-full min-h-[48px] border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 rounded-2xl p-3 text-center flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer"
+                    onClick={() => setViewerDoc(editLinkedDocSnapshot)}
+                    className="min-h-[36px] px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
-                    <Upload size={15} className="text-blue-600" />
-                    <span>{isEditUploadingAttachment ? 'מעלה...' : 'צרף קובץ PDF או תמונה'}</span>
+                    <Eye size={14} />
+                    <span>צפה במסמך</span>
                   </button>
-                )}
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 mb-1.5 block">קטגוריה</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {expenseCategories.map(cat => (
-                    <button 
-                      type="button"
-                      key={cat.name} 
-                      onClick={() => setEditExpenseCategory(cat.name)}
-                      className={`c2s-btn-tap min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer active:scale-[0.97] ${
-                        editExpenseCategory === cat.name ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {cat.icon} {cat.name}
-                    </button>
-                  ))}
                 </div>
-              </div>
+              ) : null}
 
               <button 
                 type="button"
@@ -1724,10 +2024,42 @@ export default function TravelPage() {
           }}
           onAddExpense={(exp) => {
             if (activeTripId) {
-              addTripExpense(activeTripId, exp);
+              const res = addTripExpense(activeTripId, {
+                amount: Number(exp?.amount) || 0,
+                categoryId: exp?.categoryId || exp?.category,
+                description: exp?.description,
+                documentId: exp?.documentId,
+              });
+              if (res.success) {
+                showSaveConfirmation(res.id, undefined, 'ההוצאה נוספה!', `₪${(Number(exp?.amount) || 0).toLocaleString('he-IL')}`);
+              }
             }
           }}
         />
+      )}
+
+      {saveOverlay && (
+        <SaveConfirmOverlay
+          state={saveOverlay.state}
+          title={saveOverlay.title}
+          summary={saveOverlay.summary}
+          onClose={() => setSaveOverlay(null)}
+        />
+      )}
+
+      {/* Save confirmation */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-32px)] px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200 flex items-center gap-2"
+        >
+          <Check size={16} className="text-emerald-400 shrink-0" />
+          <span className="truncate">{toastMessage}</span>
+          {cloudSyncStatus === 'error' && (
+            <span className="text-amber-300 text-[11px] shrink-0">• נשמר במכשיר, יסונכרן לענן</span>
+          )}
+        </div>
       )}
 
       {/* Full-Screen Document Viewer */}

@@ -365,12 +365,12 @@ export default function SubscriptionPage() {
       {/* Cancellation Modal */}
       {showCancelModal && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+          className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
+          <div className="c2s-modal-card w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2 text-rose-600">
                 <AlertCircle size={22} className="shrink-0" />

@@ -143,7 +143,23 @@ function parseJsonResponse(rawText: string): any {
     .replace(/^```\s*/i, '')
     .replace(/```$/i, '')
     .trim();
-  return JSON.parse(cleanText);
+
+  try {
+    return JSON.parse(cleanText);
+  } catch {
+    const firstBracket = cleanText.indexOf('[');
+    const lastBracket = cleanText.lastIndexOf(']');
+    const firstBrace = cleanText.indexOf('{');
+    const lastBrace = cleanText.lastIndexOf('}');
+
+    if (firstBracket !== -1 && lastBracket > firstBracket && (firstBrace === -1 || firstBracket < firstBrace)) {
+      return JSON.parse(cleanText.slice(firstBracket, lastBracket + 1));
+    }
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(cleanText.slice(firstBrace, lastBrace + 1));
+    }
+    throw new Error('תגובת ה-AI אינה בפורמט JSON תקין.');
+  }
 }
 
 /**
@@ -210,7 +226,24 @@ export async function analyzeFinancialDocumentSecure(
     }
   }
 
-  // Strategy 2: Official Firebase AI Logic (GoogleAIBackend Free Tier, zero client Gemini key)
+  // Strategy 2: Firebase Cloud Function (Blaze server-side GEMINI_API_KEY)
+  try {
+    const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
+    const cloudRes: any = await analyzeDoc({
+      base64Data: payload.base64Data,
+      mimeType: hasBinaryContent ? mimeType : undefined,
+      textContent: payload.textContent,
+      documentType: payload.documentType
+    });
+
+    if (cloudRes?.data?.success && cloudRes.data.data !== undefined) {
+      return { success: true, data: cloudRes.data.data };
+    }
+  } catch (cloudErr) {
+    console.warn('Cloud Function AI scan fallback notice:', cloudErr);
+  }
+
+  // Strategy 3: Official Firebase AI Logic Fallback (GoogleAIBackend)
   try {
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     const prompt = selectPrompt(payload.documentType);
@@ -228,7 +261,7 @@ export async function analyzeFinancialDocumentSecure(
       parts.push(payload.textContent.slice(0, 60000));
     }
 
-    const candidateModels = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+    const candidateModels = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 
     for (const modelName of candidateModels) {
       try {
@@ -237,7 +270,8 @@ export async function analyzeFinancialDocumentSecure(
           generationConfig: {
             responseMimeType: 'application/json',
             temperature: 0.1,
-            topP: 0.95
+            topP: 0.95,
+            maxOutputTokens: 8192
           }
         });
         const result = await model.generateContent(parts);
@@ -254,19 +288,6 @@ export async function analyzeFinancialDocumentSecure(
     }
   } catch (aiLogicErr) {
     console.warn('Firebase AI Logic notice:', aiLogicErr);
-  }
-
-  // Strategy 3: Firebase Cloud Function Fallback (if Blaze is active)
-  const analyzeDoc = httpsCallable(functions, 'analyzeFinancialDocument');
-  const cloudRes: any = await analyzeDoc({
-    base64Data: payload.base64Data,
-    mimeType: hasBinaryContent ? mimeType : undefined,
-    textContent: payload.textContent,
-    documentType: payload.documentType
-  });
-
-  if (cloudRes?.data?.success && cloudRes.data.data !== undefined) {
-    return { success: true, data: cloudRes.data.data };
   }
 
   throw new Error('שירות ה-AI אינו זמין כרגע. אנא נסה שוב מאוחר יותר.');

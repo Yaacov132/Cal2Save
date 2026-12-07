@@ -8,6 +8,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 
 export type WishlistItem = {
   id: string;
@@ -23,6 +24,7 @@ export default function WishlistPage() {
 
   const [hourlyWage, setHourlyWage] = useState<string>('50'); // Net hourly wage default
   const [items, setItems] = useState<WishlistItem[]>([]);
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
   const [now, setNow] = useState(Date.now());
@@ -63,6 +65,19 @@ export default function WishlistPage() {
       const wishDocRef = doc(db, 'users', activeUid, 'data', 'wishlist');
       getDoc(wishDocRef)
         .then(snap => {
+          // Never let an older (or missing) cloud copy wipe a newer edit that is only on this device
+          let localCopy: any = null;
+          try {
+            const raw = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
+            localCopy = raw ? JSON.parse(raw) : null;
+          } catch {}
+          const timeOf = (v: any) => (typeof v === 'string' ? Date.parse(v) || 0 : 0);
+          const cloudTime = snap.exists() ? timeOf(snap.data()?.updatedAt) : 0;
+          if (localCopy && Array.isArray(localCopy.items) && timeOf(localCopy.updatedAt) > cloudTime
+            && (snap.exists() || localCopy.items.length > 0)) {
+            setDoc(wishDocRef, localCopy, { merge: true }).catch(err => console.warn('Wishlist Firestore re-sync notice:', err));
+            return;
+          }
           if (snap.exists()) {
             const data = snap.data();
             const validItems = (data.items || []).filter(
@@ -71,7 +86,7 @@ export default function WishlistPage() {
             setItems(validItems);
             if (data.hourlyWage) setHourlyWage(String(data.hourlyWage));
             if (typeof window !== 'undefined') {
-              localStorage.setItem(storageKey, JSON.stringify({ items: validItems, hourlyWage: data.hourlyWage || hourlyWage }));
+              localStorage.setItem(storageKey, JSON.stringify({ items: validItems, hourlyWage: data.hourlyWage || hourlyWage, updatedAt: data.updatedAt }));
             }
           } else {
             // New account: clean slate
@@ -90,7 +105,8 @@ export default function WishlistPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const saveWishlist = (newItems: WishlistItem[], wage?: string) => {
+  // Returns the Firestore write (resolves once the server acknowledged it); guests: device only
+  const saveWishlist = (newItems: WishlistItem[], wage?: string): Promise<void> => {
     setItems(newItems);
     const w = wage !== undefined ? wage : hourlyWage;
     const payload = { items: newItems, hourlyWage: w, updatedAt: new Date().toISOString() };
@@ -105,10 +121,15 @@ export default function WishlistPage() {
 
     if (activeUid) {
       const wishDocRef = doc(db, 'users', activeUid, 'data', 'wishlist');
-      setDoc(wishDocRef, payload, { merge: true }).catch(err => {
+      const write = setDoc(wishDocRef, payload, { merge: true });
+      write.catch(err => {
         console.warn('Wishlist Firestore save error:', err);
       });
+      return write;
     }
+    const deviceOnly = Promise.reject(new Error('no cloud account'));
+    deviceOnly.catch(() => {});
+    return deviceOnly;
   };
 
   const handleAdd = (e: React.FormEvent) => {
@@ -122,14 +143,14 @@ export default function WishlistPage() {
       ...items, 
       { id: Date.now().toString(), name: newItemName.trim(), price, addedAt: Date.now() }
     ];
-    saveWishlist(newItems);
+    confirmSave({ title: 'נוסף לרשימה!', summary: newItemName.trim(), write: saveWishlist(newItems) });
     setNewItemName('');
     setNewItemPrice('');
   };
 
   const removeItem = (id: string) => {
     const newItems = items.filter(item => item.id !== id);
-    saveWishlist(newItems);
+    confirmSave({ title: 'הרשימה עודכנה', write: saveWishlist(newItems) });
   };
 
   const wageNum = parseFloat(hourlyWage) || 1;
@@ -156,7 +177,8 @@ export default function WishlistPage() {
             value={hourlyWage} 
             onChange={e => {
               setHourlyWage(e.target.value);
-              saveWishlist(items, e.target.value);
+              // auto-saves while typing (no overlay per keystroke)
+              saveWishlist(items, e.target.value).catch(() => {});
             }}
             dir="ltr"
             className="bg-transparent w-full focus:outline-none font-bold text-base text-slate-800 tabular-nums"
@@ -275,6 +297,7 @@ export default function WishlistPage() {
           </div>
         )}
       </div>
+      {saveOverlay}
     </div>
   );
 }

@@ -82,7 +82,7 @@ export default function ExpenseReminderWatcher() {
 
   return (
     <div 
-      className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[9990] w-[94%] max-w-lg animate-in fade-in slide-in-from-bottom-5 duration-300 pointer-events-auto"
+      className="fixed c2s-above-nav md:bottom-6 left-1/2 -translate-x-1/2 z-[9990] w-[94%] max-w-lg animate-in fade-in slide-in-from-bottom-5 duration-300 pointer-events-auto"
       dir="rtl"
     >
       <div className="bg-gradient-to-r from-blue-900/95 via-indigo-900/95 to-slate-900/95 text-white p-4 rounded-2xl shadow-2xl border border-blue-500/40 backdrop-blur-md flex items-center justify-between gap-3">

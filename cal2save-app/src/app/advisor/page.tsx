@@ -28,17 +28,41 @@ import {
   LayoutDashboard,
   Calendar,
   Info,
-  UserCheck
+  UserCheck,
+  ChevronRight,
+  UserMinus,
+  Loader2,
+  Wallet
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useApp } from '@/context/TransactionContext';
 import AdvisorConnectExcelModal from '@/components/AdvisorConnectExcelModal';
+import AdvisorTasksPanel from '@/components/AdvisorTasksPanel';
 import {
   AdvisorClientSummary,
+  AdvisorClientMonth,
   getAdvisorClients,
+  subscribeAdvisorClients,
+  subscribeClientMonths,
+  currentMonthKey,
   updateAdvisorClientNote,
-  buildClientCheckInWhatsApp
+  buildClientCheckInWhatsApp,
+  describeAdvisorWriteError,
+  removeClientFromAdvisor
 } from '@/services/advisorClientsService';
+import AdvisorClientAnalysis from '@/components/AdvisorClientAnalysis';
+
+function formatMonthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  if (!y || !m) return month;
+  return new Date(y, m - 1, 1).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+}
+
+function formatSyncTime(iso?: string): string {
+  if (!iso) return 'טרם סונכרן';
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? 'טרם סונכרן' : d.toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' });
+}
 import { exportAdvisorExcel } from '@/services/advisorExcelService';
 
 export default function AdvisorPage() {
@@ -54,9 +78,16 @@ export default function AdvisorPage() {
   // Deep-dive inspection modal state
   const [selectedClient, setSelectedClient] = useState<AdvisorClientSummary | null>(null);
   const [isDeepDiveOpen, setIsDeepDiveOpen] = useState(false);
-  const [dossierMonth, setDossierMonth] = useState('2026-11');
+  const [dossierMonth, setDossierMonth] = useState(currentMonthKey());
+  const [clientMonths, setClientMonths] = useState<Record<string, AdvisorClientMonth>>({});
   const [editingNote, setEditingNote] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removedNotice, setRemovedNotice] = useState<string | null>(null);
 
   // Add client instructions modal
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
@@ -64,7 +95,10 @@ export default function AdvisorPage() {
   // Advisor Excel connection modal
   const [isExcelSettingsOpen, setIsExcelSettingsOpen] = useState(false);
 
-  const advisorCode = user?.advisorCode || (user?.username ? `ADV-${user.username.toUpperCase()}` : 'COACH-PRO');
+  // Only show a code that is actually registered in /advisors (it is generated automatically).
+  // A made-up fallback here used to show advisors a code that clients could not find.
+  const advisorCode = user?.advisorCode || '';
+  const advisorCodeLabel = advisorCode || 'יוצר קוד...';
   const advisorFirmName = user?.advisorFirm || (user?.displayName ? `${user.displayName} - ייעוץ כלכלי` : 'משרד ליווי וייעוץ פיננסי');
 
   // Route & Role Guard: redirect unauthenticated or non-advisor accounts away from client portal
@@ -74,11 +108,61 @@ export default function AdvisorPage() {
     }
   }, [authLoading, user, router]);
 
+  // Live client list: updates as soon as a client's app syncs
   useEffect(() => {
-    if (!authLoading && user?.uid && user?.isAdvisor) {
+    if (authLoading || !user?.uid || !user?.isAdvisor) return;
+    let unsub: (() => void) | null = null;
+    try {
+      unsub = subscribeAdvisorClients(user.uid, setClients);
+    } catch (e) {
+      console.warn('Advisor clients subscribe notice:', e);
       getAdvisorClients(user.uid).then(setClients);
     }
+    return () => { if (unsub) unsub(); };
   }, [authLoading, user?.uid, user?.isAdvisor]);
+
+  // Keep the open dossier in step with the live list
+  useEffect(() => {
+    if (!selectedClient) return;
+    const fresh = clients.find(c => c.id === selectedClient.id);
+    if (fresh && fresh !== selectedClient) setSelectedClient(fresh);
+  }, [clients]);
+
+  // Month history of the open client (live)
+  const openLinkId = isDeepDiveOpen && selectedClient?.clientUid ? selectedClient.id : null;
+  useEffect(() => {
+    if (!openLinkId) return;
+    return subscribeClientMonths(openLinkId, setClientMonths);
+  }, [openLinkId]);
+
+  const dossierMonthOptions = React.useMemo(() => {
+    const set = new Set<string>(Object.keys(clientMonths));
+    set.add(currentMonthKey());
+    if (selectedClient?.activeMonth) set.add(selectedClient.activeMonth);
+    return Array.from(set).sort().reverse();
+  }, [clientMonths, selectedClient?.activeMonth]);
+
+  // Data shown for the chosen month: month history first, then the link summary for its own month
+  const dossierView: AdvisorClientMonth | null = React.useMemo(() => {
+    if (!selectedClient) return null;
+    if (clientMonths[dossierMonth]) return clientMonths[dossierMonth];
+    if (dossierMonth === selectedClient.activeMonth) {
+      return {
+        month: dossierMonth,
+        totalIncome: selectedClient.totalIncome,
+        totalExpenses: selectedClient.totalExpenses,
+        netSavings: selectedClient.netSavings,
+        savingsRate: selectedClient.savingsRate ?? null,
+        budgetLimit: selectedClient.budgetLimit || 0,
+        budgetStatus: selectedClient.budgetStatus,
+        overBudgetAmount: selectedClient.overBudgetAmount || 0,
+        transactionsCount: selectedClient.transactionsCount,
+        categoryBreakdown: selectedClient.categoryBreakdown || [],
+        transactions: selectedClient.recentTransactions || []
+      };
+    }
+    return null;
+  }, [clientMonths, dossierMonth, selectedClient]);
 
   // Ensure existing advisors always have their code registered in /advisors/{advisorCode}
   const syncedRef = React.useRef<string | null>(null);
@@ -91,7 +175,8 @@ export default function AdvisorPage() {
   }, [user?.uid, user?.isAdvisor, user?.advisorCode]);
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(advisorCode);
+    if (!advisorCode) return;
+    navigator.clipboard.writeText(advisorCode).catch(() => {});
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2500);
   };
@@ -112,31 +197,121 @@ export default function AdvisorPage() {
   const totalManagedVolume = clients.reduce((sum, c) => sum + c.totalIncome, 0);
 
   // Handle client deep-dive
-  const handleOpenClient = (client: AdvisorClientSummary) => {
+  const handleOpenClient = (client: AdvisorClientSummary, fromUrl = false) => {
+    setConfirmRemove(false);
+    setRemoveError(null);
+    setRemovedNotice(null);
+    if (!fromUrl && typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('client', client.id);
+      window.history.pushState({ advisorClient: client.id }, '', url.toString());
+      window.scrollTo({ top: 0 });
+    }
     setSelectedClient(client);
-    setDossierMonth(client.activeMonth || '2026-11');
+    setDossierMonth(currentMonthKey());
+    setClientMonths({});
     setEditingNote(client.advisorNotes || '');
     setNoteSaved(false);
+    setNoteError(null);
     setIsDeepDiveOpen(true);
   };
 
+  // Close the client file. With pushState history, going back keeps the browser's back button in step.
+  const handleCloseClient = () => {
+    if (typeof window !== 'undefined' && new URL(window.location.href).searchParams.has('client')) {
+      if (window.history.state && window.history.state.advisorClient) {
+        window.history.back();
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.delete('client');
+      window.history.replaceState(null, '', url.toString());
+    }
+    setIsDeepDiveOpen(false);
+  };
+
+  // Browser back/forward: open or close the client file to match ?client=
+  useEffect(() => {
+    const onPop = () => {
+      const id = new URL(window.location.href).searchParams.get('client');
+      if (!id) { setIsDeepDiveOpen(false); return; }
+      const c = clients.find(x => x.id === id);
+      if (c) handleOpenClient(c, true);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [clients]);
+
+  // Opening /advisor?client=<id> directly (refresh or shared link) opens that client's file
+  const urlOpenedRef = React.useRef(false);
+  useEffect(() => {
+    if (urlOpenedRef.current || clients.length === 0 || typeof window === 'undefined') return;
+    const id = new URL(window.location.href).searchParams.get('client');
+    if (!id) return;
+    const c = clients.find(x => x.id === id);
+    if (c) {
+      urlOpenedRef.current = true;
+      handleOpenClient(c, true);
+    }
+  }, [clients]);
+
+  // Advisor removes the client from the advisor space: ends the link only (no data is deleted)
+  const handleRemoveClient = async () => {
+    if (!selectedClient || removing) return;
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      await removeClientFromAdvisor(selectedClient.id);
+      const name = selectedClient.name;
+      setClients(prev => prev.filter(c => c.id !== selectedClient.id));
+      setConfirmRemove(false);
+      handleCloseClient();
+      setRemovedNotice(`${name} הוסר/ה מרשימת הלקוחות שלך. הגישה לנתונים הופסקה, והנתונים של הלקוח נשארו אצלו.`);
+    } catch (err: any) {
+      console.warn('Remove client failed:', err);
+      setRemoveError('הלקוח לא הוסר. ' + describeAdvisorWriteError(err));
+    } finally {
+      setRemoving(false);
+    }
+  };
+
   const handleSaveNote = async () => {
-    if (!selectedClient) return;
-    await updateAdvisorClientNote(selectedClient.id, editingNote);
-    setClients(prev => prev.map(c => c.id === selectedClient.id ? { ...c, advisorNotes: editingNote } : c));
-    setNoteSaved(true);
-    setTimeout(() => setNoteSaved(false), 2500);
+    if (!selectedClient || noteSaving) return;
+    setNoteError(null);
+    setNoteSaving(true);
+    try {
+      // Real linked clients have a clientUid; demo families live only in local cache
+      await updateAdvisorClientNote(selectedClient.id, editingNote, Boolean(selectedClient.clientUid));
+      setClients(prev => prev.map(c => c.id === selectedClient.id ? { ...c, advisorNotes: editingNote } : c));
+      setSelectedClient(prev => prev ? { ...prev, advisorNotes: editingNote } : prev);
+      setNoteSaved(true);
+      setTimeout(() => setNoteSaved(false), 2500);
+    } catch (err: any) {
+      console.warn('Save advisor note failed:', err);
+      const code = String(err?.code || '');
+      const message = String(err?.message || '').slice(0, 160);
+      const raw = [code, message].filter(Boolean).join(': ');
+      setNoteError(
+        'ההערה לא נשמרה ולכן הלקוח לא יראה אותה. בדוק את החיבור ונסה שוב.\n' +
+        describeAdvisorWriteError(err) +
+        (raw ? ` [${raw}]` : '')
+      );
+    } finally {
+      setNoteSaving(false);
+    }
   };
 
   // Handle downloading client excel for the specified month
   const handleExportClientExcel = async (client: AdvisorClientSummary, targetMonthStr?: string) => {
-    const exportMonth = targetMonthStr || client.activeMonth || '2026-11';
+    const exportMonth = targetMonthStr || client.activeMonth || currentMonthKey();
     const [yearStr, monthNumStr] = exportMonth.split('-');
     const targetDate = new Date(Number(yearStr) || 2026, (Number(monthNumStr) || 11) - 1, 15);
 
     // Mock/live transactions for this client
-    const clientTxs = client.recentTransactions && client.recentTransactions.length > 0
-      ? client.recentTransactions.map((tx, idx) => ({
+    const monthTxs = (client.id === selectedClient?.id && clientMonths[exportMonth]?.transactions)
+      || (exportMonth === client.activeMonth ? client.recentTransactions : undefined);
+    const clientTxs = monthTxs && monthTxs.length > 0
+      ? monthTxs.map((tx, idx) => ({
           id: `client-tx-${idx}`,
           amount: tx.amount,
           type: tx.type === 'income' ? 'Income' : 'Expense',
@@ -155,10 +330,289 @@ export default function AdvisorPage() {
       targetDate,
       customCategories,
       {
-        advisorCode,
+        advisorCode: advisorCode || 'DEFAULT',
         clientName: client.name,
         clientEmail: client.email
       }
+    );
+  };
+
+  // Budget lines of the month shown (the client's budget categories and what was spent in each)
+  const budgetLines = (dossierView?.budgets && dossierView.budgets.length > 0)
+    ? dossierView.budgets
+    : (dossierMonth === selectedClient?.activeMonth ? (selectedClient?.budgets || []) : []);
+
+  // The client file ("תיק לקוח") as its own page
+  const renderClientFile = (client: AdvisorClientSummary) => {
+    const selectedClient = client;
+    const budgetTotal = budgetLines.reduce((sum, b) => sum + (Number(b.limit) || 0), 0);
+    const budgetSpent = budgetLines.reduce((sum, b) => sum + (Number(b.spent) || 0), 0);
+    const budgetRemaining = budgetTotal - budgetSpent;
+    const unbudgetedSpent = Math.max(0, (dossierView?.totalExpenses || 0) - budgetSpent);
+    return (
+      <div className="space-y-4" dir="rtl">
+        {/* Page header */}
+        <div className="bg-white border border-slate-200 rounded-3xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={handleCloseClient}
+              className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl px-3 py-2 min-h-[40px] cursor-pointer shrink-0"
+            >
+              <ChevronRight size={16} />
+              <span>לכל הלקוחות</span>
+            </button>
+            <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-black shrink-0">
+              {selectedClient.name.charAt(0)}
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-base md:text-lg font-black text-slate-900 truncate">תיק לקוח: {selectedClient.name}</h1>
+              <p className="text-xs text-slate-500 truncate" dir="ltr">
+                {selectedClient.email} {selectedClient.phone ? `• ${selectedClient.phone}` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <select
+              value={dossierMonth}
+              onChange={(e) => setDossierMonth(e.target.value)}
+              className="bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 min-h-[40px] cursor-pointer"
+            >
+              {dossierMonthOptions.map(m => (
+                <option key={m} value={m}>{formatMonthLabel(m)}</option>
+              ))}
+            </select>
+            <button
+              onClick={() => handleExportClientExcel(selectedClient, dossierMonth)}
+              className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-all cursor-pointer min-h-[40px]"
+            >
+              <Download size={14} />
+              <span>אקסל</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="text-right text-slate-800 text-xs space-y-4">
+          <p className="text-[10.5px] text-slate-400">
+            סנכרון אחרון מהלקוח: <span dir="ltr" className="tabular-nums">{formatSyncTime(selectedClient.lastSyncAt)}</span>
+            {selectedClient.shareHistory !== 'full_history' && ' • הלקוח משתף את השנה הנוכחית בלבד'}
+          </p>
+
+          {!dossierView ? (
+            <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-center text-slate-500 font-bold">
+              אין נתונים לחודש {formatMonthLabel(dossierMonth)}. הנתונים יופיעו אחרי שהלקוח יפתח את האפליקציה.
+            </div>
+          ) : (
+          <>
+              {/* Financial Metrics Overview */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center tabular-nums">
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                  <span className="text-slate-400 text-[10px] block">סך הכנסות:</span>
+                  <strong className="text-emerald-700 text-sm font-black" dir="ltr">₪{dossierView.totalIncome.toLocaleString()}</strong>
+                </div>
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                  <span className="text-slate-400 text-[10px] block">סך הוצאות:</span>
+                  <strong className="text-slate-900 text-sm font-black" dir="ltr">₪{dossierView.totalExpenses.toLocaleString()}</strong>
+                </div>
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                  <span className="text-slate-400 text-[10px] block">מאזן חודשי:</span>
+                  <strong className={`text-sm font-black ${dossierView.netSavings >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} dir="ltr">
+                    {dossierView.netSavings >= 0 ? '+' : ''}₪{dossierView.netSavings.toLocaleString()}
+                  </strong>
+                </div>
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                  <span className="text-slate-400 text-[10px] block">שיעור חיסכון:</span>
+                  <strong className="text-blue-900 text-sm font-black" dir="ltr">
+                    {dossierView.totalIncome > 0 && dossierView.savingsRate !== null && dossierView.savingsRate !== undefined
+                      ? `${dossierView.savingsRate.toFixed(1)}%`
+                      : '-'}
+                  </strong>
+                </div>
+              </div>
+
+
+              {/* Client budget: total and every budget category with what was spent in it */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
+                  <Wallet size={16} className="text-blue-600" />
+                  <span>תקציב הלקוח ({formatMonthLabel(dossierMonth)})</span>
+                </h4>
+                {budgetLines.length === 0 ? (
+                  <p className="text-xs text-slate-500">
+                    {dossierView.budgetLimit > 0
+                      ? <>מסגרת תקציב כוללת: <span dir="ltr" className="font-black tabular-nums">₪{dossierView.budgetLimit.toLocaleString()}</span>. פירוט לפי קטגוריות יופיע אחרי שהלקוח יפתח את הגרסה החדשה של האפליקציה.</>
+                      : 'הלקוח עדיין לא הגדיר תקציב לפי קטגוריות.'}
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+                      <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <span className="text-slate-400 text-[10px] block">תקציב כולל</span>
+                        <strong className="text-slate-900 font-black" dir="ltr">₪{budgetTotal.toLocaleString()}</strong>
+                      </div>
+                      <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <span className="text-slate-400 text-[10px] block">יצא מהתקציב</span>
+                        <strong className="text-slate-900 font-black" dir="ltr">₪{budgetSpent.toLocaleString()}</strong>
+                      </div>
+                      <div className={`p-2.5 rounded-xl border ${budgetRemaining < 0 ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}`}>
+                        <span className="text-slate-400 text-[10px] block">{budgetRemaining < 0 ? 'חריגה' : 'נשאר'}</span>
+                        <strong className={`font-black ${budgetRemaining < 0 ? 'text-rose-700' : 'text-emerald-700'}`} dir="ltr">₪{Math.abs(budgetRemaining).toLocaleString()}</strong>
+                      </div>
+                    </div>
+                    <div className="space-y-2.5">
+                      {budgetLines.map(b => {
+                        const limit = Number(b.limit) || 0;
+                        const spent = Number(b.spent) || 0;
+                        const pct = limit > 0 ? Math.round((spent / limit) * 100) : (spent > 0 ? 100 : 0);
+                        const over = limit > 0 ? spent > limit : spent > 0;
+                        return (
+                          <div key={b.category} className="space-y-1">
+                            <div className="flex justify-between gap-2 text-[11.5px] font-bold tabular-nums">
+                              <span className="truncate">{b.category}</span>
+                              <span className={over ? 'text-rose-700' : 'text-slate-600'} dir="ltr">
+                                ₪{spent.toLocaleString()} / ₪{limit.toLocaleString()}
+                                <span className="text-[10px] font-medium"> ({pct}%)</span>
+                              </span>
+                            </div>
+                            <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${over ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                style={{ width: `${Math.min(pct, 100)}%` }}
+                              />
+                            </div>
+                            <p className={`text-[10px] ${over ? 'text-rose-600 font-bold' : 'text-slate-400'}`}>
+                              {over ? `חריגה של ₪${(spent - limit).toLocaleString()}` : `נשאר ₪${(limit - spent).toLocaleString()}`}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {unbudgetedSpent > 0 && (
+                      <p className="text-[11px] text-amber-700 font-bold bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                        הוצאות מחוץ לתקציב: <span dir="ltr" className="tabular-nums">₪{unbudgetedSpent.toLocaleString()}</span>
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Analysis like the app's analytics page: pie, month vs month, weekly */}
+              <AdvisorClientAnalysis month={dossierMonth} view={dossierView} months={clientMonths} />
+
+              {/* Month Transactions List */}
+              {dossierView.transactions && dossierView.transactions.length > 0 && (
+                <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 space-y-2">
+                  <h4 className="font-black text-slate-900 text-xs">
+                    תנועות החודש (<span className="tabular-nums">{dossierView.transactionsCount || dossierView.transactions.length}</span>)
+                    {dossierView.transactions.length < (dossierView.transactionsCount || 0) && (
+                      <span className="text-slate-400 font-normal text-[10px]"> • מוצגות {dossierView.transactions.length} האחרונות</span>
+                    )}
+                  </h4>
+                  <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                    {dossierView.transactions.map((tx, idx) => (
+                      <div key={idx} className="py-2 flex items-center justify-between text-xs tabular-nums">
+                        <div>
+                          <p className="font-bold text-slate-800">{tx.description}</p>
+                          <span className="text-[10px] text-slate-400"><span dir="ltr">{tx.date ? new Date(tx.date).toLocaleDateString('he-IL') : ''}</span> • {tx.category}</span>
+                        </div>
+                        <span className={`font-black ${tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`} dir="ltr">
+                          {tx.type === 'income' ? '+' : '-'}₪{tx.amount.toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </>
+          )}
+
+              {/* Advisor Notes Box */}
+              <div className="bg-blue-50/60 border border-blue-200 rounded-2xl p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-black text-blue-950 text-xs">הערות ליווי ומשימות ללקוח:</h4>
+                  {noteSaved && (
+                    <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
+                      <Check size={12} /> נשמר בהצלחה
+                    </span>
+                  )}
+                </div>
+                <p className="text-[10.5px] text-blue-800/80 leading-relaxed">
+                  {selectedClient.clientUid
+                    ? 'הלקוח רואה את ההערות האלה בעמוד "השתייכות ליועץ" שלו (לקריאה בלבד).'
+                    : 'לקוח לדוגמה: ההערה נשמרת רק במכשיר הזה.'}
+                </p>
+                <textarea
+                  rows={3}
+                  maxLength={5000}
+                  value={editingNote}
+                  onChange={(e) => { setEditingNote(e.target.value); setNoteError(null); }}
+                  placeholder="כתוב כאן דגשים פיננסיים, המלצות לחיסכון או משימות לפגישה הקרובה..."
+                  className="w-full bg-white border border-blue-200 rounded-xl p-2.5 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                {noteError && (
+                  <p className="text-[11px] text-rose-700 font-bold bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 whitespace-pre-line break-words">
+                    {noteError}
+                  </p>
+                )}
+                <div className="flex justify-end">
+                  <button
+                    onClick={handleSaveNote}
+                    disabled={noteSaving}
+                    className="c2s-btn-tap active:scale-[0.98] px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all cursor-pointer min-h-[38px]"
+                  >
+                    {noteSaving ? 'שומר...' : 'שמור הערה'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Goals / tasks for the client (live status from the client) */}
+              <AdvisorTasksPanel linkId={selectedClient.id} isLinkedClient={Boolean(selectedClient.clientUid)} />
+
+
+          {/* Remove the client from the advisor space (unlink only) */}
+          {selectedClient.clientUid && (
+            <div className="bg-white border border-rose-200 rounded-2xl p-4 space-y-2">
+              <h4 className="font-black text-rose-800 text-xs flex items-center gap-1.5">
+                <UserMinus size={14} />
+                <span>הסרת הלקוח מהמרחב שלך</span>
+              </h4>
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                ההסרה מנתקת את השיוך: הלקוח ייעלם מהרשימה שלך ולא תוכל לראות יותר את הנתונים שלו. החשבון והנתונים של הלקוח לא נמחקים, והוא יוכל להצטרף שוב עם הקוד שלך.
+              </p>
+              {removeError && (
+                <p className="text-[11px] text-rose-700 font-bold bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">{removeError}</p>
+              )}
+              {!confirmRemove ? (
+                <button
+                  onClick={() => { setConfirmRemove(true); setRemoveError(null); }}
+                  className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer min-h-[38px]"
+                >
+                  <UserMinus size={14} />
+                  <span>הסר לקוח</span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-slate-700">להסיר את {selectedClient.name}?</span>
+                  <button
+                    onClick={handleRemoveClient}
+                    disabled={removing}
+                    className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer min-h-[38px]"
+                  >
+                    {removing ? <Loader2 size={13} className="animate-spin" /> : <UserMinus size={13} />}
+                    <span>כן, הסר</span>
+                  </button>
+                  <button
+                    onClick={() => setConfirmRemove(false)}
+                    disabled={removing}
+                    className="c2s-btn-tap active:scale-[0.98] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer min-h-[38px]"
+                  >
+                    ביטול
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     );
   };
 
@@ -178,76 +632,31 @@ export default function AdvisorPage() {
   return (
     <div className="w-full max-w-7xl mx-auto p-4 md:p-8 space-y-5 pb-24 md:pb-8 animate-in fade-in duration-300" dir="rtl">
       
-      {/* Top Banner / Workspace Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 rounded-3xl p-5 md:p-7 text-white shadow-xl relative overflow-hidden border border-slate-700/60">
-        <div className="absolute top-0 left-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-        
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="bg-blue-500/20 text-blue-300 border border-blue-400/40 text-[11px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <Briefcase size={12} />
-                <span>Cal2Save Pro • פורטל יועצים</span>
-              </span>
-              <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-black px-2.5 py-0.5 rounded-full">
-                {totalClients} לקוחות מנוהלים
-              </span>
-            </div>
-            
-            <h1 className="text-xl md:text-2xl font-black tracking-tight">
-              {advisorFirmName}
-            </h1>
-            <p className="text-xs text-slate-300 max-w-xl leading-relaxed">
-              דאשבורד מרכז למעקב תזרימי, חריגות תקציב והפקת דוחות אקסל מותאמים אישית ללקוחות שלך בזמן אמת.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 w-full md:w-auto">
-            <Link
-              href="/"
-              className="c2s-btn-tap active:scale-[0.98] flex-1 md:flex-none flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition-all cursor-pointer backdrop-blur-sm shadow-xs min-h-[42px]"
-            >
-              <LayoutDashboard size={14} className="shrink-0" />
-              <span>חזרה לדשבורד האישי שלי 🏠</span>
-            </Link>
-
-            <button
-              onClick={() => setIsExcelSettingsOpen(true)}
-              className="c2s-btn-tap active:scale-[0.98] flex-1 md:flex-none flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs py-2.5 px-4 rounded-xl transition-all cursor-pointer shadow-md min-h-[42px]"
-            >
-              <FileSpreadsheet size={15} className="shrink-0" />
-              <span>חיבור אקסל יועץ</span>
-            </button>
-          </div>
+      {isDeepDiveOpen && selectedClient ? renderClientFile(selectedClient) : (
+      <>
+      {/* Compact header: only the advisor code (the clients dashboard follows below) */}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 rounded-2xl px-4 py-3 text-white shadow-md border border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+          <span className="text-[11px] text-slate-300 font-bold">קוד היועץ שלך:</span>
+          <code dir="ltr" className="text-base md:text-lg font-mono font-black text-emerald-400 tracking-wider bg-black/30 px-2.5 py-0.5 rounded-lg border border-emerald-400/30">
+            {advisorCodeLabel}
+          </code>
         </div>
-
-        {/* Advisor Personal Code Header Box (Invite Link Removed) */}
-        <div className="mt-5 pt-4 border-t border-white/10">
-          <div className="bg-white/10 border border-white/15 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 backdrop-blur-sm">
-            <div className="space-y-1">
-              <span className="text-[11px] text-slate-300 font-bold block">
-                קוד היועץ האישי שלך (שהלקוחות מזינים):
-              </span>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <code dir="ltr" className="text-lg md:text-xl font-mono font-black text-emerald-400 tracking-wider bg-black/30 px-3 py-1 rounded-xl border border-emerald-400/30">
-                  {advisorCode}
-                </code>
-                <p className="text-xs text-blue-200">
-                  שלח ללקוח את הקוד. הוא יזין אותו בלשונית ‘השתייכות ליועץ’.
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={handleCopyCode}
-              className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs px-4 py-2.5 rounded-xl transition-all shrink-0 cursor-pointer shadow-xs min-h-[40px]"
-            >
-              {copiedCode ? <Check size={15} className="text-emerald-300 shrink-0" /> : <Copy size={15} className="shrink-0" />}
-              <span>{copiedCode ? 'הקוד הועתק!' : 'העתק קוד'}</span>
-            </button>
-          </div>
-        </div>
+        <button
+          onClick={handleCopyCode}
+          className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs px-3.5 py-2 rounded-xl transition-all shrink-0 cursor-pointer min-h-[38px]"
+        >
+          {copiedCode ? <Check size={14} className="text-emerald-300 shrink-0" /> : <Copy size={14} className="shrink-0" />}
+          <span>{copiedCode ? 'הקוד הועתק!' : 'העתק קוד'}</span>
+        </button>
       </div>
+
+      {removedNotice && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+          <span>{removedNotice}</span>
+          <button onClick={() => setRemovedNotice(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer" aria-label="סגור"><X size={16} /></button>
+        </div>
+      )}
 
       {/* KPI Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -351,6 +760,14 @@ export default function AdvisorPage() {
             </button>
 
             <button
+              onClick={() => setIsExcelSettingsOpen(true)}
+              className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-black text-xs py-2 px-3.5 rounded-xl transition-all cursor-pointer shrink-0 min-h-[38px]"
+            >
+              <FileSpreadsheet size={14} />
+              <span>חיבור אקסל יועץ</span>
+            </button>
+
+            <button
               onClick={() => setIsAddClientOpen(true)}
               className="c2s-btn-tap active:scale-[0.98] mr-auto sm:mr-2 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-2 px-3.5 rounded-xl transition-all cursor-pointer shadow-xs shrink-0 min-h-[38px]"
             >
@@ -444,7 +861,7 @@ export default function AdvisorPage() {
                   
                   <div className="flex items-center gap-1.5 text-slate-400 text-[11px] truncate tabular-nums">
                     <Clock size={13} className="shrink-0" />
-                    <span>חודש: <span dir="ltr">{client.activeMonth || '2026-11'}</span> • סנכרון: <span dir="ltr">{new Date(client.lastSyncAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</span></span>
+                    <span>חודש: <span dir="ltr">{client.activeMonth || currentMonthKey()}</span> • סנכרון: <span dir="ltr">{formatSyncTime(client.lastSyncAt)}</span></span>
                     {client.advisorNotes && (
                       <span className="text-blue-700 font-bold mr-2 hidden md:inline truncate">
                         • הערה: {client.advisorNotes}
@@ -492,216 +909,26 @@ export default function AdvisorPage() {
           {filteredClients.length === 0 && (
             <div className="text-center py-12 text-slate-400 space-y-2">
               <p className="text-sm font-bold">לא נמצאו לקוחות התואמים לחיפוש</p>
-              <p className="text-xs">הזמן לקוחות חדשים להוריד את האפליקציה ולהזין את קוד היועץ שלך ({advisorCode})</p>
+              <p className="text-xs">הזמן לקוחות חדשים להוריד את האפליקציה ולהזין את קוד היועץ שלך ({advisorCodeLabel})</p>
             </div>
           )}
         </div>
 
       </div>
 
-      {/* ----------------- MODAL: CLIENT DOSSIER ("תיק לקוח") ----------------- */}
-      {isDeepDiveOpen && selectedClient && (
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
-          role="dialog"
-          aria-modal="true"
-          data-modal="true"
-          dir="rtl"
-        >
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            
-            {/* Modal Header */}
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-black shrink-0">
-                  {selectedClient.name.charAt(0)}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-base font-black text-slate-900 truncate">תיק לקוח: {selectedClient.name}</h3>
-                  <p className="text-xs text-slate-500 truncate" dir="ltr">
-                    {selectedClient.email} {selectedClient.phone ? `• ${selectedClient.phone}` : ''}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-2 shrink-0">
-                {/* Month Picker in Dossier */}
-                <select
-                  value={dossierMonth}
-                  onChange={(e) => setDossierMonth(e.target.value)}
-                  className="bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 min-h-[38px] cursor-pointer"
-                >
-                  <option value="2026-11">נובמבר 2026</option>
-                  <option value="2026-10">אוקטובר 2026</option>
-                  <option value="2026-09">ספטמבר 2026</option>
-                </select>
-
-                <button
-                  onClick={() => setIsDeepDiveOpen(false)}
-                  className="c2s-btn-tap active:scale-[0.98] w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 rounded-xl transition-all cursor-pointer"
-                  aria-label="סגור"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Content */}
-            <div className="p-5 overflow-y-auto space-y-4 flex-1 text-right text-slate-800 text-xs">
-              
-              {/* Financial Metrics Overview */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center tabular-nums">
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                  <span className="text-slate-400 text-[10px] block">סך הכנסות:</span>
-                  <strong className="text-emerald-700 text-sm font-black" dir="ltr">₪{selectedClient.totalIncome.toLocaleString()}</strong>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                  <span className="text-slate-400 text-[10px] block">סך הוצאות:</span>
-                  <strong className="text-slate-900 text-sm font-black" dir="ltr">₪{selectedClient.totalExpenses.toLocaleString()}</strong>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                  <span className="text-slate-400 text-[10px] block">מאזן חודשי:</span>
-                  <strong className={`text-sm font-black ${selectedClient.netSavings >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} dir="ltr">
-                    {selectedClient.netSavings >= 0 ? '+' : ''}₪{selectedClient.netSavings.toLocaleString()}
-                  </strong>
-                </div>
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                  <span className="text-slate-400 text-[10px] block">שיעור חיסכון:</span>
-                  <strong className="text-blue-900 text-sm font-black" dir="ltr">
-                    {selectedClient.totalIncome > 0 && selectedClient.savingsRate !== null && selectedClient.savingsRate !== undefined
-                      ? `${selectedClient.savingsRate.toFixed(1)}%`
-                      : '-'}
-                  </strong>
-                </div>
-              </div>
-
-              {/* Budget Limit vs Execution */}
-              <div className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-2xl flex items-center justify-between text-xs tabular-nums">
-                <div>
-                  <span className="text-slate-500 font-bold block text-[10.5px]">סטטוס מסגרת תקציב:</span>
-                  <strong className={`font-black ${
-                    selectedClient.budgetStatus === 'over_budget'
-                      ? 'text-rose-700'
-                      : selectedClient.budgetStatus === 'within_budget'
-                      ? 'text-emerald-700'
-                      : 'text-slate-700'
-                  }`}>
-                    {selectedClient.budgetStatus === 'over_budget'
-                      ? <>חריגה של <span dir="ltr">₪{(selectedClient.overBudgetAmount || Math.abs(selectedClient.netSavings)).toLocaleString()}</span> ממסגרת התקציב</>
-                      : selectedClient.budgetStatus === 'within_budget'
-                      ? <>עומד במסגרת התקציב (הגבלה: <span dir="ltr">₪{(selectedClient.budgetLimit || 0).toLocaleString()}</span>)</>
-                      : 'הלקוח טרם הגדיר מסגרת תקציב חודשית'}
-                  </strong>
-                </div>
-                <span className="text-[10.5px] text-slate-400" dir="ltr">חודש נבחר: {dossierMonth}</span>
-              </div>
-
-              {/* Category Breakdown */}
-              {selectedClient.categoryBreakdown && selectedClient.categoryBreakdown.length > 0 && (
-                <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 space-y-2.5">
-                  <h4 className="font-black text-slate-900 text-xs flex items-center justify-between">
-                    <span>פילוח קטגוריות מובילות (<span dir="ltr" className="tabular-nums">{dossierMonth}</span>):</span>
-                    <span className="text-slate-400 text-[10px] font-normal">לפי אחוז מסך ההוצאות</span>
-                  </h4>
-                  <div className="space-y-2">
-                    {selectedClient.categoryBreakdown.map(cat => (
-                      <div key={cat.category} className="space-y-1">
-                        <div className="flex justify-between text-[11px] font-bold tabular-nums">
-                          <span>{cat.category}</span>
-                          <span className="text-slate-600" dir="ltr">₪{cat.amount.toLocaleString()} ({cat.pct}%)</span>
-                        </div>
-                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-blue-600 rounded-full transition-all"
-                            style={{ width: `${Math.min(cat.pct * 1.5, 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Recent Transactions List */}
-              {selectedClient.recentTransactions && selectedClient.recentTransactions.length > 0 && (
-                <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 space-y-2">
-                  <h4 className="font-black text-slate-900 text-xs">תנועות אחרונות שנקלטו:</h4>
-                  <div className="divide-y divide-slate-100 max-h-40 overflow-y-auto">
-                    {selectedClient.recentTransactions.map((tx, idx) => (
-                      <div key={idx} className="py-2 flex items-center justify-between text-xs tabular-nums">
-                        <div>
-                          <p className="font-bold text-slate-800">{tx.description}</p>
-                          <span className="text-[10px] text-slate-400"><span dir="ltr">{tx.date}</span> • {tx.category}</span>
-                        </div>
-                        <span className={`font-black ${tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`} dir="ltr">
-                          {tx.type === 'income' ? '+' : '-'}₪{tx.amount.toLocaleString()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Advisor Notes Box */}
-              <div className="bg-blue-50/60 border border-blue-200 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-black text-blue-950 text-xs">הערות ליווי ומשימות ללקוח:</h4>
-                  {noteSaved && (
-                    <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
-                      <Check size={12} /> נשמר בהצלחה
-                    </span>
-                  )}
-                </div>
-                <textarea
-                  rows={3}
-                  value={editingNote}
-                  onChange={(e) => setEditingNote(e.target.value)}
-                  placeholder="כתוב כאן דגשים פיננסיים, המלצות לחיסכון או משימות לפגישה הקרובה..."
-                  className="w-full bg-white border border-blue-200 rounded-xl p-2.5 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <div className="flex justify-end">
-                  <button
-                    onClick={handleSaveNote}
-                    className="c2s-btn-tap active:scale-[0.98] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-all cursor-pointer min-h-[38px]"
-                  >
-                    שמור הערה
-                  </button>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between shrink-0">
-              <button
-                onClick={() => handleExportClientExcel(selectedClient, dossierMonth)}
-                className="c2s-btn-tap active:scale-[0.98] flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all cursor-pointer shadow-xs min-h-[42px]"
-              >
-                <Download size={14} />
-                <span>הורד דוח אקסל מלא (<span dir="ltr" className="tabular-nums">{dossierMonth}</span>)</span>
-              </button>
-              <button
-                onClick={() => setIsDeepDiveOpen(false)}
-                className="c2s-btn-tap active:scale-[0.98] px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-xl cursor-pointer min-h-[42px]"
-              >
-                סגור
-              </button>
-            </div>
-
-          </div>
-        </div>
+      </>
       )}
 
       {/* ----------------- MODAL: ADD CLIENT GUIDE (Redirect to Code & Instructions) ----------------- */}
       {isAddClientOpen && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+          className="c2s-modal-overlay fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
           role="dialog"
           aria-modal="true"
           data-modal="true"
           dir="rtl"
         >
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md p-6 space-y-5 animate-in zoom-in-95 duration-200">
+          <div className="c2s-modal-card bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md p-6 space-y-5 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <UserCheck size={18} className="text-blue-600 shrink-0" />
@@ -726,7 +953,7 @@ export default function AdvisorPage() {
                 <span className="text-[10px] text-slate-500 font-bold block">קוד היועץ האישי למסירה ללקוח:</span>
                 <div className="flex items-center justify-between gap-2">
                   <code dir="ltr" className="text-base font-mono font-black text-blue-900 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-                    {advisorCode}
+                    {advisorCodeLabel}
                   </code>
                   <button
                     onClick={handleCopyCode}
@@ -744,7 +971,8 @@ export default function AdvisorPage() {
                 <ol className="pr-4 space-y-1.5 list-decimal text-slate-600 leading-relaxed">
                   <li>הלקוח פותח את אפליקציית Cal2Save.</li>
                   <li>נכנס לתפריט שלושת הפסים ובוחר ב-<strong>״השתייכות ליועץ״</strong>.</li>
-                  <li>מזין את שמך: <strong>{advisorFirmName || user?.displayName}</strong> ואת הקוד: <strong dir="ltr">{advisorCode}</strong>.</li>
+                  <li>מזין את הקוד: <strong dir="ltr">{advisorCodeLabel}</strong>.</li>
+                  <li>מוודא שמופיע השם שלך: <strong>{user?.displayName || advisorFirmName}</strong>.</li>
                   <li>לוחץ ״הצטרף ליועץ״ ומאשר את השיתוף.</li>
                 </ol>
               </div>
@@ -769,7 +997,7 @@ export default function AdvisorPage() {
       )}
 
       {/* Advisor Connect Excel Modal instance */}
-      {isExcelSettingsOpen && (
+      {isExcelSettingsOpen && advisorCode && (
         <AdvisorConnectExcelModal
           isOpen={isExcelSettingsOpen}
           onClose={() => setIsExcelSettingsOpen(false)}

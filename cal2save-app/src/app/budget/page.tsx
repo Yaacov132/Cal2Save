@@ -833,8 +833,8 @@ export default function AddTransactionsPage() {
 
       {/* REQUEST: Clear Modal for "שכפל לחודש הבא" */}
       {showCopyConfirm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto" dir="rtl">
-          <div className="bg-white rounded-3xl p-6 shadow-2xl max-w-sm w-full overflow-y-auto max-h-[92dvh] my-auto shrink-0 animate-in zoom-in-95 border border-slate-100">
+        <div className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto" dir="rtl" role="dialog" aria-modal="true" data-modal="true">
+          <div className="c2s-modal-card bg-white rounded-3xl p-6 shadow-2xl max-w-sm w-full overflow-y-auto max-h-[92dvh] my-auto shrink-0 animate-in zoom-in-95 border border-slate-100">
             <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4 font-bold">
               <Copy size={24} />
             </div>

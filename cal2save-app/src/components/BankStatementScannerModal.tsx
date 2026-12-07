@@ -189,6 +189,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
   const { addTransaction, addTransactions, allTransactions, currentMonth, setCurrentMonth } = useApp();
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -199,9 +200,12 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
   // Privacy Shield & Client-Side Redaction Controls
   const [localOnlyPrivacyMode, setLocalOnlyPrivacyMode] = useState<boolean>(false);
+  const [wasHeaderMasked, setWasHeaderMasked] = useState<boolean>(true);
 
   const localOnlyPrivacyModeRef = useRef<boolean>(false);
   const rawOriginalImageRef = useRef<{ dataUrl: string; mimeType: string } | null>(null);
+  const rawOriginalImagesRef = useRef<{ dataUrl: string; mimeType: string }[]>([]);
+  const appendModeRef = useRef<boolean>(false);
 
   useEffect(() => {
     localOnlyPrivacyModeRef.current = localOnlyPrivacyMode;
@@ -353,6 +357,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     } else {
       document.body.style.overflow = '';
       rawOriginalImageRef.current = null;
+      rawOriginalImagesRef.current = [];
     }
     return () => {
       document.body.style.overflow = '';
@@ -361,169 +366,425 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
   if (!isOpen || !mounted) return null;
 
-  // Client-side Canvas privacy shield: automatically detects where the bank header ends and blacks it out on device before preview or upload
+  // Client-side Canvas privacy shield: conservative 3-stage boundary detection that never erases transaction rows
   const detectHeaderBoundaryY = (
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number
   ): number => {
-    const defaultMaskHeight = Math.round(height * 0.18);
-    const minY = Math.round(height * 0.13);
-    const maxY = Math.round(height * 0.23);
-    const clampMin = Math.round(height * 0.14);
-    if (maxY <= minY + 4 || width < 40) return defaultMaskHeight;
+    if (width < 40 || height < 80) return 0;
 
     try {
       const startX = Math.round(width * 0.15);
       const endX = Math.round(width * 0.85);
       const scanWidth = Math.max(10, endX - startX);
-      const scanHeight = maxY - minY + 1;
-      const imgData = ctx.getImageData(startX, minY, scanWidth, scanHeight).data;
 
-      const rowR = new Float32Array(scanHeight);
-      const rowG = new Float32Array(scanHeight);
-      const rowB = new Float32Array(scanHeight);
-      const rowLum = new Float32Array(scanHeight);
+      const readRowStats = (yStart: number, yCount: number) => {
+        const clampedStart = Math.max(0, Math.min(height - 1, yStart));
+        const clampedCount = Math.max(1, Math.min(yCount, height - clampedStart));
+        const imgData = ctx.getImageData(startX, clampedStart, scanWidth, clampedCount).data;
+        const rows: { r: number; g: number; b: number; lum: number; variance: number }[] = [];
 
-      for (let yOff = 0; yOff < scanHeight; yOff++) {
-        let rSum = 0;
-        let gSum = 0;
-        let bSum = 0;
-        let lumSum = 0;
-        let count = 0;
-        const rowBase = yOff * scanWidth * 4;
-        for (let xOff = 0; xOff < scanWidth; xOff += 4) {
-          const idx = rowBase + xOff * 4;
-          const r = imgData[idx];
-          const g = imgData[idx + 1];
-          const b = imgData[idx + 2];
-          rSum += r;
-          gSum += g;
-          bSum += b;
-          lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
-          count++;
+        for (let yOff = 0; yOff < clampedCount; yOff++) {
+          let rSum = 0;
+          let gSum = 0;
+          let bSum = 0;
+          let lumSum = 0;
+          let lumSqSum = 0;
+          let count = 0;
+          const rowBase = yOff * scanWidth * 4;
+          for (let xOff = 0; xOff < scanWidth; xOff += 4) {
+            const idx = rowBase + xOff * 4;
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const b = imgData[idx + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            rSum += r;
+            gSum += g;
+            bSum += b;
+            lumSum += lum;
+            lumSqSum += lum * lum;
+            count++;
+          }
+          const meanLum = lumSum / count;
+          const variance = Math.max(0, lumSqSum / count - meanLum * meanLum);
+          rows.push({
+            r: rSum / count,
+            g: gSum / count,
+            b: bSum / count,
+            lum: meanLum,
+            variance
+          });
         }
-        rowR[yOff] = rSum / count;
-        rowG[yOff] = gSum / count;
-        rowB[yOff] = bSum / count;
-        rowLum[yOff] = lumSum / count;
+        return rows;
+      };
+
+      // Stage A: Sample 25 evenly spaced rows between 30% and 75% of height for Transaction List Background
+      const bodyStartY = Math.round(height * 0.30);
+      const bodyEndY = Math.round(height * 0.75);
+      const sampleCount = 25;
+      const bodyRows: { r: number; g: number; b: number; lum: number; variance: number }[] = [];
+      for (let s = 0; s < sampleCount; s++) {
+        const y = Math.round(bodyStartY + ((bodyEndY - bodyStartY) * s) / Math.max(1, sampleCount - 1));
+        bodyRows.push(readRowStats(y, 1)[0]);
       }
 
-      let maxStepDelta = 0;
-      let detectedY = defaultMaskHeight;
-      for (let yOff = 3; yOff < scanHeight; yOff++) {
-        const lumDelta = Math.abs(rowLum[yOff] - rowLum[yOff - 3]);
-        const rgbDelta =
-          (Math.abs(rowR[yOff] - rowR[yOff - 3]) +
-            Math.abs(rowG[yOff] - rowG[yOff - 3]) +
-            Math.abs(rowB[yOff] - rowB[yOff - 3])) /
-          3;
-        const stepDelta = Math.max(lumDelta, rgbDelta);
-        if (stepDelta > maxStepDelta) {
-          maxStepDelta = stepDelta;
-          detectedY = minY + yOff;
+      // Take the lowest-variance rows (clean background rows free of dark text) and compute median RGB
+      const sortedByVar = [...bodyRows].sort((a, b) => a.variance - b.variance);
+      const flatCount = Math.max(1, Math.ceil(sortedByVar.length * 0.6));
+      const flatRows = sortedByVar.slice(0, flatCount);
+      const medianOf = (arr: number[]) => {
+        const s = [...arr].sort((a, b) => a - b);
+        return s[Math.floor(s.length / 2)];
+      };
+      const bgR = medianOf(flatRows.map(r => r.r));
+      const bgG = medianOf(flatRows.map(r => r.g));
+      const bgB = medianOf(flatRows.map(r => r.b));
+
+      // Stage B: Scan top zone (0% to 16% of height)
+      const maxTopScanY = Math.max(12, Math.round(height * 0.16));
+      const topRows = readRowStats(0, maxTopScanY + 1);
+      const distFromBodyBg = (row: { r: number; g: number; b: number }) =>
+        (Math.abs(row.r - bgR) + Math.abs(row.g - bgG) + Math.abs(row.b - bgB)) / 3;
+
+      const topStartCheck = Math.round(height * 0.02);
+      const topEndCheck = Math.min(topRows.length - 1, Math.round(height * 0.08));
+      const topBandDists: number[] = [];
+      for (let y = topStartCheck; y <= topEndCheck; y++) {
+        topBandDists.push(distFromBodyBg(topRows[y]));
+      }
+      const medianTopDist = topBandDists.length > 0 ? medianOf(topBandDists) : 0;
+
+      if (medianTopDist > 22) {
+        // Distinct colored/shaded header bar exists: find first row matching body bg for >= 8 consecutive rows
+        const scanStart = Math.round(height * 0.04);
+        const scanLimit = Math.min(topRows.length - 1, Math.round(height * 0.15));
+        const clampMin = Math.round(height * 0.05);
+        let consecutiveMatches = 0;
+
+        for (let y = scanStart; y <= scanLimit; y++) {
+          if (distFromBodyBg(topRows[y]) < 14) {
+            consecutiveMatches++;
+            if (consecutiveMatches >= 8) {
+              const transitionY = y - 7;
+              return Math.min(scanLimit, Math.max(clampMin, transitionY));
+            }
+          } else {
+            consecutiveMatches = 0;
+          }
+        }
+        return scanLimit;
+      }
+
+      // Stage C: Top background matches transaction body color
+      const aspectRatio = height / width;
+      if (aspectRatio < 1.55 || height < 700) {
+        // Pre-cropped table snippet or desktop crop: preserve all rows
+        return 0;
+      }
+
+      // Full mobile phone screenshot sharing same background color: look for thin divider in 6%..12%
+      const divStart = Math.round(height * 0.06);
+      const divEnd = Math.min(topRows.length - 2, Math.round(height * 0.12));
+      for (let y = divStart; y <= divEnd; y++) {
+        const dPrev = distFromBodyBg(topRows[y - 1]);
+        const dCurr = distFromBodyBg(topRows[y]);
+        const dNext = distFromBodyBg(topRows[Math.min(topRows.length - 1, y + 3)]);
+        if (dCurr > 12 && dPrev < 10 && dNext < 10) {
+          return y + 1;
         }
       }
 
-      if (maxStepDelta > 18) {
-        return Math.min(maxY, Math.max(clampMin, detectedY));
-      }
+      // Conservative default for full mobile phone screenshot (10% = status bar + app header only)
+      return Math.round(height * 0.10);
     } catch {
-      // Fallback to default height when canvas pixel read is unavailable
+      return 0;
     }
-
-    return defaultMaskHeight;
   };
 
   const redactImageTopHeader = (
-    sourceDataUrl: string
-  ): Promise<{ dataUrl: string; base64Data: string; mimeType: string }> => {
+    sourceDataUrl: string,
+    skipMask = false
+  ): Promise<{ dataUrl: string; base64Data: string; mimeType: string; maskedPixels: number }> => {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
-        const width = img.naturalWidth || img.width;
-        const height = img.naturalHeight || img.height;
-        if (!width || !height) {
+        const origWidth = img.naturalWidth || img.width;
+        const origHeight = img.naturalHeight || img.height;
+        if (!origWidth || !origHeight) {
           const base64 = sourceDataUrl.split(',')[1] || '';
-          resolve({ dataUrl: sourceDataUrl, base64Data: base64, mimeType: 'image/jpeg' });
+          resolve({ dataUrl: sourceDataUrl, base64Data: base64, mimeType: 'image/jpeg', maskedPixels: 0 });
           return;
         }
+        // Downscale large phone screenshots (max 1600px) to speed up upload & AI Vision inference
+        const MAX_DIM = 1600;
+        const scale = Math.min(1, MAX_DIM / Math.max(origWidth, origHeight));
+        const width = Math.round(origWidth * scale);
+        const height = Math.round(origHeight * scale);
+
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) {
           const base64 = sourceDataUrl.split(',')[1] || '';
-          resolve({ dataUrl: sourceDataUrl, base64Data: base64, mimeType: 'image/jpeg' });
+          resolve({ dataUrl: sourceDataUrl, base64Data: base64, mimeType: 'image/jpeg', maskedPixels: 0 });
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        const maskHeight = detectHeaderBoundaryY(ctx, width, height);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, width, maskHeight);
-        ctx.fillStyle = '#10b981';
-        ctx.fillRect(0, Math.max(0, maskHeight - 3), width, 3);
+        const maskHeight = skipMask ? 0 : detectHeaderBoundaryY(ctx, width, height);
+        if (maskHeight > 0) {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, width, maskHeight);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(0, Math.max(0, maskHeight - 3), width, 3);
+        }
 
-        const maskedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const maskedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
         const maskedBase64 = maskedDataUrl.split(',')[1] || '';
-        resolve({ dataUrl: maskedDataUrl, base64Data: maskedBase64, mimeType: 'image/jpeg' });
+        resolve({
+          dataUrl: maskedDataUrl,
+          base64Data: maskedBase64,
+          mimeType: 'image/jpeg',
+          maskedPixels: maskHeight
+        });
       };
       img.onerror = () => reject(new Error('שגיאה בטעינת התמונה להסתרת פרטים'));
       img.src = sourceDataUrl;
     });
   };
 
-  // Re-apply automatic redaction mask on already loaded image and trigger a fresh scan
-  const reapplyMaskAndScan = async (nextLocalOnly?: boolean) => {
+  // Re-apply automatic redaction mask (or skipMask if requested) on already loaded image(s) and trigger a fresh scan
+  const reapplyMaskAndScan = async (nextLocalOnly?: boolean, skipMask = false) => {
     if (typeof nextLocalOnly === 'boolean') {
       localOnlyPrivacyModeRef.current = nextLocalOnly;
     }
 
-    if (!rawOriginalImageRef.current) return;
+    const sources =
+      rawOriginalImagesRef.current.length > 0
+        ? rawOriginalImagesRef.current
+        : rawOriginalImageRef.current
+        ? [rawOriginalImageRef.current]
+        : [];
+    if (sources.length === 0) return;
 
     try {
-      const masked = await redactImageTopHeader(rawOriginalImageRef.current.dataUrl);
-      setImagePreview(masked.dataUrl);
-      setImageBase64(masked.base64Data);
+      const maskedEntries = await Promise.all(
+        sources.map((src) => redactImageTopHeader(src.dataUrl, skipMask))
+      );
+      const anyMasked = maskedEntries.some((m) => m.maskedPixels > 0);
+      setWasHeaderMasked(anyMasked);
+      setImagePreview(maskedEntries[0].dataUrl);
+      setImagePreviews(maskedEntries.map((m) => m.dataUrl));
+      setImageBase64(maskedEntries[0].base64Data);
       setScannedItems([]);
       setImportSuccessCount(null);
-      processImage(masked.base64Data, masked.mimeType);
+      await processMultipleImages(maskedEntries, !skipMask, false);
     } catch (err) {
       console.error('Mask re-apply error:', err);
     }
   };
 
-  // 1. Handle File / Image Selection
-  const handleFileSelect = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      alert('אנא בחר קובץ תמונה (PNG, JPG, WEBP)');
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(e.target?.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  // Process multiple images in parallel with AI Vision (or local OCR fallback)
+  const processMultipleImages = async (
+    entries: Array<{ base64Data: string; mimeType: string; dataUrl: string }>,
+    allowUnmaskedRetry = true,
+    appendItems = false
+  ): Promise<void> => {
+    if (entries.length === 0) return;
+    if (entries.length === 1 && !appendItems) {
+      await processImage(entries[0].base64Data, entries[0].mimeType, allowUnmaskedRetry);
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const result = e.target?.result as string;
-      const sourceMime = file.type || 'image/jpeg';
-      rawOriginalImageRef.current = { dataUrl: result, mimeType: sourceMime };
+    setIsProcessing(true);
+    setProgressPercent(15);
+    const isLocalOnly = localOnlyPrivacyModeRef.current;
+    const total = entries.length;
+    let completed = 0;
 
+    setStatusMessage(
+      isLocalOnly
+        ? `מצב פרטיות מקומי: מפענח ${total} צילומי מסך על המכשיר...`
+        : `סורק ${total} צילומי מסך במקביל באמצעות AI Vision...`
+    );
+
+    const allExtracted: ScannedItem[] = [];
+    const failedEntries: Array<{ base64Data: string; mimeType: string; dataUrl: string }> = [];
+
+    if (!isLocalOnly) {
+      await Promise.all(
+        entries.map(async (entry, idx) => {
+          const items = await extractWithGeminiVision(entry.base64Data, entry.mimeType);
+          completed += 1;
+          setProgressPercent(Math.min(90, Math.round(15 + (completed / total) * 75)));
+          setStatusMessage(`נסרקו ${completed} מתוך ${total} צילומי מסך...`);
+          if (items && items.length > 0) {
+            allExtracted.push(
+              ...items.map((it, i) => ({ ...it, id: `scanned-cloud-${Date.now()}-${idx}-${i}` }))
+            );
+          } else {
+            failedEntries.push(entry);
+          }
+        })
+      );
+    } else {
+      failedEntries.push(...entries);
+    }
+
+    // Fallback to local OCR for any image that failed AI Vision or in local-only mode
+    if (failedEntries.length > 0) {
       try {
-        const masked = await redactImageTopHeader(result);
-        setImagePreview(masked.dataUrl);
-        setImageBase64(masked.base64Data);
-        setScannedItems([]);
-        setImportSuccessCount(null);
-        processImage(masked.base64Data, masked.mimeType);
-      } catch {
-        // Fallback only if canvas creation fails completely
-        setImagePreview(result);
-        const base64Data = result.split(',')[1];
-        setImageBase64(base64Data);
-        setScannedItems([]);
-        setImportSuccessCount(null);
-        processImage(base64Data, sourceMime);
+        if (!(window as any).Tesseract) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('לא ניתן לטעון את מודל הזיהוי'));
+            document.body.appendChild(script);
+          });
+        }
+        const Tesseract = (window as any).Tesseract;
+        const worker = await Tesseract.createWorker(['heb', 'eng'], 1);
+        for (const entry of failedEntries) {
+          const img = new Image();
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = reject;
+            img.src = `data:${entry.mimeType};base64,${entry.base64Data}`;
+          });
+          const enhancedDataUrl = preprocessImageCanvas(img);
+          const ret = await worker.recognize(enhancedDataUrl);
+          const items = parseRawStatementText(ret.data.text);
+          allExtracted.push(...items);
+          completed += 1;
+          setProgressPercent(Math.min(95, Math.round(15 + (completed / total) * 80)));
+        }
+        await worker.terminate();
+      } catch (ocrErr) {
+        console.warn('Multi-image OCR fallback notice:', ocrErr);
       }
-    };
-    reader.readAsDataURL(file);
+    }
+
+    const baseList = appendItems ? [...scannedItems, ...allExtracted] : allExtracted;
+    // Deduplicate identical items across overlapping screenshots (same date + amount + merchant)
+    const seenKeys = new Set<string>();
+    const dedupedAcrossShots = baseList.filter((item) => {
+      const key = `${item.date}|${item.amount}|${cleanCompareStr(item.merchant)}`;
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
+
+    if (dedupedAcrossShots.length > 0) {
+      const processed = applyDuplicateDetection(dedupedAcrossShots);
+      const dupCount = processed.filter((i) => i.isDuplicate).length;
+      setScannedItems(processed);
+      setStatusMessage(
+        dupCount > 0
+          ? `הסריקה הושלמה מ-${total} צילומי מסך! זוהו ${processed.length} תנועות (${dupCount} כבר קיימות בתקציב).`
+          : `הסריקה הושלמה מ-${total} צילומי מסך! זוהו ${processed.length} תנועות.`
+      );
+    } else {
+      setStatusMessage('לא זוהו תנועות ברורות בצילומי המסך. נסה צילום חד יותר.');
+    }
+
+    setProgressPercent(100);
+    setIsProcessing(false);
+    setImageBase64(null);
+  };
+
+  // 1. Handle File / Multi-Image Selection (with anti-abuse & crash protection)
+  const MAX_SCREENSHOTS = 10;
+  const MAX_IMAGE_FILE_BYTES = 15 * 1024 * 1024; // 15MB per raw file
+  const ALLOWED_IMAGE_MIMES = new Set([
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+  ]);
+
+  const handleFilesSelect = async (files: File[], append = false) => {
+    const safeImages = files.filter(
+      (f) => ALLOWED_IMAGE_MIMES.has(f.type.toLowerCase()) && f.size > 0 && f.size <= MAX_IMAGE_FILE_BYTES
+    );
+
+    if (safeImages.length === 0) {
+      alert('אנא בחר קובצי תמונה תקינים (PNG, JPG, WEBP, HEIC) בגודל של עד 15MB לקובץ.');
+      return;
+    }
+
+    const existingCount = append ? rawOriginalImagesRef.current.length : 0;
+    const remainingSlots = Math.max(0, MAX_SCREENSHOTS - existingCount);
+    if (remainingSlots === 0) {
+      alert(`ניתן להעלות עד ${MAX_SCREENSHOTS} צילומי מסך בסריקה אחת.`);
+      return;
+    }
+
+    const limitedImages = safeImages.slice(0, remainingSlots);
+    if (safeImages.length > remainingSlots) {
+      alert(`ניתן להעלות עד ${MAX_SCREENSHOTS} צילומי מסך בסריקה אחת. נטענו ${limitedImages.length} התמונות הראשונות.`);
+    }
+
+    setImportSuccessCount(null);
+    if (!append) {
+      setScannedItems([]);
+    }
+
+    try {
+      const rawEntries = await Promise.all(
+        limitedImages.map(async (file) => ({
+          dataUrl: await readFileAsDataUrl(file),
+          mimeType: file.type || 'image/jpeg'
+        }))
+      );
+
+      rawOriginalImageRef.current = rawEntries[0];
+      rawOriginalImagesRef.current = append
+        ? [...rawOriginalImagesRef.current, ...rawEntries]
+        : rawEntries;
+
+      const maskedEntries = await Promise.all(
+        rawEntries.map(async (raw) => {
+          try {
+            return await redactImageTopHeader(raw.dataUrl, false);
+          } catch {
+            return {
+              dataUrl: raw.dataUrl,
+              base64Data: raw.dataUrl.split(',')[1] || '',
+              mimeType: raw.mimeType,
+              maskedPixels: 0
+            };
+          }
+        })
+      );
+
+      const anyMasked = maskedEntries.some((m) => m.maskedPixels > 0);
+      setWasHeaderMasked(anyMasked);
+      setImagePreview(maskedEntries[0].dataUrl);
+      setImagePreviews((prev) =>
+        append ? [...prev, ...maskedEntries.map((m) => m.dataUrl)] : maskedEntries.map((m) => m.dataUrl)
+      );
+      setImageBase64(maskedEntries[0].base64Data);
+
+      await processMultipleImages(maskedEntries, anyMasked, append);
+    } catch (err) {
+      console.error('Multi-image load error:', err);
+    }
+  };
+
+  const handleFileSelect = (file: File) => {
+    handleFilesSelect([file], false);
   };
 
   // 2. Load Demo Sample Statement
@@ -572,6 +833,9 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
       </svg>
     `;
     const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    rawOriginalImageRef.current = null;
+    setImageBase64(null);
+    setWasHeaderMasked(false);
     setImagePreview(dataUrl);
     setScannedItems([]);
     setImportSuccessCount(null);
@@ -1897,7 +2161,11 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
   };
 
   // 8. Main Image Processing (AI Vision with Automatic Local Fallback & Privacy Shield)
-  const processImage = async (base64Data: string, mimeType: string) => {
+  const processImage = async (
+    base64Data: string,
+    mimeType: string,
+    allowUnmaskedRetry = true
+  ): Promise<void> => {
     setIsProcessing(true);
     setProgressPercent(20);
 
@@ -1906,7 +2174,9 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     setStatusMessage(
       isLocalOnly
         ? 'מצב פרטיות מקומי: מפענח תמונה על המכשיר בלבד ללא שליחה לענן...'
-        : 'מפענח תנועות ב-AI Vision (החלק העליון עם פרטי החשבון הוסתר אוטומטית)...'
+        : allowUnmaskedRetry
+          ? 'מפענח תנועות ב-AI Vision (החלק העליון עם פרטי החשבון הוסתר אוטומטית)...'
+          : 'מפענח את צילום המסך המלא ב-AI Vision...'
     );
 
     try {
@@ -1982,6 +2252,15 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
       const items = parseRawStatementText(recognizedText);
 
       if (items.length === 0) {
+        if (allowUnmaskedRetry && rawOriginalImageRef.current) {
+          setStatusMessage('לא נמצאו שורות בחיתוך האוטומטי — סורק מחדש את התמונה המלאה...');
+          const unmasked = await redactImageTopHeader(rawOriginalImageRef.current.dataUrl, true);
+          setWasHeaderMasked(false);
+          setImagePreview(unmasked.dataUrl);
+          setImageBase64(unmasked.base64Data);
+          await processImage(unmasked.base64Data, unmasked.mimeType, false);
+          return;
+        }
         setStatusMessage('לא זוהו תנועות ברורות בצילום. אם מדובר בקובץ דוח, מומלץ להעלות אותו בלשונית "דוח תנועות (Excel / CSV / PDF)".');
       } else {
         const processed = applyDuplicateDetection(items);
@@ -2094,6 +2373,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
     setImagePreview(null);
     setImageBase64(null);
     rawOriginalImageRef.current = null;
+    setWasHeaderMasked(false);
     setUploadedFileName(null);
     setRawOcrText(null);
     setPastedText('');
@@ -2122,14 +2402,14 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[9999] flex flex-col justify-end sm:justify-center items-center bg-slate-900/75 backdrop-blur-sm p-0 sm:p-4 overflow-hidden" 
+      className="c2s-modal-overlay c2s-modal-sheet fixed inset-0 z-[9999] flex flex-col justify-end sm:justify-center items-center bg-slate-900/75 backdrop-blur-sm p-0 sm:p-4 overflow-hidden" 
       dir="rtl"
       role="dialog"
       aria-modal="true"
       data-modal="true"
     >
       <div 
-        className="bg-white rounded-none sm:rounded-3xl w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col shadow-2xl border-0 sm:border sm:border-slate-100 overflow-hidden"
+        className="c2s-modal-panel bg-white rounded-none sm:rounded-3xl w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col shadow-2xl border-0 sm:border sm:border-slate-100 overflow-hidden"
       >
         
         {/* Header */}
@@ -2237,14 +2517,26 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
               <input 
                 type="file" 
                 ref={imageInputRef} 
-                onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])} 
+                multiple
+                onChange={(e) => {
+                  const files = e.target.files ? Array.from(e.target.files) : [];
+                  const append = appendModeRef.current;
+                  appendModeRef.current = false;
+                  e.target.value = '';
+                  if (files.length > 0) handleFilesSelect(files, append);
+                }} 
                 accept="image/*" 
                 className="hidden" 
               />
               <input 
                 type="file" 
                 ref={cameraInputRef} 
-                onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])} 
+                multiple
+                onChange={(e) => {
+                  const files = e.target.files ? Array.from(e.target.files) : [];
+                  e.target.value = '';
+                  if (files.length > 0) handleFilesSelect(files, false);
+                }} 
                 accept="image/*" 
                 capture="environment" 
                 className="hidden" 
@@ -2288,11 +2580,15 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
               {!imagePreview ? (
                 <div 
-                  onClick={() => imageInputRef.current?.click()}
+                  onClick={() => {
+                    appendModeRef.current = false;
+                    imageInputRef.current?.click();
+                  }}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault();
-                    if (e.dataTransfer.files?.[0]) handleFileSelect(e.dataTransfer.files[0]);
+                    const files = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+                    if (files.length > 0) handleFilesSelect(files, false);
                   }}
                   className="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center gap-4 bg-slate-50/50 hover:bg-blue-50/30 transition-all cursor-pointer group"
                 >
@@ -2302,12 +2598,12 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
 
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
                     <Sparkles size={13} className="text-emerald-600" />
-                    <span>{localOnlyPrivacyMode ? 'פענוח מקומי על המכשיר פעיל' : 'מנוע סריקה חכם AI Vision פעיל'}</span>
+                    <span>{localOnlyPrivacyMode ? 'פענוח מקומי על המכשיר פעיל' : 'מנוע סריקה חכם AI Vision מהיר פעיל'}</span>
                   </div>
 
                   <div className="text-center space-y-1">
                     <p className="text-sm sm:text-base font-bold text-slate-800">
-                      גרור לכאן צילום מסך או <span className="text-blue-600 underline">לחץ לבחירת קובץ</span>
+                      גרור לכאן צילום מסך (או כמה צילומים יחד) או <span className="text-blue-600 underline">לחץ לבחירת קבצים</span>
                     </p>
                     <p className="text-xs text-slate-400">
                       תומך ב-PNG, JPG, WEBP • ניתן גם להדביק ישירות עם <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">Ctrl+V</kbd>
@@ -2341,24 +2637,64 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                 </div>
               ) : (
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3 w-full sm:w-auto">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img 
-                      src={imagePreview} 
-                      alt="Bank statement preview" 
-                      className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-slate-200 bg-white shadow-2xs" 
-                    />
-                    <div>
+                  <div className="flex items-center gap-3 w-full sm:w-auto min-w-0">
+                    {imagePreviews.length > 1 ? (
+                      <div className="flex items-center gap-1.5 overflow-x-auto max-w-[200px] sm:max-w-[240px] py-0.5 shrink-0">
+                        {imagePreviews.map((src, idx) => (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            key={idx}
+                            src={src}
+                            alt={`צילום מסך ${idx + 1}`}
+                            className="w-12 h-14 sm:w-14 sm:h-16 object-cover rounded-xl border border-slate-200 bg-white shadow-2xs shrink-0"
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img 
+                        src={imagePreview} 
+                        alt="Bank statement preview" 
+                        className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl border border-slate-200 bg-white shadow-2xs shrink-0" 
+                      />
+                    )}
+                    <div className="min-w-0">
                       <span className="text-xs font-bold text-slate-800 block">
-                        צילום המסך נטען (אזור פרטי החשבון למעלה הוסתר אוטומטית)
+                        {imagePreviews.length > 1
+                          ? `${imagePreviews.length} צילומי מסך נטענו`
+                          : wasHeaderMasked
+                          ? 'צילום המסך נטען (אזור פרטי החשבון למעלה הוסתר אוטומטית)'
+                          : 'צילום המסך נטען בהצלחה'}
                       </span>
                       <span className="text-[11px] text-slate-400 block mt-0.5">
-                        {isProcessing ? 'המערכת מעבדת את התמונה...' : `זוהו ${scannedItems.length} שורות תנועה`}
+                        {isProcessing ? 'המערכת מעבדת את התמונות...' : `זוהו ${scannedItems.length} שורות תנועה`}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-center">
+                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        appendModeRef.current = true;
+                        imageInputRef.current?.click();
+                      }}
+                      disabled={isProcessing}
+                      className="px-3 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-bold text-blue-700 hover:bg-blue-100 flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer"
+                    >
+                      <Plus size={13} />
+                      הוסף עוד צילומים
+                    </button>
+                    {wasHeaderMasked && rawOriginalImageRef.current && (
+                      <button
+                        type="button"
+                        onClick={() => reapplyMaskAndScan(localOnlyPrivacyMode, true)}
+                        disabled={isProcessing}
+                        className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer"
+                      >
+                        בטל הסתרה
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -2371,7 +2707,7 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                         }
                       }}
                       disabled={isProcessing}
-                      className="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
+                      className="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer"
                     >
                       <RotateCw size={13} className={isProcessing ? 'animate-spin' : ''} />
                       סרוק מחדש
@@ -2380,15 +2716,18 @@ export default function BankStatementScannerModal({ isOpen, onClose }: BankState
                       type="button"
                       onClick={() => {
                         setImagePreview(null);
+                        setImagePreviews([]);
                         setImageBase64(null);
                         rawOriginalImageRef.current = null;
+                        rawOriginalImagesRef.current = [];
+                        setWasHeaderMasked(false);
                         setScannedItems([]);
                         setStatusMessage('');
                       }}
-                      className="px-3.5 py-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold hover:bg-rose-100 flex items-center gap-1.5 shadow-2xs"
+                      className="px-3.5 py-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold hover:bg-rose-100 flex items-center gap-1.5 shadow-2xs cursor-pointer"
                     >
                       <Trash2 size={13} />
-                      הסר תמונה
+                      {imagePreviews.length > 1 ? 'הסר הכל' : 'הסר תמונה'}
                     </button>
                   </div>
                 </div>

@@ -45,7 +45,7 @@ export interface TripDocumentItem {
     date?: string;
   };
   price?: number;
-  linkedExpenseId?: number;
+  linkedExpenseId?: number | string;
 }
 
 interface TravelDocumentPouchModalProps {
@@ -283,13 +283,13 @@ export default function TravelDocumentPouchModal({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
+        className="c2s-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
         role="dialog"
         aria-modal="true"
         data-modal="true"
       >
         <div 
-          className="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
+          className="c2s-modal-panel bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
           dir="rtl"
         >
           {/* Header */}

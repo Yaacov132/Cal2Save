@@ -3,12 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, PieChart, Users, Target, Clock, Plane, CreditCard, Settings, X, Calculator, Wallet, ShoppingBag, Sliders, TrendingUp, LogIn, ShieldCheck, Sparkles, Briefcase, ChevronLeft, UserCheck } from 'lucide-react';
+import { LayoutDashboard, PieChart, Users, Target, Clock, Plane, CreditCard, Settings, X, Calculator, Wallet, ShoppingBag, Sliders, TrendingUp, LogIn, ShieldCheck, Sparkles, Briefcase, ChevronLeft, UserCheck, Bot } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
 import Logo from '@/components/Logo';
 import UserProfileModal from '@/components/UserProfileModal';
 import ThemeToggleButton from '@/components/ThemeToggleButton';
+import { useAdvisorUnread } from '@/hooks/useAdvisorUnread';
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -16,6 +17,7 @@ export default function Sidebar() {
   const { isOpen, close } = useSidebar();
   const { user } = useAuth();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const advisorUnread = useAdvisorUnread();
 
   const handleNav = (e: React.MouseEvent, href: string) => {
     close();
@@ -46,6 +48,7 @@ export default function Sidebar() {
     {
       title: 'ליווי ויועצים',
       items: [
+        { name: 'יועץ בינה מלאכותית (AI)', href: '/ai-advisor', icon: Bot },
         ...(user?.isAdvisor ? [{ name: 'מרחב יועץ פיננסי', href: '/advisor', icon: Briefcase }] : []),
         { name: 'השתייכות ליועץ', href: '/advisor-link', icon: UserCheck },
       ]
@@ -197,6 +200,14 @@ export default function Sidebar() {
                     >
                       <Icon size={18} className={`ml-2.5 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
                       <span className="truncate">{item.name}</span>
+                      {item.href === '/advisor-link' && advisorUnread && !isActive && (
+                        <span
+                          className="mr-auto shrink-0 bg-rose-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none"
+                          aria-label="יש עדכון חדש מהיועץ"
+                        >
+                          חדש
+                        </span>
+                      )}
                     </Link>
                   );
                 })}

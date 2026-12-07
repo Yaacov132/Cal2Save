@@ -1,5 +1,5 @@
 // Cal2Save Advanced Offline-First & Push Service Worker
-const CACHE_NAME = 'cal2save-offline-v7';
+const CACHE_NAME = 'cal2save-offline-v12';
 
 // Core shell assets to precache immediately for instant offline opening
 const PRECACHE_URLS = [
@@ -66,12 +66,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // 1. Bypass Firebase, Google APIs, and external live endpoints
+  // 1. Bypass Firebase, Google APIs, Firebase Auth handlers (/__/), and external live endpoints
   if (
     url.hostname.includes('firestore.googleapis.com') ||
     url.hostname.includes('identitytoolkit') ||
     url.hostname.includes('securetoken') ||
     url.hostname.includes('googleapis.com') ||
+    url.pathname.startsWith('/__/') ||
     url.pathname.startsWith('/api/') ||
     url.pathname.includes('sockjs')
   ) {

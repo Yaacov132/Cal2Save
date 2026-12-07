@@ -7,9 +7,11 @@ import { useSidebar } from '@/context/SidebarContext';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import HourlyExportModal from '@/components/HourlyExportModal';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 
 export default function HourlyPage() {
   const { shifts, addShift, deleteShift } = useApp();
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
   const { toggle } = useSidebar();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -138,6 +140,7 @@ export default function HourlyPage() {
         breakMinutes: parseInt(breakMinutes, 10) || 0
       } : {})
     });
+    confirmSave({ title: 'המשמרת נשמרה!', summary: `${numHours} שעות • ₪${(Math.round(numHours * numRate * 100) / 100).toLocaleString('he-IL')}` });
     setHours('');
     setDesc('');
     setIsModalOpen(false);
@@ -293,6 +296,7 @@ export default function HourlyPage() {
                         onClick={() => {
                           if (window.confirm(`האם למחוק משמרת זו (${s.description} - ₪${s.total.toLocaleString()})?`)) {
                             deleteShift(s.id);
+                            confirmSave({ title: 'המשמרת נמחקה', summary: s.description });
                           }
                         }}
                         className="c2s-btn-tap active:scale-[0.98] p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all inline-flex items-center justify-center min-w-[38px] min-h-[38px] cursor-pointer"
@@ -313,12 +317,12 @@ export default function HourlyPage() {
       {/* Add Shift Modal */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-md overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200">
             {/* Modal Header */}
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2">
@@ -561,6 +565,7 @@ export default function HourlyPage() {
           jobs={jobs}
         />
       )}
+      {saveOverlay}
     </div>
   );
 }

@@ -35,12 +35,12 @@ export default function GlobalConfirmDeleteModal() {
       role="dialog"
       aria-modal="true"
       data-modal="true"
-      className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+      className="c2s-modal-overlay fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
       onClick={cancelDeleteCandidate}
       dir="rtl"
     >
       <div 
-        className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative text-center animate-in zoom-in-95 duration-150"
+        className="c2s-modal-card bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative text-center animate-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         <button

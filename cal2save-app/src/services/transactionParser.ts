@@ -18,6 +18,19 @@ export interface RawNotification {
   titleBig?: string;
   summaryText?: string;
   timestamp?: number;
+  // Pre-parsed fields enriched by Android NativeTransactionParser
+  eventId?: string;
+  amount?: number;
+  currency?: string;
+  merchant?: string;
+  category?: string;
+  channel?: 'wallet' | 'sms' | 'card_app';
+  paymentMethod?: string;
+  cardLast4?: string;
+  cardLabel?: string;
+  occurredAt?: string;
+  capturedAt?: string;
+  cloudSynced?: boolean;
 }
 
 export interface ParsedTransaction {
@@ -27,10 +40,27 @@ export interface ParsedTransaction {
   rawText: string;
   source: 'wallet' | 'sms' | 'card_app';
   timestamp: number;
+  occurredAt?: string;
+  capturedAt?: string;
+  eventId?: string;
+  cloudSynced?: boolean;
   cardLast4?: string;
   cardLabel?: string;
   category?: string;
   paymentMethod?: string;
+}
+
+// Automatic expenses are accepted ONLY from these digital wallet apps.
+// SMS, bank and card-app notifications are rejected (promotional SMS were being saved as expenses).
+const ALLOWED_AUTO_EXPENSE_PACKAGES = [
+  'com.google.android.apps.walletnfcrel', // Google Wallet
+  'com.google.android.gms',               // Google Play Services (legacy tap-to-pay)
+  'com.samsung.android.spay',             // Samsung Wallet / Samsung Pay
+  'com.samsung.android.spayfw'            // Samsung Pay framework
+];
+
+export function isAllowedAutoExpenseSource(packageName: string): boolean {
+  return ALLOWED_AUTO_EXPENSE_PACKAGES.includes((packageName || '').trim());
 }
 
 // Known wallet and payment packages
@@ -313,6 +343,46 @@ export function autoCategorizeMerchant(merchant: string): string {
 }
 
 /**
+ * Resolve occurred timestamp: prefers explicit postTime/occurredAt, and respects explicit SMS date if it differs from today
+ */
+function resolveOccurredTimestamp(fullText: string, baseTimestamp: number, explicitIso?: string): { timestamp: number; occurredAt: string } {
+  let effectiveMs = baseTimestamp;
+  if (explicitIso) {
+    const parsedMs = new Date(explicitIso).getTime();
+    if (!isNaN(parsedMs) && parsedMs > 0) {
+      effectiveMs = parsedMs;
+    }
+  } else {
+    const dateMatch = fullText.match(/(?:בתאריך\s+)?(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);
+    if (dateMatch) {
+      const day = parseInt(dateMatch[1], 10);
+      const month = parseInt(dateMatch[2], 10);
+      let year = parseInt(dateMatch[3], 10);
+      if (year < 100) year += 2000;
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        const postDate = new Date(baseTimestamp);
+        const isSameDay =
+          postDate.getFullYear() === year &&
+          (postDate.getMonth() + 1) === month &&
+          postDate.getDate() === day;
+        if (!isSameDay) {
+          const explicitDate = new Date(year, month - 1, day, 12, 0, 0, 0);
+          const diffDays = Math.abs(baseTimestamp - explicitDate.getTime()) / (24 * 60 * 60 * 1000);
+          if (!isNaN(explicitDate.getTime()) && diffDays <= 30) {
+            effectiveMs = explicitDate.getTime();
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    timestamp: effectiveMs,
+    occurredAt: new Date(effectiveMs).toISOString()
+  };
+}
+
+/**
  * Main parser entry point
  */
 export function parseNotification(notification: RawNotification): ParsedTransaction | null {
@@ -324,14 +394,53 @@ export function parseNotification(notification: RawNotification): ParsedTransact
     subText = '',
     titleBig = '',
     summaryText = '',
-    timestamp = Date.now()
+    timestamp = Date.now(),
+    eventId,
+    amount: preParsedAmount,
+    currency: preParsedCurrency,
+    merchant: preParsedMerchant,
+    category: preParsedCategory,
+    channel: preParsedChannel,
+    paymentMethod: preParsedPaymentMethod,
+    cardLast4: preParsedCardLast4,
+    cardLabel: preParsedCardLabel,
+    occurredAt: preParsedOccurredAt,
+    capturedAt,
+    cloudSynced
   } = notification;
+
+  // Wallet-only gate. Also drops items queued on the device by older app versions
+  // that still captured SMS / bank / card-app notifications.
+  if (!isAllowedAutoExpenseSource(packageName)) {
+    return null;
+  }
 
   // Rich body text priority
   const bodyText = (bigText && bigText.length > text.length ? bigText : text).trim();
   const rawTitle = (titleBig || title).trim();
   const rawSubText = (subText || summaryText).trim();
   const fullCombined = `${rawTitle} ${bodyText} ${rawSubText}`.trim();
+
+  // Fast path: if Android NativeTransactionParser already parsed and validated this notification
+  if (typeof preParsedAmount === 'number' && preParsedAmount > 0 && preParsedMerchant) {
+    const resolvedTime = resolveOccurredTimestamp(fullCombined, timestamp, preParsedOccurredAt);
+    return {
+      amount: Math.round(preParsedAmount * 100) / 100,
+      currency: preParsedCurrency || 'ILS',
+      merchant: cleanMerchantName(preParsedMerchant) || preParsedMerchant,
+      rawText: fullCombined,
+      source: preParsedChannel || determineSource(packageName, fullCombined),
+      timestamp: resolvedTime.timestamp,
+      occurredAt: resolvedTime.occurredAt,
+      capturedAt,
+      eventId,
+      cloudSynced,
+      cardLast4: preParsedCardLast4,
+      cardLabel: preParsedCardLabel,
+      category: preParsedCategory || autoCategorizeMerchant(preParsedMerchant),
+      paymentMethod: preParsedPaymentMethod || 'Google Pay'
+    };
+  }
 
   if (!fullCombined) {
     return null;
@@ -539,13 +648,19 @@ export function parseNotification(notification: RawNotification): ParsedTransact
     paymentMethod = cardLabel || 'כרטיס אשראי';
   }
 
+  const resolvedTime = resolveOccurredTimestamp(fullCombined, timestamp, preParsedOccurredAt);
+
   return {
     amount,
     currency,
     merchant,
     rawText: fullCombined,
     source,
-    timestamp,
+    timestamp: resolvedTime.timestamp,
+    occurredAt: resolvedTime.occurredAt,
+    capturedAt,
+    eventId,
+    cloudSynced,
     cardLast4,
     cardLabel,
     category,

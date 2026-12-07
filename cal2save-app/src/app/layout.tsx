@@ -16,6 +16,8 @@ import GlobalTransactionModal from '@/components/GlobalTransactionModal';
 import GlobalConfirmDeleteModal from '@/components/GlobalConfirmDeleteModal';
 import GlobalAutoSyncWatcher from '@/components/GlobalAutoSyncWatcher';
 import ExpenseReminderWatcher from '@/components/ExpenseReminderWatcher';
+import CustomerProfileOnboarding from '@/components/CustomerProfileOnboarding';
+import ViewportInsetWatcher from '@/components/ViewportInsetWatcher';
 
 const heebo = Heebo({ 
   subsets: ['hebrew'], 
@@ -133,11 +135,12 @@ export default function RootLayout({
             <SubscriptionProvider>
               <AppProvider>
                 <SidebarProvider>
+                  <ViewportInsetWatcher />
                   <SplashScreen />
                   <ClientProgressBar />
                   <Sidebar />
                   <div 
-                    className="flex-1 flex flex-col min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden pb-16 md:pb-0 relative"
+                    className="c2s-main-scroll flex-1 flex flex-col min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden pb-16 md:pb-0 relative"
                     style={{ paddingTop: 'env(safe-area-inset-top)' }}
                   >
                     <AuthGuard>
@@ -149,6 +152,7 @@ export default function RootLayout({
                   <GlobalConfirmDeleteModal />
                   <GlobalAutoSyncWatcher />
                   <ExpenseReminderWatcher />
+                  <CustomerProfileOnboarding />
                 </SidebarProvider>
               </AppProvider>
             </SubscriptionProvider>

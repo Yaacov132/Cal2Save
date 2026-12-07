@@ -4,14 +4,21 @@ import {
   getFirestore, 
   initializeFirestore, 
   persistentLocalCache, 
-  persistentMultipleTabManager 
+  persistentMultipleTabManager,
+  disableNetwork,
+  enableNetwork
 } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
 import { getStorage } from 'firebase/storage';
 
+const resolvedAuthDomain =
+  typeof window !== 'undefined' && window.location.hostname === 'cal2save.web.app'
+    ? 'cal2save.web.app'
+    : 'cal2save.firebaseapp.com';
+
 const firebaseConfig = {
   apiKey: "AIzaSyCawJYZn6tG-rZ_cZg5w-MuP79OnoGqxIw",
-  authDomain: "cal2save.firebaseapp.com",
+  authDomain: resolvedAuthDomain,
   projectId: "cal2save",
   storageBucket: "cal2save.firebasestorage.app",
   messagingSenderId: "783416107813",
@@ -48,6 +55,22 @@ if (typeof window !== 'undefined') {
   setPersistence(auth, browserLocalPersistence).catch((err) => {
     console.warn('Firebase persistence setup notice:', err);
   });
+}
+
+export async function pauseFirestoreNetwork(): Promise<void> {
+  try {
+    await disableNetwork(db);
+  } catch {
+    // ignore if already disabled
+  }
+}
+
+export async function resumeFirestoreNetwork(): Promise<void> {
+  try {
+    await enableNetwork(db);
+  } catch {
+    // ignore if already enabled
+  }
 }
 
 export { app, auth, db, functions, storage };

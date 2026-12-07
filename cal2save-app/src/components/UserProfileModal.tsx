@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { X, User, Mail, ShieldCheck, LogOut, Edit2, Check, ExternalLink, Trash2, AlertTriangle, Loader2, Briefcase } from 'lucide-react';
+import { X, User, Mail, ShieldCheck, LogOut, Edit2, Check, ExternalLink, Trash2, AlertTriangle, Loader2, Briefcase, Sparkles } from 'lucide-react';
+import { openCustomerProfileSheet } from '@/lib/customerProfile';
 import { useAuth } from '@/context/AuthContext';
 import { useApp } from '@/context/TransactionContext';
 
@@ -116,14 +117,14 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
 
   return (
     <div 
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3.5 sm:p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto" 
+      className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-3.5 sm:p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto" 
       dir="rtl"
       role="dialog"
       aria-modal="true"
       data-modal="true"
     >
       <div 
-        className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-y-auto max-h-[92dvh] my-auto shrink-0 animate-fadeIn"
+        className="c2s-modal-card w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-y-auto max-h-[92dvh] my-auto shrink-0 animate-fadeIn"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -215,6 +216,22 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                 </p>
               </div>
 
+              {/* "Get to know you" personal details (optional) */}
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  openCustomerProfileSheet();
+                }}
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 p-3 bg-white border border-slate-200 hover:border-blue-300 rounded-2xl text-right cursor-pointer c2s-btn-tap active:scale-[0.98] transition-colors"
+              >
+                <span className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                  <Sparkles size={15} className="text-blue-600" />
+                  פרטים אישיים להתאמת תובנות
+                </span>
+                <span className="text-[11px] font-bold text-blue-600">עריכה</span>
+              </button>
+
               {/* Advisor Status & Studio Access */}
               <div className="p-3 bg-gradient-to-br from-blue-50/80 to-indigo-50/70 border border-blue-200/90 rounded-2xl space-y-2">
                 <div className="flex items-center justify-between">
@@ -235,7 +252,7 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                     <p className="flex items-center justify-between">
                       <span><strong>קוד יועץ אישי:</strong></span>
                       <code dir="ltr" className="bg-white px-2 py-0.5 rounded border border-blue-200 font-mono font-black text-blue-900 tabular-nums">
-                        {user.advisorCode || `ADV-${user.username?.toUpperCase() || user.uid.slice(0, 6)}`}
+                        {user.advisorCode || 'נוצר...'}
                       </code>
                     </p>
                     <Link 
@@ -272,11 +289,6 @@ export default function UserProfileModal({ isOpen, onClose }: UserProfileModalPr
                           await updateAdvisorProfile({ isAdvisor: true });
                           onClose();
                           router.push('/advisor');
-                          setTimeout(() => {
-                            if (typeof window !== 'undefined' && window.location.pathname !== '/advisor') {
-                              window.location.assign('/advisor');
-                            }
-                          }, 450);
                         } catch (err) {
                           console.error('Error activating advisor space:', err);
                         } finally {

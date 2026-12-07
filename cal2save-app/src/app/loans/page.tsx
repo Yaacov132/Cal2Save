@@ -25,6 +25,7 @@ import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 
 export interface MortgageTrack {
   name: string;
@@ -75,6 +76,7 @@ const SAMPLE_DEMO_LOAN: LoanData = {
 
 export default function LoansPage() {
   const { addTransaction } = useApp();
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
   const { user } = useAuth();
   const activeUid = user?.uid;
 
@@ -139,6 +141,19 @@ export default function LoansPage() {
         .then(snap => {
           if (snap.exists()) {
             const data = snap.data() as LoanData;
+            let localCopy: any = null;
+            try {
+              const raw = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
+              localCopy = raw ? JSON.parse(raw) : null;
+            } catch {}
+            const timeOf = (v: any) => (typeof v === 'string' ? Date.parse(v) || 0 : 0);
+            if (localCopy && localCopy.totalRemainingBalance && !localCopy.isDemo
+              && timeOf(localCopy.updatedAt) > timeOf((data as any)?.updatedAt)) {
+              // The device holds a newer edit that never reached the cloud: keep it and push it
+              setDoc(mortDocRef, { ...localCopy, userId: activeUid }, { merge: true })
+                .catch(err => console.warn('Mortgage Firestore re-sync error:', err));
+              return;
+            }
             if (data && data.totalRemainingBalance && !data.isDemo) {
               setLoanData(data);
               setHasCustomData(true);
@@ -155,7 +170,9 @@ export default function LoansPage() {
   }, [activeUid, storageKey]);
 
   // Save to localStorage & Firestore whenever custom data is set
-  const saveMortgageData = (data: LoanData) => {
+  // Returns the Firestore write (resolves once the server acknowledged it), or undefined for guests
+  const saveMortgageData = (input: LoanData): Promise<void> | undefined => {
+    const data: LoanData = { ...input, updatedAt: new Date().toISOString() };
     setLoanData(data);
     setHasCustomData(true);
     setErrorMessage(null);
@@ -170,10 +187,16 @@ export default function LoansPage() {
 
     if (activeUid) {
       const mortDocRef = doc(db, 'users', activeUid, 'data', 'mortgage');
-      setDoc(mortDocRef, { ...data, userId: activeUid, updatedAt: new Date().toISOString() }, { merge: true })
-        .catch(err => console.warn('Mortgage Firestore save error:', err));
+      const write = setDoc(mortDocRef, { ...data, userId: activeUid }, { merge: true });
+      write.catch(err => console.warn('Mortgage Firestore save error:', err));
+      return write;
     }
+    return undefined;
   };
+
+  // Guests have no cloud copy: show the honest "saved on this device" state
+  const cloudWriteOrDeviceOnly = (write: Promise<unknown> | undefined) =>
+    write || Promise.reject(new Error('no cloud account'));
 
   // Convert File to ArrayBuffer
   const readFileAsArrayBuffer = (file: File): Promise<ArrayBuffer> => {
@@ -300,7 +323,7 @@ export default function LoansPage() {
 
       setParsingStatus('ה-AI מזהה מסלולים, יתרות והחזרים...');
       const extracted = await analyzeWithGemini(payload);
-      saveMortgageData(extracted);
+      confirmSave({ title: 'לוח הסילוקין נשמר!', write: cloudWriteOrDeviceOnly(saveMortgageData(extracted)) });
       setParsingStatus('');
 
     } catch (err: any) {
@@ -329,8 +352,11 @@ export default function LoansPage() {
       paymentMethod: 'הוראת קבע'
     });
 
-    setShowSyncSuccess(true);
-    setTimeout(() => setShowSyncSuccess(false), 4000);
+    confirmSave({ title: 'ההחזר נוסף להוצאות!', summary: `₪${loanData.monthlyPayment.toLocaleString('he-IL')}` }).then(ok => {
+      if (!ok) return;
+      setShowSyncSuccess(true);
+      setTimeout(() => setShowSyncSuccess(false), 4000);
+    });
   };
 
   // Reset to clean empty slate
@@ -341,7 +367,9 @@ export default function LoansPage() {
         localStorage.removeItem('c2s_mortgage_data');
       }
       if (activeUid) {
-        deleteDoc(doc(db, 'users', activeUid, 'data', 'mortgage')).catch(() => {});
+        const write = deleteDoc(doc(db, 'users', activeUid, 'data', 'mortgage'));
+        write.catch(() => {});
+        confirmSave({ title: 'נתוני המשכנתא נמחקו', write });
       }
       setLoanData(null);
       setHasCustomData(false);
@@ -375,7 +403,7 @@ export default function LoansPage() {
       isDemo: false
     };
 
-    saveMortgageData(newLoan);
+    confirmSave({ title: 'פרטי ההלוואה נשמרו!', summary: newLoan.loanTitle, write: cloudWriteOrDeviceOnly(saveMortgageData(newLoan)) });
     setIsManualModalOpen(false);
   };
 
@@ -736,12 +764,12 @@ export default function LoansPage() {
       {/* MODAL: Manual Mortgage Entry */}
       {isManualModalOpen && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <button 
                 type="button"
@@ -863,6 +891,7 @@ export default function LoansPage() {
         </div>
       )}
 
+      {saveOverlay}
     </div>
   );
 }

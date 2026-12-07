@@ -6,6 +6,25 @@ import { X, ChevronDown, Plus, CreditCard, Camera } from 'lucide-react';
 import { useApp } from '@/context/TransactionContext';
 import { detectCategoryForMerchant, extractMerchantKeywords } from '@/lib/merchantCategorizer';
 import { triggerHaptic } from '@/lib/haptics';
+import { TRAVEL_CATEGORIES, resolveTravelCategory } from '@/lib/tripExpenses';
+import SaveConfirmOverlay, { SaveConfirmState } from '@/components/SaveConfirmOverlay';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
+
+// Trip shown by default when adding a travel expense: the trip happening now, else the next one, else the latest
+function pickDefaultTripId(trips: any[]): number | null {
+  const list = (Array.isArray(trips) ? trips : []).filter(Boolean);
+  if (list.length === 0) return null;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const t = (s?: string) => (s ? new Date(s).getTime() : NaN);
+  const ongoing = list.find(tr => t(tr.startDate) <= now.getTime() && now.getTime() <= t(tr.endDate));
+  if (ongoing) return ongoing.id;
+  const upcoming = list
+    .filter(tr => t(tr.startDate) > now.getTime())
+    .sort((a, b) => t(a.startDate) - t(b.startDate))[0];
+  if (upcoming) return upcoming.id;
+  return list[list.length - 1].id;
+}
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -26,6 +45,7 @@ interface TransactionModalProps {
     occurredAt?: string;
     capturedAt?: string;
     source?: 'wallet' | 'manual' | 'android' | 'bank';
+    tripId?: number;
   };
 }
 
@@ -85,8 +105,22 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
     addPaymentCard,
     currentMonth,
     setCurrentMonth,
-    addShift
+    addShift,
+    trips,
+    addTripExpense,
+    updateTripExpense,
+    waitForCloudConfirmation
   } = useApp();
+  // Confirmation for side edits inside the modal (e.g. deleting a custom category)
+  const { confirmSave: confirmSideSave, saveOverlay: sideSaveOverlay } = useSaveConfirmation();
+
+  // Success animation is shown only after the Firestore server acknowledged the write
+  const [saveState, setSaveState] = useState<SaveConfirmState>('saving');
+
+  // Travel budget ("תקציב חו״ל") expense mode
+  const [isTravel, setIsTravel] = useState(false);
+  const [travelTripId, setTravelTripId] = useState<number | null>(null);
+  const [travelCategoryId, setTravelCategoryId] = useState<string>('');
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -153,6 +187,16 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
       setSource(editingTransaction.source);
       setHourlyHours('');
       setHourlyRate('');
+
+      if (editingTransaction.tripId !== undefined && editingTransaction.tripId !== null) {
+        setIsTravel(true);
+        setTravelTripId(Number(editingTransaction.tripId));
+        setTravelCategoryId(resolveTravelCategory(editingTransaction.travelCategoryId || editingTransaction.category).id);
+      } else {
+        setIsTravel(false);
+        setTravelTripId(pickDefaultTripId(trips));
+        setTravelCategoryId('');
+      }
       
       const allKnownCatNames = [
         ...MODAL_EXPENSE_CATEGORIES, 
@@ -184,6 +228,11 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
       setSource(initialData?.source);
       setHourlyHours('');
       setHourlyRate('');
+
+      const requestedTrip = initialData?.tripId !== undefined && (trips || []).some((t: any) => t && t.id === initialData.tripId);
+      setIsTravel(Boolean(requestedTrip));
+      setTravelTripId(requestedTrip ? Number(initialData!.tripId) : pickDefaultTripId(trips));
+      setTravelCategoryId('');
       
       if (initialData?.date) {
         setDate(initialData.date.split('T')[0]);
@@ -367,6 +416,47 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
       }
     }
 
+    // Travel budget expense: saved as a regular expense tagged with the trip (shows in the trip and in general expenses)
+    if (type === 'expense' && isTravel) {
+      if (!travelTripId || !travelCategoryId) return;
+      const travelInput = {
+        amount: parseFloat(amount),
+        categoryId: travelCategoryId,
+        description: note.trim(),
+        date,
+        paymentMethod: finalPaymentMethod
+      };
+      const travelSinceIso = new Date().toISOString();
+      let travelTxId = '';
+      if (editingTransaction) {
+        updateTripExpense(travelTripId, editingTransaction.id, travelInput);
+        travelTxId = editingTransaction.id;
+      } else {
+        const res = addTripExpense(travelTripId, travelInput);
+        if (!res.success) return;
+        travelTxId = res.id;
+      }
+      if (setCurrentMonth && date) {
+        const parsedTravelDate = new Date(date);
+        if (!isNaN(parsedTravelDate.getTime()) && currentMonth &&
+          (parsedTravelDate.getMonth() !== currentMonth.getMonth() || parsedTravelDate.getFullYear() !== currentMonth.getFullYear())) {
+          setCurrentMonth(parsedTravelDate);
+        }
+      }
+      const tripName = (trips || []).find((t: any) => t && t.id === travelTripId)?.destination || 'טיול';
+      const travelAmt = parseFloat(amount);
+      finishWithCloudConfirmation(
+        travelTxId,
+        editingTransaction ? travelSinceIso : undefined,
+        `₪${(isNaN(travelAmt) ? 0 : travelAmt).toLocaleString('he-IL')} • ${resolveTravelCategory(travelCategoryId).name} • ${tripName}`,
+        () => {
+          setIsTravel(false);
+          setTravelCategoryId('');
+        }
+      );
+      return;
+    }
+
     const txData = {
       amount: parseFloat(amount),
       type,
@@ -385,8 +475,15 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
       source: source || 'manual'
     };
 
+    const saveSinceIso = new Date().toISOString();
+    let savedTxId = '';
     if (editingTransaction) {
-      updateTransaction(editingTransaction.id, txData);
+      savedTxId = editingTransaction.id;
+      // A trip expense switched back to a regular expense leaves the trip
+      const leavesTrip = editingTransaction.tripId !== undefined && editingTransaction.tripId !== null
+        ? { tripId: undefined, travelCategoryId: undefined, tripMeta: undefined }
+        : {};
+      updateTransaction(editingTransaction.id, { ...txData, ...leavesTrip });
 
       // Smart merchant cascade: If the category was modified, propagate the new category to all other transactions from the same merchant
       const prevCategory = editingTransaction.category;
@@ -428,6 +525,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
     } else if (existingSameMonthFixedTx && isFixed) {
       // If a matching fixed expense was already defined in the budget page ("הוספת הכנסות והוצאות"),
       // update that existing fixed expense rather than creating a duplicate entry in this month
+      savedTxId = existingSameMonthFixedTx.id;
       updateTransaction(existingSameMonthFixedTx.id, {
         ...txData,
         id: existingSameMonthFixedTx.id,
@@ -459,9 +557,8 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
         }
       }
 
-      addTransaction(txData);
+      savedTxId = addTransaction(txData).id;
     }
-    triggerHaptic('success');
 
     // Auto-align currentMonth if transaction was added to a different month
     if (setCurrentMonth && date) {
@@ -513,72 +610,48 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
     // Prepare animation summary and trigger success view
     const numAmt = parseFloat(amount);
     const summaryText = !isNaN(numAmt) ? `₪${numAmt.toLocaleString('he-IL')} • ${finalCategory}` : finalCategory;
-    setSuccessSummary(summaryText);
-    setIsSuccess(true);
-
-    setTimeout(() => {
-      setAmount('');
+    const wasExisting = Boolean(editingTransaction || (existingSameMonthFixedTx && isFixed));
+    finishWithCloudConfirmation(savedTxId, wasExisting ? saveSinceIso : undefined, summaryText, () => {
       setSelectedCategory('');
       setCustomCategory('');
       setIsCustomCategory(false);
-      setNote('');
       setHourlyHours('');
       setHourlyRate('');
-      setIsSuccess(false);
-      setSuccessSummary('');
-      handleClose();
-    }, 2400);
+    });
   };
+
+  // Shows "saving" until Firestore's server acknowledges the write; the success
+  // animation plays only after that acknowledgement (never on a local/cache-only save).
+  function finishWithCloudConfirmation(txId: string, sinceIso: string | undefined, summary: string, resetExtra: () => void) {
+    setSuccessSummary(summary);
+    setSaveState('saving');
+    setIsSuccess(true);
+    waitForCloudConfirmation(txId, sinceIso).then((confirmed) => {
+      setSaveState(confirmed ? 'confirmed' : 'unconfirmed');
+      if (confirmed) triggerHaptic('success');
+      setTimeout(() => {
+        setAmount('');
+        setNote('');
+        resetExtra();
+        setIsSuccess(false);
+        setSuccessSummary('');
+        setSaveState('saving');
+        handleClose();
+      }, confirmed ? 2000 : 3500);
+    });
+  }
 
   if (!isOpen && !renderModal) return null;
   if (!mounted) return null;
 
   if (isSuccess) {
-    return createPortal(
-      <div 
-        role="dialog"
-        aria-modal="true"
-        data-modal="true"
-        className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-900/65 backdrop-blur-md p-4 w-full h-full overflow-hidden select-none animate-in fade-in duration-200" 
-        dir="rtl"
-        onClick={handleClose}
-      >
-        <div 
-          className="bg-white rounded-[2.5rem] p-8 sm:p-10 shadow-2xl border border-slate-100 max-w-xs sm:max-w-sm w-full flex flex-col items-center justify-center text-center animate-in zoom-in-90 duration-300 relative"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Animated Checkmark Circle */}
-          <div className="relative flex items-center justify-center my-4">
-            <div className="absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-emerald-400/20 c2s-checkmark-pulse pointer-events-none" />
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-400 flex items-center justify-center shadow-xl shadow-emerald-500/30 c2s-checkmark-circle">
-              <svg
-                className="w-10 h-10 sm:w-12 sm:h-12 text-white"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path className="c2s-checkmark-check" d="M4 12.5l5 5L20 6" />
-              </svg>
-            </div>
-          </div>
-
-          {/* Success Text */}
-          <div className="mt-4 space-y-2 c2s-success-text">
-            <h3 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight">
-              {editingTransaction ? 'התנועה עודכנה!' : 'התנועה נוספה!'}
-            </h3>
-            {successSummary && (
-              <p className="text-sm sm:text-base font-bold text-slate-500 tabular-nums">
-                {successSummary}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>,
-      document.body
+    return (
+      <SaveConfirmOverlay
+        state={saveState}
+        title={editingTransaction ? 'התנועה עודכנה!' : 'התנועה נוספה!'}
+        summary={successSummary}
+        onClose={handleClose}
+      />
     );
   }
 
@@ -587,14 +660,14 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
       role="dialog"
       aria-modal="true"
       data-modal="true"
-      className={`fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4 w-full max-w-full overflow-hidden overscroll-none touch-manipulation ${
+      className={`c2s-modal-overlay c2s-modal-sheet fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4 w-full max-w-full overflow-hidden overscroll-none touch-manipulation ${
         isClosing ? 'c2s-modal-backdrop-out' : 'c2s-modal-backdrop-in'
       }`} 
       dir="rtl"
       onClick={handleClose}
     >
       <div 
-        className={`bg-white border-t sm:border border-slate-200 text-slate-900 w-full max-w-lg rounded-t-[2.2rem] sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88dvh] h-auto overscroll-contain box-border ${
+        className={`c2s-modal-panel bg-white border-t sm:border border-slate-200 text-slate-900 w-full max-w-lg rounded-t-[2.2rem] sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88dvh] h-auto overscroll-contain box-border ${
           isClosing ? 'c2s-modal-sheet-out' : 'c2s-modal-sheet-in'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -730,25 +803,84 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
               <div className="flex gap-2 w-full">
                 <button 
                   type="button"
-                  onClick={() => { setIsFixed(false); setSelectedCategory(''); setIsCustomCategory(false); }} 
-                  className={`flex-1 min-w-0 min-h-[48px] py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98] ${!isFixed ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                  onClick={() => { setIsTravel(false); setIsFixed(false); setSelectedCategory(''); setIsCustomCategory(false); }} 
+                  className={`flex-1 min-w-0 min-h-[48px] py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98] ${!isFixed && !isTravel ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
                 >
                   <span>הוצאה משתנה</span>
                   <span className="text-[10px] font-normal opacity-80">חד פעמית</span>
                 </button>
                 <button 
                   type="button"
-                  onClick={() => { setIsFixed(true); setSelectedCategory(''); setIsCustomCategory(false); }} 
-                  className={`flex-1 min-w-0 min-h-[48px] py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98] ${isFixed ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                  onClick={() => { setIsTravel(false); setIsFixed(true); setSelectedCategory(''); setIsCustomCategory(false); }} 
+                  className={`flex-1 min-w-0 min-h-[48px] py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98] ${isFixed && !isTravel ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
                 >
                   <span>הוצאה קבועה</span>
                   <span className="text-[10px] font-normal opacity-80">חוזרת כל חודש</span>
                 </button>
+                {((trips || []).length > 0 || isTravel) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsTravel(true);
+                      setIsFixed(false);
+                      setIsCustomCategory(false);
+                      if (!travelTripId) setTravelTripId(pickDefaultTripId(trips));
+                    }}
+                    className={`flex-1 min-w-0 min-h-[48px] py-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer c2s-btn-tap active:scale-[0.98] ${isTravel ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-sm ring-1 ring-blue-500' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}`}
+                    aria-pressed={isTravel}
+                  >
+                    <span>חו״ל ✈️</span>
+                    <span className="text-[10px] font-normal opacity-80">תקציב טיול</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
 
-          {/* Categories Grid */}
+          {/* Travel budget: trip + travel category */}
+          {type === 'expense' && isTravel ? (
+            <div className="space-y-3 w-full">
+              <label className="text-xs text-slate-500 font-bold" htmlFor="c2s-travel-trip">לאיזה טיול?</label>
+              <select
+                id="c2s-travel-trip"
+                value={travelTripId ?? ''}
+                onChange={(e) => setTravelTripId(e.target.value ? Number(e.target.value) : null)}
+                className="w-full min-h-[48px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              >
+                {(trips || []).filter(Boolean).map((t: any) => (
+                  <option key={t.id} value={t.id}>
+                    {t.destination}{t.startDate ? ` (${String(t.startDate).slice(5)})` : ''}
+                  </option>
+                ))}
+              </select>
+
+              <label className="text-xs text-slate-500 font-bold block">קטגוריית טיול</label>
+              <div className="grid grid-cols-4 gap-2 w-full min-w-0">
+                {TRAVEL_CATEGORIES.map((cat) => {
+                  const isSelected = travelCategoryId === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setTravelCategoryId(cat.id)}
+                      aria-pressed={isSelected}
+                      className={`flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-2xl border transition-all min-w-0 w-full h-[76px] sm:h-[80px] cursor-pointer select-none ${
+                        isSelected
+                          ? 'border-blue-500 bg-blue-50 shadow-sm ring-2 ring-blue-500/20 text-blue-700 font-bold'
+                          : 'border-slate-200/90 bg-white hover:border-blue-300 hover:bg-slate-50/50 shadow-2xs'
+                      }`}
+                    >
+                      <span className="text-xl sm:text-2xl mb-1 shrink-0 leading-none">{cat.emoji}</span>
+                      <span className={`text-[10px] sm:text-[11px] font-semibold text-center leading-tight w-full break-words line-clamp-2 h-[26px] flex items-center justify-center ${isSelected ? 'text-blue-700 font-bold' : 'text-slate-600'}`}>
+                        {cat.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500">ההוצאה תרד מתקציב הטיול ותופיע גם בהוצאות הכלליות.</p>
+            </div>
+          ) : (
           <div className="space-y-3 w-full">
             <label className="text-xs text-slate-500 font-bold">קטגוריה</label>
             
@@ -781,6 +913,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
                           e.stopPropagation();
                           if (confirm(`האם למחוק את הקטגוריה האישית "${cat.name}"?`)) {
                             deleteCustomCategory(cat.name);
+                            confirmSideSave({ title: 'הקטגוריה נמחקה', summary: cat.name });
                             if (selectedCategory === cat.name) {
                               setSelectedCategory('');
                             }
@@ -841,6 +974,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
               </div>
             )}
           </div>
+          )}
 
           {/* Hourly Work Interactive Calculation Box */}
           {type === 'income' && (selectedCategory === 'עבודה שעתית' || selectedCategory === 'עבודה שעתית / משמרת') && (
@@ -1101,7 +1235,9 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
           <button 
             type="button"
             onClick={handleSave}
-            disabled={!amount || (!selectedCategory && !isCustomCategory) || (isCustomCategory && !customCategory)}
+            disabled={!amount || (type === 'expense' && isTravel
+              ? (!travelTripId || !travelCategoryId)
+              : ((!selectedCategory && !isCustomCategory) || (isCustomCategory && !customCategory)))}
             className={`flex-1 min-h-[52px] text-white rounded-2xl py-3.5 sm:py-4 font-bold text-base sm:text-lg transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer c2s-btn-tap active:scale-[0.98] ${
               type === 'expense' ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
             }`}
@@ -1110,6 +1246,7 @@ export default function TransactionModal({ isOpen, onClose, editingTransaction, 
           </button>
         </div>
       </div>
+      {sideSaveOverlay}
     </div>,
     document.body
   );

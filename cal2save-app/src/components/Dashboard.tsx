@@ -29,6 +29,7 @@ import { useApp } from '@/context/TransactionContext';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
 import { detectCategoryForMerchant } from '@/lib/merchantCategorizer';
+import { parseNotification } from '@/services/transactionParser';
 
 
 // Guard sets and keywords for accurate categorization without cross-domain pollution
@@ -423,15 +424,32 @@ export default function Dashboard() {
           }
         }
 
-        // 4. Android raw text parsing (e.g. "שילמת 50.00 ₪ ל-שופרסל")
+        // 4. Android raw text parsing (e.g. MacroDroid / Google Wallet text)
         if (rawText) {
-          const amountMatch = rawText.match(/\d+(\.\d+)?/);
-          if (amountMatch) {
-            parsedAmount = amountMatch[0];
+          const parsedRaw = parseNotification({
+            packageName: 'com.google.android.apps.walletnfcrel',
+            title: '',
+            text: rawText,
+            bigText: rawText,
+            timestamp: Date.now()
+          });
+          if (parsedRaw) {
+            parsedAmount = parsedRaw.amount.toString();
+            parsedMerchant = parsedRaw.merchant;
+            paymentMethod = parsedRaw.paymentMethod || 'Google Pay';
+            if (parsedRaw.occurredAt) {
+              transactionDate = parsedRaw.occurredAt;
+              occurredAt = parsedRaw.occurredAt;
+            }
+          } else {
+            const amountMatch = rawText.match(/\d+(\.\d+)?/);
+            if (amountMatch) {
+              parsedAmount = amountMatch[0];
+            }
+            parsedMerchant = rawText.substring(0, 50);
+            paymentMethod = 'Google Pay';
           }
-          parsedMerchant = rawText.substring(0, 50);
-          paymentMethod = 'Google Pay';
-          source = 'android';
+          source = 'wallet';
         }
 
         // 5. Deterministic Event ID to guarantee idempotency across retries/refreshes
@@ -533,6 +551,7 @@ export default function Dashboard() {
       <UnifiedHeader
         title={`ברוך הבא, ${firstName}`}
         subtitle={mounted && currentDateFormatted ? currentDateFormatted : undefined}
+        inlineControls={true}
         action={
           <button
             type="button"
@@ -549,27 +568,27 @@ export default function Dashboard() {
           </button>
         }
         controls={
-          <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-1 shrink-0 shadow-[var(--c2s-shadow-xs)]">
+          <div className="flex items-center bg-white border border-slate-200/90 rounded-2xl p-0.5 sm:p-1 shrink-0 shadow-[var(--c2s-shadow-xs)]">
             <button 
               onClick={handlePrevMonth} 
-              className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+              className="min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
               title="חודש קודם"
               aria-label="חודש קודם"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </button>
-            <div className="flex flex-col items-center min-w-[76px] sm:min-w-[110px] px-1.5 sm:px-2.5 select-none">
-              <span className="text-xs sm:text-sm font-black tracking-wide text-slate-800 whitespace-nowrap tabular-nums">
+            <div className="flex flex-col items-center min-w-[68px] sm:min-w-[110px] px-1 sm:px-2.5 select-none">
+              <span className="text-[11px] sm:text-sm font-black tracking-wide text-slate-800 whitespace-nowrap tabular-nums">
                 {monthDisplay}
               </span>
             </div>
             <button 
               onClick={handleNextMonth} 
-              className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+              className="min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center rounded-xl hover:bg-slate-100 transition-colors text-slate-600 cursor-pointer c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
               title="חודש הבא"
               aria-label="חודש הבא"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
             </button>
           </div>
         }
@@ -701,36 +720,25 @@ export default function Dashboard() {
 
         {/* 4 Cards Grid - Compact Focused Square Tiles (2x2 on mobile, 4 in row on desktop) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-          {/* Card 1: Top Expense Categories */}
-          <Link 
-            href="/analytics"
-            prefetch={false}
-            onClick={(e) => navigateTo('/analytics', e)}
-            className="bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col justify-between transition-all group shadow-[var(--c2s-shadow-xs)] cursor-pointer min-h-[130px] sm:min-h-[144px]"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-800">הוצאות מובילות</span>
-                <span className="text-[10px] text-slate-500 font-bold bg-slate-200/70 px-1.5 py-0.5 rounded-md">טופ 3</span>
+          {/* Card 1: Top Expense Categories (Compact) */}
+          <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3 flex flex-col self-start shadow-[var(--c2s-shadow-xs)]">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs font-bold text-slate-800">הוצאות מובילות</span>
+              <span className="text-[10px] text-slate-500 font-bold bg-slate-200/70 px-1.5 py-0.5 rounded-md">טופ 3</span>
+            </div>
+            {analyticsSummary.topCategories.length === 0 ? (
+              <div className="py-1.5 text-center text-[11px] text-slate-400 font-medium">טרם נרשמו החודש</div>
+            ) : (
+              <div className="space-y-1">
+                {analyticsSummary.topCategories.slice(0, 2).map((c, i) => (
+                  <div key={i} className="flex justify-between items-center text-[11px] gap-2">
+                    <span className="text-slate-600 font-medium truncate">{c.name}</span>
+                    <span className="font-bold text-slate-900 tabular-nums shrink-0" dir="ltr">₪{c.amount.toLocaleString()}</span>
+                  </div>
+                ))}
               </div>
-              {analyticsSummary.topCategories.length === 0 ? (
-                <div className="py-2.5 text-center text-[11px] text-slate-400 font-medium">טרם נרשמו החודש</div>
-              ) : (
-                <div className="space-y-1.5 mt-1">
-                  {analyticsSummary.topCategories.slice(0, 2).map((c, i) => (
-                    <div key={i} className="flex justify-between items-center text-[11px] gap-2">
-                      <span className="text-slate-600 font-medium truncate">{c.name}</span>
-                      <span className="font-bold text-slate-900 tabular-nums shrink-0" dir="ltr">₪{c.amount.toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="pt-2.5 border-t border-slate-200/70 text-[11px] text-blue-600 group-hover:text-blue-700 font-bold flex items-center justify-between">
-              <span>פילוח מלא</span>
-              <ArrowLeft size={12} className="group-hover:-translate-x-0.5 transition-transform" />
-            </div>
-          </Link>
+            )}
+          </div>
 
           {/* Card 2: Car & Mobility */}
           {hiddenCards.car ? (
@@ -1250,13 +1258,13 @@ export default function Dashboard() {
       {/* All Transactions & Search Modal */}
       {isAllTransactionsModalOpen && mounted && createPortal(
         <div 
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+          className="c2s-modal-overlay fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
           <div 
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-3xl flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden animate-in zoom-in-95 duration-200"
+            className="c2s-modal-panel bg-white rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-3xl flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden animate-in zoom-in-95 duration-200"
             dir="rtl"
           >
             {/* Modal Header */}

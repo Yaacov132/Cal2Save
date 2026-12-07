@@ -44,6 +44,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 import { DEFAULT_RATES, convertToILS, convertFromILSToCurrency, getCurrencySymbol, fetchLiveExchangeRates, getLatestLiveUsdRate } from '@/lib/currencies';
 import { searchStocks } from '@/lib/stockData';
 import { fetchStockQuote, fetchMultipleStockQuotes, fetchHistoricalCloses, StockQuote, PortfolioHistoryPoint } from '@/lib/stockApi';
@@ -102,6 +103,9 @@ export default function StockPortfolioPage() {
   const { user } = useAuth();
   const activeUid = user?.uid || null;
   const syncTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  // Saves waiting for the next (debounced) portfolio write to be acknowledged by the server
+  const pendingAckRef = React.useRef<{ resolve: () => void; reject: (e: unknown) => void }[]>([]);
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
   const isInitialLoadRef = React.useRef(true);
   const refreshAllMarketPricesRef = React.useRef<((manual?: StockPosition[], silent?: boolean) => Promise<void>) | null>(null);
 
@@ -202,7 +206,8 @@ export default function StockPortfolioPage() {
   };
 
   // Sync to user-scoped LocalStorage and Firestore
-  const syncPortfolio = (newSnapshots: PortfolioSnapshot[], newDeposits: PortfolioDeposit[], newPositions: StockPosition[]) => {
+  // Returns a promise that resolves once a server-acknowledged write contains this change
+  const syncPortfolio = (newSnapshots: PortfolioSnapshot[], newDeposits: PortfolioDeposit[], newPositions: StockPosition[]): Promise<void> => {
     const storageKey = activeUid ? `c2s_user_${activeUid}_portfolio` : 'cal2save_guest_portfolio';
     const payload = {
       snapshots: newSnapshots,
@@ -220,17 +225,28 @@ export default function StockPortfolioPage() {
       }
     }
 
-    if (activeUid) {
-      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
-      syncTimeoutRef.current = setTimeout(async () => {
-        try {
-          const portDocRef = doc(db, 'users', activeUid, 'data', 'portfolio');
-          await setDoc(portDocRef, payload, { merge: true });
-        } catch (e) {
-          console.warn('Portfolio Firestore sync notice:', e);
-        }
-      }, 800);
+    if (!activeUid) {
+      const deviceOnly = Promise.reject(new Error('no cloud account'));
+      deviceOnly.catch(() => {});
+      return deviceOnly;
     }
+    const ack = new Promise<void>((resolve, reject) => pendingAckRef.current.push({ resolve, reject }));
+    ack.catch(() => {});
+    if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+    syncTimeoutRef.current = setTimeout(async () => {
+      // A debounced write carries every change made before it, so it settles all waiting saves
+      const waiting = pendingAckRef.current;
+      pendingAckRef.current = [];
+      try {
+        const portDocRef = doc(db, 'users', activeUid, 'data', 'portfolio');
+        await setDoc(portDocRef, payload, { merge: true });
+        waiting.forEach(w => w.resolve());
+      } catch (e) {
+        console.warn('Portfolio Firestore sync notice:', e);
+        waiting.forEach(w => w.reject(e));
+      }
+    }, 800);
+    return ack;
   };
 
   // Load Initial Data (clean slate for every account)
@@ -286,6 +302,20 @@ export default function StockPortfolioPage() {
     const portDocRef = doc(db, 'users', activeUid, 'data', 'portfolio');
     getDoc(portDocRef)
       .then(snap => {
+        // A newer edit that only reached this device (e.g. app closed within the save delay) wins
+        let localCopy: any = null;
+        try {
+          const cachedRaw = typeof window !== 'undefined' ? localStorage.getItem(userStorageKey) : null;
+          localCopy = cachedRaw ? JSON.parse(cachedRaw) : null;
+        } catch {}
+        const timeOf = (v: any) => (typeof v === 'string' ? Date.parse(v) || 0 : 0);
+        const cloudTime = snap.exists() ? timeOf(snap.data()?.updatedAt) : 0;
+        if (localCopy && timeOf(localCopy.updatedAt) > cloudTime) {
+          const localCleaned = cleanPortfolioData(localCopy);
+          setDoc(portDocRef, { ...localCleaned, userId: activeUid, updatedAt: localCopy.updatedAt }, { merge: true })
+            .catch(err => console.warn('Portfolio Firestore re-sync notice:', err));
+          return;
+        }
         if (snap.exists()) {
           const raw = snap.data();
           const cleaned = cleanPortfolioData(raw);
@@ -293,7 +323,7 @@ export default function StockPortfolioPage() {
           setDeposits(cleaned.deposits);
           setPositions(cleaned.positions);
           if (typeof window !== 'undefined') {
-            localStorage.setItem(userStorageKey, JSON.stringify(cleaned));
+            localStorage.setItem(userStorageKey, JSON.stringify({ ...cleaned, updatedAt: raw?.updatedAt }));
           }
           if (cleaned.positions && cleaned.positions.some(p => p.assetType !== 'cash')) {
             refreshAllMarketPricesRef.current?.(cleaned.positions, true);
@@ -558,17 +588,17 @@ export default function StockPortfolioPage() {
   // Sync wrappers
   const saveSnapshots = (data: PortfolioSnapshot[]) => {
     setSnapshots(data);
-    syncPortfolio(data, deposits, positions);
+    return syncPortfolio(data, deposits, positions);
   };
 
   const saveDeposits = (data: PortfolioDeposit[]) => {
     setDeposits(data);
-    syncPortfolio(snapshots, data, positions);
+    return syncPortfolio(snapshots, data, positions);
   };
 
   const savePositions = (data: StockPosition[]) => {
     setPositions(data);
-    syncPortfolio(snapshots, deposits, data);
+    return syncPortfolio(snapshots, deposits, data);
   };
 
   // Calculations
@@ -620,14 +650,14 @@ export default function StockPortfolioPage() {
     };
 
     const updated = [newDep, ...deposits];
-    saveDeposits(updated);
+    confirmSave({ title: 'ההפקדה נשמרה!', write: saveDeposits(updated) });
     setIsDepositModalOpen(false);
   };
 
   const handleDeleteDeposit = (id: string) => {
     if (confirm('האם למחוק הפקדה זו?')) {
       const updated = deposits.filter(d => d.id !== id);
-      saveDeposits(updated);
+      confirmSave({ title: 'ההפקדה נמחקה', write: saveDeposits(updated) });
     }
   };
 
@@ -1172,7 +1202,7 @@ export default function StockPortfolioPage() {
       }
     });
 
-    savePositions(updatedPositions);
+    confirmSave({ title: 'התיק עודכן!', write: savePositions(updatedPositions) });
 
     // Refresh quotes in the background
     refreshAllMarketPricesRef.current?.(updatedPositions, true);
@@ -1306,7 +1336,7 @@ export default function StockPortfolioPage() {
         ? positions.map(p => p.id === editingPosId ? newCashPos : p)
         : [newCashPos, ...positions];
 
-      savePositions(updated);
+      confirmSave({ title: editingPosId ? 'הנכס עודכן!' : 'הנכס נוסף!', write: savePositions(updated) });
       setIsPositionModalOpen(false);
       return;
     }
@@ -1349,14 +1379,14 @@ export default function StockPortfolioPage() {
       ? positions.map(p => p.id === editingPosId ? newPos : p)
       : [newPos, ...positions];
 
-    savePositions(updated);
+    confirmSave({ title: editingPosId ? 'הנכס עודכן!' : 'הנכס נוסף!', write: savePositions(updated) });
     setIsPositionModalOpen(false);
   };
 
   const handleDeletePosition = (id: string) => {
     if (confirm('האם למחוק מניה זו מהמעקב?')) {
       const updated = positions.filter(p => p.id !== id);
-      savePositions(updated);
+      confirmSave({ title: 'הנכס נמחק', write: savePositions(updated) });
     }
   };
 
@@ -2665,12 +2695,12 @@ export default function StockPortfolioPage() {
       {/* MODAL 3: Add Deposit Modal */}
       {isDepositModalOpen && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-sm overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 flex flex-col">
+          <div className="c2s-modal-card bg-white rounded-3xl w-full max-w-sm overflow-y-auto max-h-[92dvh] my-auto shrink-0 shadow-2xl border border-slate-200 flex flex-col">
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
               <h2 className="font-black text-slate-900 flex items-center gap-2 text-base">
                 <Coins size={18} className="text-blue-600" />
@@ -2771,12 +2801,12 @@ export default function StockPortfolioPage() {
       {/* MODAL 4: Add Stock / Security / Cash with NASDAQ/NYSE API Search */}
       {isPositionModalOpen && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[92dvh] my-auto shrink-0">
+          <div className="c2s-modal-panel bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[92dvh] my-auto shrink-0">
             
             {/* Modal Header */}
             <div className="flex justify-between items-center p-4 border-b border-slate-100 bg-slate-50/80">
@@ -3269,12 +3299,12 @@ export default function StockPortfolioPage() {
       {/* MODAL 5: AI Portfolio Vision Scanner Modal */}
       {isAiScannerOpen && (
         <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/65 backdrop-blur-md p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="c2s-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/65 backdrop-blur-md p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           data-modal="true"
         >
-          <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90dvh] my-auto shrink-0 animate-in zoom-in-95 duration-200">
+          <div className="c2s-modal-panel bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90dvh] my-auto shrink-0 animate-in zoom-in-95 duration-200">
             
             {/* Modal Header */}
             <div className="flex justify-between items-center p-4 border-b border-indigo-100 bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-indigo-50/90 shrink-0">
@@ -3664,6 +3694,7 @@ export default function StockPortfolioPage() {
         </div>
       )}
 
+      {saveOverlay}
     </div>
   );
 }

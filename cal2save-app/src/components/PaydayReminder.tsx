@@ -154,7 +154,7 @@ export function PaydaySetupModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150"
+      className="c2s-modal-overlay c2s-modal-sheet fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       data-modal="true"
@@ -162,7 +162,7 @@ export function PaydaySetupModal({
     >
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-md flex flex-col overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
+        className="c2s-modal-panel bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-md flex flex-col overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
       >
