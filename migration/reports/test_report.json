@@ -1,0 +1,473 @@
+{
+  "generated": "2026-12-07T17:16:28.305Z",
+  "environment": "PostgreSQL 16 (local, real engine), vitest 5.1.2; NOT Cloud SQL, NOT staging",
+  "total": 58,
+  "passed": 58,
+  "failed": 0,
+  "tests": [
+    {
+      "id": "SYNC-ARCHIVE-010",
+      "title": "SYNC-ARCHIVE-010 relay stores NDJSON, advances archived_rev only to the stored head, verification advances verified_rev",
+      "status": "VERIFIED",
+      "ms": 64.14713500000016,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-011",
+      "title": "SYNC-ARCHIVE-011 storage outage: nothing is marked archived, lag is reported, no data loss after recovery",
+      "status": "VERIFIED",
+      "ms": 27.035642999999936,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-012",
+      "title": "SYNC-ARCHIVE-012 crash after store write but before archive_complete: re-claim detects identical object and completes (idempotent)",
+      "status": "VERIFIED",
+      "ms": 20.23392899999999,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-013",
+      "title": "SYNC-ARCHIVE-013 a corrupted stored object is detected by verification and verified_rev does not advance past it",
+      "status": "VERIFIED",
+      "ms": 17.728661000000102,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-014",
+      "title": "SYNC-ARCHIVE-014 refuses to mark a differing pre-existing object as archived",
+      "status": "VERIFIED",
+      "ms": 13.049729999999954,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-015",
+      "title": "SYNC-ARCHIVE-015 archive_complete without a generation is rejected (ack is not stored)",
+      "status": "VERIFIED",
+      "ms": 2.024108999999953,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-016",
+      "title": "SYNC-ARCHIVE-016 contiguousRuns splits holes (checkpoint must not skip a missing rev)",
+      "status": "VERIFIED",
+      "ms": 0.3383530000000974,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-017",
+      "title": "SYNC-ARCHIVE-017 hole in archive: checkpoint stays before the hole",
+      "status": "VERIFIED",
+      "ms": 52.5718760000002,
+      "file": "archive.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-DBROLE-001",
+      "title": "SEC-DBROLE-001 no application role is superuser, BYPASSRLS, CREATEROLE or owns tables",
+      "status": "VERIFIED",
+      "ms": 7.40373099999988,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-DBROLE-002",
+      "title": "SEC-DBROLE-002 no login role is member of cloudsqlsuperuser-like or owner roles",
+      "status": "VERIFIED",
+      "ms": 1.7699390000000221,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-DBROLE-003",
+      "title": "SEC-DBROLE-003 PUBLIC has no privilege on schemas, tables or functions",
+      "status": "VERIFIED",
+      "ms": 11.686922999999979,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-DBROLE-004",
+      "title": "SEC-DBROLE-004 c2s_app cannot write financial tables, internal tables or membership directly",
+      "status": "VERIFIED",
+      "ms": 23.979432999999972,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-DBROLE-005",
+      "title": "SEC-DBROLE-005 c2s_app cannot read provider token or token hash columns",
+      "status": "VERIFIED",
+      "ms": 7.9014579999998205,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-DBROLE-006",
+      "title": "SEC-DBROLE-006 role cannot escalate with SET ROLE",
+      "status": "VERIFIED",
+      "ms": 1.7456810000001042,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-DBROLE-007",
+      "title": "SEC-DBROLE-007 c2s_archiver/c2s_analytics/c2s_ai_reader have no direct access to entity data",
+      "status": "VERIFIED",
+      "ms": 9.170636999999942,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-001",
+      "title": "SEC-RLS-001 member reads own household rows only (cross-tenant read is empty)",
+      "status": "VERIFIED",
+      "ms": 34.09970700000008,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-002",
+      "title": "SEC-RLS-002 without begin_request no row is visible (fail closed)",
+      "status": "VERIFIED",
+      "ms": 2.6104100000000017,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-003",
+      "title": "SEC-RLS-003 writing into another household is refused",
+      "status": "VERIFIED",
+      "ms": 6.696830000000091,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-004",
+      "title": "SEC-RLS-004 a viewer member can read but not write",
+      "status": "VERIFIED",
+      "ms": 9.909343000000035,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-005",
+      "title": "SEC-RLS-005 shared household: member can write and both see the same data",
+      "status": "VERIFIED",
+      "ms": 11.47823799999992,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-006",
+      "title": "SEC-RLS-006 users: own row only, cannot change role or uid",
+      "status": "VERIFIED",
+      "ms": 5.5501469999999244,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-007",
+      "title": "SEC-RLS-007 WITH CHECK: profile insert for another uid is refused",
+      "status": "VERIFIED",
+      "ms": 4.934655000000021,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-008",
+      "title": "SEC-RLS-008 FORCE RLS is on for every data table",
+      "status": "VERIFIED",
+      "ms": 2.4495429999999487,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-009",
+      "title": "SEC-RLS-009 connection-pool identity leak guard: second begin_request on same tx/connection is refused; identity does not survive COMMIT",
+      "status": "VERIFIED",
+      "ms": 4.38077700000008,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-010",
+      "title": "SEC-RLS-010 SQL injection via entity id / payload is stored as data, never executed",
+      "status": "VERIFIED",
+      "ms": 6.768148999999994,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-RLS-011",
+      "title": "SEC-RLS-011 AI role sees only own month summary view and only own consented profile",
+      "status": "VERIFIED",
+      "ms": 15.228268000000071,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-JOURNAL-001",
+      "title": "SYNC-JOURNAL-001 each applied change writes data + journal + outbox + gapless rev in one transaction",
+      "status": "VERIFIED",
+      "ms": 9.366708000000017,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-JOURNAL-002",
+      "title": "SYNC-JOURNAL-002 replaying the same event_id is idempotent (no second row, no new rev)",
+      "status": "VERIFIED",
+      "ms": 12.652427999999873,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-JOURNAL-003",
+      "title": "SYNC-JOURNAL-003 parallel duplicates of one event apply exactly once",
+      "status": "VERIFIED",
+      "ms": 50.6499230000004,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-JOURNAL-004",
+      "title": "SYNC-JOURNAL-004 parallel different writers keep rev gapless and unique",
+      "status": "VERIFIED",
+      "ms": 102.7667019999999,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-JOURNAL-005",
+      "title": "SYNC-JOURNAL-005 unknown field in payload is rejected (replaces firestore hasOnly)",
+      "status": "VERIFIED",
+      "ms": 4.415614000000005,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-JOURNAL-006",
+      "title": "SYNC-JOURNAL-006 negative/oversized values rejected by constraints (money is numeric, not float)",
+      "status": "VERIFIED",
+      "ms": 9.949143000000277,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-JOURNAL-007",
+      "title": "SYNC-JOURNAL-007 failed write leaves no partial journal/outbox rows (atomic)",
+      "status": "VERIFIED",
+      "ms": 4.0538870000000315,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-CONFLICT-001",
+      "title": "SYNC-CONFLICT-001 update with current base_rev applies; stale base_rev becomes conflict and is NOT applied",
+      "status": "VERIFIED",
+      "ms": 18.98049899999978,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-CONFLICT-002",
+      "title": "SYNC-CONFLICT-002 client update without base_rev is rejected",
+      "status": "VERIFIED",
+      "ms": 4.04717299999993,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-CONFLICT-003",
+      "title": "SYNC-CONFLICT-003 delete creates a permanent tombstone; re-create and update are blocked (no resurrection)",
+      "status": "VERIFIED",
+      "ms": 24.969653000000108,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ROUTE-001",
+      "title": "SYNC-ROUTE-001 write to a household still served by Firestore is refused",
+      "status": "VERIFIED",
+      "ms": 8.051968000000215,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ROUTE-002",
+      "title": "SYNC-ROUTE-002 illegal transition is refused; epoch must match",
+      "status": "VERIFIED",
+      "ms": 5.38083400000005,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ROUTE-003",
+      "title": "SYNC-ROUTE-003 flip to Postgres requires a clean record-level reconciliation after entering DRAIN",
+      "status": "VERIFIED",
+      "ms": 13.380256999999801,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ROUTE-004",
+      "title": "SYNC-ROUTE-004 stale epoch is fenced after a flip; frozen household refuses writes",
+      "status": "VERIFIED",
+      "ms": 10.569504999999936,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ROUTE-005",
+      "title": "SYNC-ROUTE-005 rollback to Firestore blocked while PG changed after verification or archive behind",
+      "status": "VERIFIED",
+      "ms": 29.786685000000034,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-LEGACY-001",
+      "title": "SYNC-LEGACY-001 shadow writes use Firestore server time; late/older event is ignored; replay is idempotent",
+      "status": "VERIFIED",
+      "ms": 22.11684000000014,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-LEGACY-002",
+      "title": "SYNC-LEGACY-002 shadow without fs_update_time is refused (never device time)",
+      "status": "VERIFIED",
+      "ms": 1.6628530000002684,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-LEGACY-003",
+      "title": "SYNC-LEGACY-003 shadow/backfill refused once household is on Postgres; legacy_firestore accepted only then",
+      "status": "VERIFIED",
+      "ms": 5.219168999999965,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-LEGACY-004",
+      "title": "SYNC-LEGACY-004 client entry point refuses replica sources; replica entry point is not executable by c2s_app",
+      "status": "VERIFIED",
+      "ms": 8.398557000000437,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-001",
+      "title": "SYNC-ARCHIVE-001 only a stored generation makes a segment durable; continuity report reflects lag and gaps",
+      "status": "VERIFIED",
+      "ms": 7.325261999999839,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-002",
+      "title": "SYNC-ARCHIVE-002 request roles cannot call archive functions",
+      "status": "VERIFIED",
+      "ms": 4.710195999999996,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-ARCHIVE-003",
+      "title": "SYNC-ARCHIVE-003 prune_journal never removes unarchived entries",
+      "status": "VERIFIED",
+      "ms": 6.557286000000204,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "PRIV-ANALYTICS-001",
+      "title": "PRIV-ANALYTICS-001 segment view hides groups smaller than k and non-consenting users",
+      "status": "VERIFIED",
+      "ms": 61.74651899999981,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "PRIV-ANALYTICS-002",
+      "title": "PRIV-ANALYTICS-002 analytics role cannot lower k and cannot read raw profile rows",
+      "status": "VERIFIED",
+      "ms": 3.5301620000000185,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-BILLING-001",
+      "title": "SEC-BILLING-001 webhook idempotency key is unique; billing role cannot read household data",
+      "status": "VERIFIED",
+      "ms": 6.452175999999781,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SEC-BILLING-002",
+      "title": "SEC-BILLING-002 client cannot grant itself a subscription",
+      "status": "VERIFIED",
+      "ms": 2.7770080000000235,
+      "file": "db.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-RECONCILE-001",
+      "title": "SYNC-RECONCILE-001 identical sets: zero diffs; money 12.5 vs \"12.50\" equal; key order and null/absent ignored",
+      "status": "VERIFIED",
+      "ms": 2.136134999999996,
+      "file": "reconcile.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-RECONCILE-002",
+      "title": "SYNC-RECONCILE-002 missing, extra and changed records are all reported as unexplained",
+      "status": "VERIFIED",
+      "ms": 0.9531189999999867,
+      "file": "reconcile.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-RECONCILE-003",
+      "title": "SYNC-RECONCILE-003 tombstoned ids are an explained difference only when listed",
+      "status": "VERIFIED",
+      "ms": 0.21893800000000851,
+      "file": "reconcile.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-RECONCILE-004",
+      "title": "SYNC-RECONCILE-004 float rounding noise does not hide a real 1-agora difference",
+      "status": "VERIFIED",
+      "ms": 0.4955720000000099,
+      "file": "reconcile.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-RECONCILE-005",
+      "title": "SYNC-RECONCILE-005 canonical() is deterministic",
+      "status": "VERIFIED",
+      "ms": 0.26806799999999953,
+      "file": "reconcile.test.ts",
+      "message": ""
+    },
+    {
+      "id": "SYNC-REPLAY-001",
+      "title": "SYNC-REPLAY-001 after creates, updates, deletes and rejected resurrections, replay(journal) == current table (record-level)",
+      "status": "VERIFIED",
+      "ms": 283.43598,
+      "file": "reconcile.test.ts",
+      "message": ""
+    }
+  ]
+}
