@@ -19,6 +19,8 @@ service cloud.firestore {
     //   - photoURL: string | null (<= 2000)
     //   - recoveryEmail: string | null (<= 150)
     //   - emailVerified: bool
+    //   - phone: string | null (<= 50)
+    //   - phoneVerified: bool
     //   - authProvider: string ('firebase' | 'cloud_profile')
     //   - role: string ('client' | 'advisor', must match isAdvisor)
     //   - isAdvisor: bool
@@ -73,7 +75,7 @@ service cloud.firestore {
     // Document ID: Deterministic link key '{advisorUid}_{clientUid}'
     // Description: Consent-based client-to-advisor relationship, metrics snapshot, and notes.
     //   Client controls linking, identity, and financial metrics; advisor may only update
-    //   advisorNotes, updatedAt, active, and unlinkedAt.
+    //   advisorNotes, updatedAt, active, and unlinkedAt (unlinking a client = active false; no data is deleted).
     //
     // Server-Only Collections (written exclusively via Cloud Functions Admin SDK):
     //   - /subscriptions/{userId}: owner get only, list/write denied
@@ -204,11 +206,11 @@ service cloud.firestore {
     function isValidUserDoc(data, userId) {
       return data.keys().hasOnly([
           'uid', 'email', 'username', 'displayName', 'photoURL',
-          'recoveryEmail', 'emailVerified', 'authProvider', 'role',
-          'isAdvisor', 'advisorFirm', 'advisorCode', 'advisorPhone',
-          'syncToken', 'advisorLink', 'createdAt', 'lastLoginAt', 'updatedAt',
-          'subscriptionStatus', 'subscriptionValidUntil',
-          'subscriptionSource', 'subscriptionAutoRenew'
+          'recoveryEmail', 'emailVerified', 'phone', 'phoneVerified',
+          'authProvider', 'role', 'isAdvisor', 'advisorFirm', 'advisorCode',
+          'advisorPhone', 'syncToken', 'advisorLink', 'createdAt',
+          'lastLoginAt', 'updatedAt', 'subscriptionStatus',
+          'subscriptionValidUntil', 'subscriptionSource', 'subscriptionAutoRenew'
         ])
         && (!('uid' in data) || (data.uid is string && data.uid == userId && data.uid.size() <= 128))
         && (!('email' in data) || isValidEmailFormat(data.email))
@@ -217,6 +219,8 @@ service cloud.firestore {
         && isValidOptionalNullableString(data, 'photoURL', 2000)
         && (!('recoveryEmail' in data) || data.recoveryEmail == null || isValidEmailFormat(data.recoveryEmail))
         && isValidOptionalBool(data, 'emailVerified')
+        && isValidOptionalNullableString(data, 'phone', 50)
+        && isValidOptionalBool(data, 'phoneVerified')
         && (!('authProvider' in data) || data.authProvider in ['firebase', 'cloud_profile'])
         && (!('role' in data) || data.role in ['client', 'advisor'])
         && isValidOptionalBool(data, 'isAdvisor')
@@ -295,11 +299,43 @@ service cloud.firestore {
         && isValidOptionalTimestampLike(data, 'updatedAt');
     }
 
+    // "Get to know you" profile: optional, coarse, user-editable answers
+    function isValidOptionalEnum(data, field, allowed) {
+      return !(field in data) || data[field] in allowed;
+    }
+
+    function isValidCustomerProfileDoc(data, userId) {
+      return data.keys().hasOnly([
+          'version', 'ageRange', 'familyStatus', 'childrenCount', 'region',
+          'occupation', 'occupationField', 'housing', 'incomeRange', 'mainGoal',
+          'consentInsights', 'consentAt', 'completedAt', 'dismissedAt',
+          'snoozedUntil', 'updatedAt', 'userId'
+        ])
+        && (!('userId' in data) || data.userId == userId)
+        && isValidOptionalBoundedNumber(data, 'version', 1, 100)
+        && isValidOptionalEnum(data, 'ageRange', ['18-24', '25-34', '35-44', '45-54', '55-64', '65+'])
+        && isValidOptionalEnum(data, 'familyStatus', ['single', 'relationship', 'married', 'divorced', 'widowed'])
+        && isValidOptionalEnum(data, 'childrenCount', ['0', '1', '2', '3', '4+'])
+        && isValidOptionalEnum(data, 'region', ['north', 'haifa', 'sharon', 'center', 'tel_aviv', 'jerusalem', 'shfela', 'south', 'judea_samaria', 'abroad'])
+        && isValidOptionalEnum(data, 'occupation', ['employee', 'self_employed', 'employee_and_self', 'student', 'soldier', 'job_seeking', 'retired', 'other'])
+        && isValidOptionalString(data, 'occupationField', 60)
+        && isValidOptionalEnum(data, 'housing', ['rent', 'mortgage', 'own', 'family', 'other'])
+        && isValidOptionalEnum(data, 'incomeRange', ['under_8k', '8k_15k', '15k_25k', '25k_40k', 'over_40k', 'prefer_not'])
+        && isValidOptionalEnum(data, 'mainGoal', ['control_spending', 'emergency_fund', 'buy_home', 'pay_debt', 'retirement', 'invest', 'travel', 'other'])
+        && isValidOptionalBool(data, 'consentInsights')
+        && isValidOptionalTimestampLike(data, 'consentAt')
+        && isValidOptionalTimestampLike(data, 'completedAt')
+        && isValidOptionalTimestampLike(data, 'dismissedAt')
+        && isValidOptionalTimestampLike(data, 'snoozedUntil')
+        && isValidOptionalTimestampLike(data, 'updatedAt');
+    }
+
     function isValidUserDataDoc(docId, data, userId) {
       return (docId == 'finances' && isValidFinancesDoc(data, userId))
         || (docId == 'mortgage' && isValidMortgageDoc(data, userId))
         || (docId == 'portfolio' && isValidPortfolioDoc(data, userId))
-        || (docId == 'wishlist' && isValidWishlistDoc(data, userId));
+        || (docId == 'wishlist' && isValidWishlistDoc(data, userId))
+        || (docId == 'customerProfile' && isValidCustomerProfileDoc(data, userId));
     }
 
     // Domain Validator: /usernames/{username}
@@ -399,54 +435,15 @@ service cloud.firestore {
         );
     }
 
-    // Domain Validator: /advisor_links/{linkId}
-    function isValidAdvisorLink(data) {
-      return data.keys().hasOnly([
-          'advisorUid', 'clientUid', 'id', 'linkId',
-          'advisorCode', 'advisorName', 'advisorFirm', 'advisorEmail', 'advisorPhone',
-          'clientName', 'name', 'clientEmail', 'email', 'clientPhone', 'phone',
-          'active', 'linkedAt', 'unlinkedAt', 'shareHistory', 'status', 'activeMonth',
-          'totalIncome', 'totalExpenses', 'netSavings', 'savingsRate',
-          'budgetLimit', 'budgetStatus', 'overBudgetAmount', 'fixedExpensesRatio',
-          'lastSyncAt', 'transactionsCount', 'recentTransactions', 'categoryBreakdown',
-          'advisorNotes', 'createdAt', 'updatedAt'
-        ])
-        && isValidNonEmptyString(data.advisorUid, 1, 128)
-        && isValidNonEmptyString(data.clientUid, 1, 128)
-        && isValidOptionalString(data, 'id', 128)
-        && isValidOptionalString(data, 'linkId', 128)
-        && (!('advisorCode' in data) || (data.advisorCode is string && data.advisorCode.size() >= 2 && data.advisorCode.size() <= 64))
-        && isValidOptionalString(data, 'advisorName', 150)
-        && isValidOptionalString(data, 'advisorFirm', 150)
-        && (!('advisorEmail' in data) || isValidEmailFormat(data.advisorEmail))
-        && isValidOptionalString(data, 'advisorPhone', 50)
-        && isValidOptionalString(data, 'clientName', 150)
-        && isValidOptionalString(data, 'name', 150)
-        && (!('clientEmail' in data) || isValidEmailFormat(data.clientEmail))
-        && (!('email' in data) || isValidEmailFormat(data.email))
-        && isValidOptionalString(data, 'clientPhone', 50)
-        && isValidOptionalString(data, 'phone', 50)
+    // Advisor-side update of /advisor_links/{linkId}: validate only the fields the advisor may change,
+    // so a legacy value elsewhere in the client-owned doc cannot block the advisor's note.
+    function isValidAdvisorOwnFields(data) {
+      return isValidOptionalString(data, 'advisorNotes', 5000)
+        && isValidOptionalTimestampLike(data, 'updatedAt')
+        && isValidOptionalTimestampLike(data, 'advisorNotesUpdatedAt')
+        && isValidOptionalTimestampLike(data, 'advisorActivityAt')
         && isValidOptionalBool(data, 'active')
-        && isValidOptionalTimestampLike(data, 'linkedAt')
-        && isValidOptionalNullableTimestampLike(data, 'unlinkedAt')
-        && (!('shareHistory' in data) || data.shareHistory in ['current_year', 'full_history'])
-        && (!('status' in data) || data.status in ['balanced', 'over_budget', 'pending_sync', 'no_budget', 'new'])
-        && isValidOptionalString(data, 'activeMonth', 20)
-        && isValidOptionalBoundedNumber(data, 'totalIncome', -1000000000, 1000000000)
-        && isValidOptionalBoundedNumber(data, 'totalExpenses', -1000000000, 1000000000)
-        && isValidOptionalBoundedNumber(data, 'netSavings', -1000000000, 1000000000)
-        && (!('savingsRate' in data) || data.savingsRate == null || (data.savingsRate is number && data.savingsRate >= -10000000 && data.savingsRate <= 10000000))
-        && isValidOptionalBoundedNumber(data, 'budgetLimit', 0, 1000000000)
-        && (!('budgetStatus' in data) || data.budgetStatus in ['within_budget', 'over_budget', 'no_budget'])
-        && isValidOptionalBoundedNumber(data, 'overBudgetAmount', 0, 1000000000)
-        && isValidOptionalBoundedNumber(data, 'fixedExpensesRatio', 0, 100)
-        && isValidOptionalTimestampLike(data, 'lastSyncAt')
-        && isValidOptionalBoundedNumber(data, 'transactionsCount', 0, 1000000)
-        && isValidOptionalList(data, 'recentTransactions', 50)
-        && isValidOptionalList(data, 'categoryBreakdown', 25)
-        && isValidOptionalString(data, 'advisorNotes', 5000)
-        && isValidOptionalTimestampLike(data, 'createdAt')
-        && isValidOptionalTimestampLike(data, 'updatedAt');
+        && isValidOptionalNullableTimestampLike(data, 'unlinkedAt');
     }
 
     // ===============================================================
@@ -475,17 +472,17 @@ service cloud.firestore {
                     && isValidUserDoc(request.resource.data, userId);
       allow delete: if isOwner(userId);
 
-      // Only the 4 known financial workspace documents are permitted
+      // Only the known workspace documents (4 financial + customerProfile) are permitted
       match /data/{docId} {
-        allow get, list: if isOwner(userId) && docId in ['finances', 'mortgage', 'portfolio', 'wishlist'];
+        allow get, list: if isOwner(userId) && docId in ['finances', 'mortgage', 'portfolio', 'wishlist', 'customerProfile'];
         allow create: if isOwner(userId)
-                      && docId in ['finances', 'mortgage', 'portfolio', 'wishlist']
+                      && docId in ['finances', 'mortgage', 'portfolio', 'wishlist', 'customerProfile']
                       && isValidUserDataDoc(docId, request.resource.data, userId);
         allow update: if isOwner(userId)
-                      && docId in ['finances', 'mortgage', 'portfolio', 'wishlist']
+                      && docId in ['finances', 'mortgage', 'portfolio', 'wishlist', 'customerProfile']
                       && (!('userId' in resource.data) || request.resource.data.userId == resource.data.userId)
                       && isValidUserDataDoc(docId, request.resource.data, userId);
-        allow delete: if isOwner(userId) && docId in ['finances', 'mortgage', 'portfolio', 'wishlist'];
+        allow delete: if isOwner(userId) && docId in ['finances', 'mortgage', 'portfolio', 'wishlist', 'customerProfile'];
       }
     }
 
@@ -566,44 +563,104 @@ service cloud.firestore {
 
     // Client-Advisor Links (consent-based creation, role-separated updates)
     match /advisor_links/{linkId} {
+      // Client-side changes are validated field by field, only for the fields that change
+      // (affectedKeys). Re-validating the whole document on every client write, plus two long
+      // key lists, went over Firestore's limit of 1000 evaluated expressions per request, so
+      // unlink, relink, sync and "seen" writes were all denied.
       function isClientAdvisorLinkUpdate() {
+        let d = request.resource.data;
+        let keys = d.diff(resource.data).affectedKeys();
         return resource.data.clientUid == request.auth.uid
-          && (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'advisorCode', 'advisorName', 'advisorFirm', 'advisorEmail', 'advisorPhone',
-              'clientName', 'name', 'clientEmail', 'email', 'clientPhone', 'phone',
-              'active', 'linkedAt', 'unlinkedAt', 'shareHistory', 'activeMonth',
-              'totalIncome', 'totalExpenses', 'netSavings', 'savingsRate',
-              'budgetLimit', 'budgetStatus', 'overBudgetAmount', 'status',
-              'fixedExpensesRatio', 'lastSyncAt', 'transactionsCount',
-              'recentTransactions', 'categoryBreakdown', 'updatedAt'
-            ])
-            || (
-              // Allow resetting advisorNotes to '' strictly when re-activating an unlinked link
-              ('active' in resource.data && resource.data.active == false)
-              && request.resource.data.active == true
-              && request.resource.data.advisorNotes == ''
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                'advisorCode', 'advisorName', 'advisorFirm', 'advisorEmail', 'advisorPhone',
-                'clientName', 'name', 'clientEmail', 'email', 'clientPhone', 'phone',
-                'active', 'linkedAt', 'unlinkedAt', 'shareHistory', 'activeMonth',
-                'totalIncome', 'totalExpenses', 'netSavings', 'savingsRate',
-                'budgetLimit', 'budgetStatus', 'overBudgetAmount', 'status',
-                'fixedExpensesRatio', 'lastSyncAt', 'transactionsCount',
-                'recentTransactions', 'categoryBreakdown', 'advisorNotes', 'updatedAt'
-              ])
-            )
-          )
-          && (
-            !('advisorCode' in request.resource.data.diff(resource.data).affectedKeys())
-            || isValidAdvisorLinkTarget(request.resource.data)
-          );
+          && keys.hasOnly([
+            'advisorCode', 'advisorName', 'advisorFirm', 'advisorEmail', 'advisorPhone',
+            'clientName', 'name', 'clientEmail', 'email', 'clientPhone', 'phone',
+            'active', 'linkedAt', 'unlinkedAt', 'shareHistory', 'activeMonth',
+            'totalIncome', 'totalExpenses', 'netSavings', 'savingsRate',
+            'budgetLimit', 'budgetStatus', 'overBudgetAmount', 'status',
+            'fixedExpensesRatio', 'lastSyncAt', 'transactionsCount',
+            'recentTransactions', 'categoryBreakdown', 'updatedAt',
+            'clientSeenAdvisorAt', 'advisorNotes'
+          ])
+          // advisorNotes: the client may only reset it to '' while re-activating an unlinked link
+          && (!('advisorNotes' in keys)
+            || (resource.data.get('active', true) == false && d.active == true && d.advisorNotes == ''))
+          && (!('advisorCode' in keys) || isValidAdvisorLinkTarget(d))
+          && isValidClientAdvisorLinkChange(d, keys);
+      }
+
+      // Create: same per-field checks as a client update, run over every field of the new doc
+      function isValidNewAdvisorLink(d) {
+        let keys = d.keys().toSet();
+        return keys.hasOnly([
+            'advisorUid', 'clientUid', 'id', 'linkId',
+            'advisorCode', 'advisorName', 'advisorFirm', 'advisorEmail', 'advisorPhone',
+            'clientName', 'name', 'clientEmail', 'email', 'clientPhone', 'phone',
+            'active', 'linkedAt', 'unlinkedAt', 'shareHistory', 'status', 'activeMonth',
+            'totalIncome', 'totalExpenses', 'netSavings', 'savingsRate',
+            'budgetLimit', 'budgetStatus', 'overBudgetAmount', 'fixedExpensesRatio',
+            'lastSyncAt', 'transactionsCount', 'recentTransactions', 'categoryBreakdown',
+            'advisorNotes', 'createdAt', 'updatedAt'
+          ])
+          && isValidNonEmptyString(d.advisorUid, 1, 128)
+          && isValidNonEmptyString(d.clientUid, 1, 128)
+          && (!('createdAt' in keys) || isTimeLike(d.createdAt))
+          && (!('advisorNotes' in keys) || d.advisorNotes == '')
+          && isValidClientAdvisorLinkChange(d, keys);
+      }
+
+      // Field checks take the field's value, not the whole document: passing the document map
+      // into a helper is what made each check expensive.
+      function isStrMax(v, maxLen) {
+        return v is string && v.size() <= maxLen;
+      }
+
+      function isTimeLike(v) {
+        return v is timestamp || (v is string && v.size() <= 64);
+      }
+
+      function isNumIn(v, minVal, maxVal) {
+        return v is number && v >= minVal && v <= maxVal;
+      }
+
+      function isValidClientAdvisorLinkChange(d, keys) {
+        return (!('advisorCode' in keys) || (d.get('advisorCode', '') is string && d.get('advisorCode', '').size() >= 2 && d.get('advisorCode', '').size() <= 64))
+          && (!('advisorName' in keys) || isStrMax(d.get('advisorName', ''), 150))
+          && (!('advisorFirm' in keys) || isStrMax(d.get('advisorFirm', ''), 150))
+          && (!('advisorEmail' in keys) || isValidEmailFormat(d.get('advisorEmail', '')))
+          && (!('advisorPhone' in keys) || isStrMax(d.get('advisorPhone', ''), 50))
+          && (!('clientName' in keys) || isStrMax(d.get('clientName', ''), 150))
+          && (!('name' in keys) || isStrMax(d.get('name', ''), 150))
+          && (!('clientEmail' in keys) || isValidEmailFormat(d.get('clientEmail', '')))
+          && (!('email' in keys) || isValidEmailFormat(d.get('email', '')))
+          && (!('clientPhone' in keys) || isStrMax(d.get('clientPhone', ''), 50))
+          && (!('phone' in keys) || isStrMax(d.get('phone', ''), 50))
+          && (!('active' in keys) || d.get('active', false) is bool)
+          && (!('linkedAt' in keys) || isTimeLike(d.get('linkedAt', '')))
+          && (!('unlinkedAt' in keys) || d.get('unlinkedAt', null) == null || isTimeLike(d.get('unlinkedAt', null)))
+          && (!('shareHistory' in keys) || d.get('shareHistory', 'current_year') in ['current_year', 'full_history'])
+          && (!('activeMonth' in keys) || isStrMax(d.get('activeMonth', ''), 20))
+          && (!('totalIncome' in keys) || isNumIn(d.get('totalIncome', 0), -1000000000, 1000000000))
+          && (!('totalExpenses' in keys) || isNumIn(d.get('totalExpenses', 0), -1000000000, 1000000000))
+          && (!('netSavings' in keys) || isNumIn(d.get('netSavings', 0), -1000000000, 1000000000))
+          && (!('savingsRate' in keys) || d.get('savingsRate', null) == null || isNumIn(d.get('savingsRate', null), -10000000, 10000000))
+          && (!('budgetLimit' in keys) || isNumIn(d.get('budgetLimit', 0), 0, 1000000000))
+          && (!('budgetStatus' in keys) || d.get('budgetStatus', 'no_budget') in ['within_budget', 'over_budget', 'no_budget'])
+          && (!('overBudgetAmount' in keys) || isNumIn(d.get('overBudgetAmount', 0), 0, 1000000000))
+          && (!('status' in keys) || d.get('status', 'new') in ['balanced', 'over_budget', 'pending_sync', 'no_budget', 'new'])
+          && (!('fixedExpensesRatio' in keys) || isNumIn(d.get('fixedExpensesRatio', 0), 0, 100))
+          && (!('lastSyncAt' in keys) || isTimeLike(d.get('lastSyncAt', '')))
+          && (!('transactionsCount' in keys) || isNumIn(d.get('transactionsCount', 0), 0, 1000000))
+          && (!('recentTransactions' in keys) || (d.get('recentTransactions', []) is list && d.get('recentTransactions', []).size() <= 50))
+          && (!('categoryBreakdown' in keys) || (d.get('categoryBreakdown', []) is list && d.get('categoryBreakdown', []).size() <= 25))
+          && (!('updatedAt' in keys) || isTimeLike(d.get('updatedAt', '')))
+          && (!('clientSeenAdvisorAt' in keys) || isTimeLike(d.get('clientSeenAdvisorAt', '')));
       }
 
       function isAdvisorAdvisorLinkUpdate() {
         return resource.data.advisorUid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'advisorNotes', 'updatedAt', 'active', 'unlinkedAt'
+            'advisorNotes', 'updatedAt', 'active', 'unlinkedAt',
+            'advisorNotesUpdatedAt', 'advisorActivityAt'
           ]);
       }
 
@@ -619,18 +676,131 @@ service cloud.firestore {
                     && (!('active' in request.resource.data) || request.resource.data.active == true)
                     && (!('advisorNotes' in request.resource.data) || request.resource.data.advisorNotes == '')
                     && isValidAdvisorLinkTarget(request.resource.data)
-                    && isValidAdvisorLink(request.resource.data);
+                    && isValidNewAdvisorLink(request.resource.data);
       allow update: if isAuthenticated()
                     && areImmutableFieldsUnchanged(['advisorUid', 'clientUid'])
                     && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
                     && (!('linkId' in resource.data) || request.resource.data.linkId == resource.data.linkId)
                     && (!('id' in resource.data) || request.resource.data.id == resource.data.id)
-                    && isValidAdvisorLink(request.resource.data)
-                    && (isClientAdvisorLinkUpdate() || isAdvisorAdvisorLinkUpdate());
+                    && (
+                      isClientAdvisorLinkUpdate()
+                      || (isAdvisorAdvisorLinkUpdate() && isValidAdvisorOwnFields(request.resource.data))
+                    );
       allow delete: if isAuthenticated() && (
         resource.data.clientUid == request.auth.uid ||
         resource.data.advisorUid == request.auth.uid
       );
+
+      // Per-month history the client shares with the advisor (written only by the client app).
+      // The advisor can read it only while the link is active.
+      match /months/{monthId} {
+        function parentLink() {
+          return get(/databases/$(database)/documents/advisor_links/$(linkId)).data;
+        }
+
+        function isLinkClient() {
+          return isAuthenticated() && parentLink().clientUid == request.auth.uid;
+        }
+
+        function isValidAdvisorLinkMonth(data) {
+          return data.keys().hasOnly([
+              'month', 'totalIncome', 'totalExpenses', 'netSavings', 'savingsRate',
+              'budgetLimit', 'budgetStatus', 'overBudgetAmount', 'transactionsCount',
+              'categoryBreakdown', 'transactions', 'truncated', 'sig', 'updatedAt'
+            ])
+            && data.month == monthId
+            && monthId.matches('^[0-9]{4}-[0-9]{2}$')
+            && isValidOptionalBoundedNumber(data, 'totalIncome', -1000000000, 1000000000)
+            && isValidOptionalBoundedNumber(data, 'totalExpenses', -1000000000, 1000000000)
+            && isValidOptionalBoundedNumber(data, 'netSavings', -1000000000, 1000000000)
+            && (!('savingsRate' in data) || data.savingsRate == null || (data.savingsRate is number && data.savingsRate >= -10000000 && data.savingsRate <= 10000000))
+            && isValidOptionalBoundedNumber(data, 'budgetLimit', 0, 1000000000)
+            && (!('budgetStatus' in data) || data.budgetStatus in ['within_budget', 'over_budget', 'no_budget'])
+            && isValidOptionalBoundedNumber(data, 'overBudgetAmount', 0, 1000000000)
+            && isValidOptionalBoundedNumber(data, 'transactionsCount', 0, 1000000)
+            && isValidOptionalList(data, 'categoryBreakdown', 25)
+            && isValidOptionalList(data, 'transactions', 1000)
+            && isValidOptionalBool(data, 'truncated')
+            && isValidOptionalString(data, 'sig', 64)
+            && isValidOptionalTimestampLike(data, 'updatedAt');
+        }
+
+        allow get, list: if isAuthenticated() && (
+          parentLink().clientUid == request.auth.uid
+          || (parentLink().advisorUid == request.auth.uid && parentLink().active == true)
+        );
+        allow create, update: if isLinkClient()
+                              && parentLink().active == true
+                              && isValidAdvisorLinkMonth(request.resource.data);
+        allow delete: if isLinkClient();
+      }
+
+      // Goals / tasks the advisor sets for the client.
+      // Advisor owns the content (title, details, amount, category, due date);
+      // the client owns only the progress (status, progressNote, statusUpdatedAt).
+      // Both sides can read only while the link is active.
+      match /tasks/{taskId} {
+        function taskLink() {
+          return get(/databases/$(database)/documents/advisor_links/$(linkId)).data;
+        }
+
+        function isTaskLinkAdvisor() {
+          return isAuthenticated() && taskLink().advisorUid == request.auth.uid;
+        }
+
+        function isTaskLinkClient() {
+          return isAuthenticated() && taskLink().clientUid == request.auth.uid;
+        }
+
+        function isTaskLinkActive() {
+          return taskLink().active == true;
+        }
+
+        function isValidAdvisorTask(data) {
+          return data.keys().hasOnly([
+              'title', 'details', 'targetAmount', 'category', 'dueDate',
+              'status', 'progressNote', 'createdAt', 'updatedAt', 'statusUpdatedAt'
+            ])
+            && isValidNonEmptyString(data.title, 1, 120)
+            && isValidOptionalString(data, 'details', 1000)
+            && (!('targetAmount' in data) || data.targetAmount == null
+                || (data.targetAmount is number && data.targetAmount >= 0 && data.targetAmount <= 1000000000))
+            && isValidOptionalString(data, 'category', 60)
+            && (!('dueDate' in data) || data.dueDate == null || data.dueDate == ''
+                || (data.dueDate is string && data.dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+            && data.status in ['open', 'in_progress', 'done']
+            && isValidOptionalString(data, 'progressNote', 300)
+            && isValidOptionalTimestampLike(data, 'createdAt')
+            && isValidOptionalTimestampLike(data, 'updatedAt')
+            && isValidOptionalTimestampLike(data, 'statusUpdatedAt');
+        }
+
+        allow get, list: if isTaskLinkActive() && (isTaskLinkAdvisor() || isTaskLinkClient());
+
+        // Advisor creates a fresh task: always starts 'open' with no client progress
+        allow create: if isTaskLinkAdvisor()
+                      && isTaskLinkActive()
+                      && taskId.matches('^[A-Za-z0-9_-]{1,64}$')
+                      && isValidAdvisorTask(request.resource.data)
+                      && request.resource.data.status == 'open'
+                      && (!('progressNote' in request.resource.data) || request.resource.data.progressNote == '')
+                      && !('statusUpdatedAt' in request.resource.data);
+
+        allow update: if isTaskLinkActive()
+                      && isValidAdvisorTask(request.resource.data)
+                      && (
+                        (isTaskLinkAdvisor()
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                            'title', 'details', 'targetAmount', 'category', 'dueDate', 'updatedAt'
+                          ]))
+                        || (isTaskLinkClient()
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                            'status', 'progressNote', 'statusUpdatedAt'
+                          ]))
+                      );
+
+        allow delete: if isTaskLinkAdvisor();
+      }
     }
 
     // Subscriptions & Billing Records (strictly managed by backend Cloud Functions)

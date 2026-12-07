@@ -24,6 +24,13 @@
           "functionId": "logApplePayExpense",
           "region": "europe-west1"
         }
+      },
+      {
+        "source": "/api/wallet-ingest",
+        "function": {
+          "functionId": "logApplePayExpense",
+          "region": "europe-west1"
+        }
       }
     ],
     "ignore": [

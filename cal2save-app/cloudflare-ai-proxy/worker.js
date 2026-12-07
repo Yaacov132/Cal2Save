@@ -215,7 +215,98 @@ export default {
       return jsonResponse({ success: false, error: 'גוף הבקשה אינו תקין.' }, 400, corsHeaders);
     }
 
-    const { base64Data, mimeType, documentType, textContent } = body || {};
+    const {
+      base64Data,
+      mimeType,
+      documentType,
+      textContent,
+      mode,
+      systemPrompt,
+      userMessage,
+      history
+    } = body || {};
+
+    // 3A. Handle AI Financial Advisor Chat Mode
+    if (mode === 'advisor_chat') {
+      if (typeof userMessage !== 'string' || userMessage.trim().length === 0 || userMessage.length > 2000) {
+        return jsonResponse({ success: false, error: 'תוכן ההודעה חסר או חורג מהמגבלה (עד 2,000 תווים).' }, 400, corsHeaders);
+      }
+      if (systemPrompt !== undefined && (typeof systemPrompt !== 'string' || systemPrompt.length > 15000)) {
+        return jsonResponse({ success: false, error: 'הגדרות המערכת חורגות מהמגבלה המותרת.' }, 400, corsHeaders);
+      }
+
+      const safeHistory = Array.isArray(history)
+        ? history
+            .slice(-12)
+            .filter(
+              (item) =>
+                item &&
+                (item.role === 'user' || item.role === 'model') &&
+                typeof item.text === 'string' &&
+                item.text.trim().length > 0
+            )
+            .map((item) => ({
+              role: item.role,
+              parts: [{ text: item.text.slice(0, 2000) }]
+            }))
+        : [];
+
+      const contents = [
+        ...safeHistory,
+        {
+          role: 'user',
+          parts: [{ text: userMessage.trim() }]
+        }
+      ];
+
+      const chatModels = [
+        'gemini-3.8-flash',
+        'gemini-3.6-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-flash-lite-latest'
+      ];
+
+      for (const model of chatModels) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const chatPayload = {
+            contents,
+            generationConfig: {
+              response_mime_type: 'text/plain',
+              temperature: 0.65,
+              topP: 0.95,
+              maxOutputTokens: 4096
+            }
+          };
+          if (typeof systemPrompt === 'string' && systemPrompt.trim()) {
+            chatPayload.systemInstruction = {
+              parts: [{ text: systemPrompt.trim().slice(0, 15000) }]
+            };
+          }
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(chatPayload)
+          });
+          if (!res.ok) continue;
+
+          const data = await res.json();
+          const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!replyText || !replyText.trim()) continue;
+
+          return jsonResponse({ success: true, reply: replyText.trim() }, 200, corsHeaders);
+        } catch {
+          // Try next candidate model
+        }
+      }
+
+      return jsonResponse(
+        { success: false, error: 'שירות השיחה עם היועץ אינו זמין כרגע. אנא נסה שוב מאוחר יותר.' },
+        502,
+        corsHeaders
+      );
+    }
 
     if (!ALLOWED_DOCUMENT_TYPES.includes(documentType)) {
       return jsonResponse({ success: false, error: 'סוג המסמך שצוין אינו נתמך.' }, 400, corsHeaders);

@@ -3,7 +3,7 @@
   "description": "Secure Cloud Functions for Cal2Save - Ephemeral AI Vision & Bank Statement Processing",
   "version": "1.0.0",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "dependencies": {

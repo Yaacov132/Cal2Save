@@ -22,8 +22,11 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
+db.settings({ ignoreUndefinedProperties: true });
 const tranzilaGateway = require('./tranzilaGateway');
 const subscriptionService = require('./subscriptionService');
+const { logAiUsage } = require('./aiUsageLog');
+const { buildAdvisorSystemPrompt, sanitizeSnapshot } = require('./advisorPrompt');
 
 // Resolve API key from environment / Cloud secrets
 const getApiKey = () => {
@@ -212,9 +215,9 @@ exports.analyzeFinancialDocument = onCall(
 
     // 5. Try Candidate Models with automatic fallback
     const candidateModels = [
-      'gemini-3.5-flash',
-      'gemini-3.5-flash-lite',
       'gemini-3.8-flash',
+      'gemini-3.6-flash',
+      'gemini-3.5-flash-lite',
       'gemini-flash-lite-latest'
     ];
 
@@ -231,7 +234,8 @@ exports.analyzeFinancialDocument = onCall(
           generationConfig: {
             response_mime_type: 'application/json',
             temperature: 0.1,
-            topP: 0.95
+            topP: 0.95,
+            maxOutputTokens: 8192
           }
         };
 
@@ -247,6 +251,7 @@ exports.analyzeFinancialDocument = onCall(
         }
 
         const data = await res.json();
+        await logAiUsage(db, request.auth.uid, 'document', model, 'ok', data.usageMetadata);
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
         if (!text) {
@@ -270,9 +275,174 @@ exports.analyzeFinancialDocument = onCall(
       }
     }
 
+    await logAiUsage(db, request.auth.uid, 'document', 'none', 'failed');
     throw new HttpsError(
       'internal',
       'שגיאה בעיבוד המסמך באמצעות שירות ה-AI. אנא נסה שוב מאוחר יותר.'
+    );
+  }
+);
+
+// Advisor chat speed settings (2026-12-06). See functions/advisorPrompt.js for the instructions.
+const ADVISOR_CHAT_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest'
+];
+// Flash models think at "medium" by default, which is most of the wait. A budgeting chat
+// needs very little reasoning. Raise to 'LOW' if answers feel shallow.
+const ADVISOR_THINKING_LEVEL = 'MINIMAL';
+const ADVISOR_MAX_OUTPUT_TOKENS = 1500;
+const ADVISOR_MODEL_TIMEOUT_MS = 15000; // give up on one model and try the next
+const ADVISOR_TOTAL_BUDGET_MS = 38000; // stay under timeoutSeconds below
+
+async function callGeminiOnce(model, apiKey, payload, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    return await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+exports.chatWithFinancialAdvisor = onCall(
+  {
+    region: 'europe-west1',
+    cors: true,
+    memory: '256MiB',
+    timeoutSeconds: 45,
+    maxInstances: 10,
+    // One warm instance removes the cold start after idle periods (small monthly cost).
+    minInstances: 1
+  },
+  async (request) => {
+    const startedAt = Date.now();
+    if (!request.auth || !request.auth.uid) {
+      throw new HttpsError(
+        'unauthenticated',
+        'גישה נדחתה: פעולה זו דורשת משתמש מחובר ומאומת במערכת Cal2Save.'
+      );
+    }
+
+    const { systemPrompt, userMessage, history, snapshot, agentName, personaId } = request.data || {};
+
+    if (typeof userMessage !== 'string' || userMessage.trim().length === 0 || userMessage.length > 2000) {
+      throw new HttpsError('invalid-argument', 'תוכן ההודעה חסר או חורג מהמגבלה (עד 2,000 תווים).');
+    }
+
+    // New app versions send the anonymized snapshot and the prompt is built here.
+    // Older app versions already installed on phones still send a ready-made systemPrompt;
+    // it is accepted until those versions are gone.
+    let instructions = '';
+    const cleanSnapshot = sanitizeSnapshot(snapshot);
+    if (cleanSnapshot) {
+      instructions = buildAdvisorSystemPrompt({ agentName, personaId, snapshot: cleanSnapshot });
+    } else if (systemPrompt !== undefined) {
+      if (typeof systemPrompt !== 'string' || systemPrompt.length > 15000) {
+        throw new HttpsError('invalid-argument', 'הנחיות המערכת חורגות מהמגבלה המותרת.');
+      }
+      instructions = systemPrompt.trim();
+    }
+
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      throw new HttpsError(
+        'failed-precondition',
+        'שרת ה-AI אינו מוגדר כהלכה בענן.'
+      );
+    }
+
+    const safeHistory = Array.isArray(history)
+      ? history
+          .slice(-12)
+          .filter(
+            (item) =>
+              item &&
+              (item.role === 'user' || item.role === 'model') &&
+              typeof item.text === 'string' &&
+              item.text.trim().length > 0
+          )
+          .map((item) => ({
+            role: item.role,
+            parts: [{ text: item.text.slice(0, 2000) }]
+          }))
+      : [];
+
+    const contents = [
+      ...safeHistory,
+      {
+        role: 'user',
+        parts: [{ text: userMessage.trim() }]
+      }
+    ];
+
+    for (const model of ADVISOR_CHAT_MODELS) {
+      const remaining = ADVISOR_TOTAL_BUDGET_MS - (Date.now() - startedAt);
+      if (remaining < 3000) break;
+
+      const payload = {
+        contents,
+        generationConfig: {
+          response_mime_type: 'text/plain',
+          maxOutputTokens: ADVISOR_MAX_OUTPUT_TOKENS,
+          thinkingConfig: { thinkingLevel: ADVISOR_THINKING_LEVEL }
+        }
+      };
+      if (instructions) {
+        payload.systemInstruction = { parts: [{ text: instructions.slice(0, 15000) }] };
+      }
+
+      try {
+        let res = await callGeminiOnce(model, apiKey, payload, Math.min(ADVISOR_MODEL_TIMEOUT_MS, remaining));
+
+        // A model that does not support thinkingLevel answers 400: retry it once without it.
+        if (res.status === 400) {
+          delete payload.generationConfig.thinkingConfig;
+          const left = ADVISOR_TOTAL_BUDGET_MS - (Date.now() - startedAt);
+          if (left < 3000) break;
+          res = await callGeminiOnce(model, apiKey, payload, Math.min(ADVISOR_MODEL_TIMEOUT_MS, left));
+        }
+
+        if (!res.ok) {
+          console.warn(`Advisor model ${model} returned status ${res.status}`);
+          continue;
+        }
+
+        const data = await res.json();
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const replyText = parts
+          .filter((p) => p && typeof p.text === 'string' && !p.thought)
+          .map((p) => p.text)
+          .join('')
+          .trim();
+        await logAiUsage(db, request.auth.uid, 'chat', model, 'ok', data.usageMetadata);
+        if (!replyText) {
+          continue;
+        }
+
+        console.log(`advisor chat ok model=${model} ms=${Date.now() - startedAt} serverPrompt=${Boolean(cleanSnapshot)}`);
+        return {
+          success: true,
+          reply: replyText
+        };
+      } catch (err) {
+        const reason = err && err.name === 'AbortError' ? 'timeout' : err.message;
+        console.warn(`Advisor chat failed with model ${model}: ${reason}`);
+      }
+    }
+
+    await logAiUsage(db, request.auth.uid, 'chat', 'none', 'failed');
+    throw new HttpsError(
+      'internal',
+      'שגיאה בקבלת מענה מהסוכן החכם. אנא נסה שוב מאוחר יותר.'
     );
   }
 );
@@ -785,7 +955,7 @@ exports.scheduledSubscriptionRenewal = onSchedule(
 // SECTION 3: Apple Pay / iOS Shortcuts Server-Side Ingestion Endpoint
 // =========================================================================
 
-const { detectCategoryForMerchant } = require('./merchantCategorizer');
+const { detectCategoryForMerchant, extractMerchantKeywords } = require('./merchantCategorizer');
 
 /**
  * HTTP POST Endpoint for Apple Pay iOS Shortcuts & Wallet Automation
@@ -874,6 +1044,8 @@ exports.logApplePayExpense = onRequest(
       let date = body.date || body.occurredAt;
       let eventId = body.eventId || body.event_id;
       let currency = body.currency || 'ILS';
+      let channel = body.channel || '';
+      let incomingPaymentMethod = body.paymentMethod || '';
 
       if (body.fields && typeof body.fields === 'object') {
         const f = body.fields;
@@ -887,13 +1059,15 @@ exports.logApplePayExpense = onRequest(
         if (f.date?.stringValue) date = f.date.stringValue;
         if (f.eventId?.stringValue) eventId = f.eventId.stringValue;
         if (f.currency?.stringValue) currency = f.currency.stringValue;
+        if (f.channel?.stringValue) channel = f.channel.stringValue;
+        if (f.paymentMethod?.stringValue) incomingPaymentMethod = f.paymentMethod.stringValue;
       }
 
       // Normalize amount
       if (typeof rawAmount === 'string') {
         rawAmount = parseFloat(rawAmount.replace(/[^\d.-]/g, ''));
       }
-      const cleanAmount = typeof rawAmount === 'number' && Number.isFinite(rawAmount) ? rawAmount : 0;
+      const cleanAmount = typeof rawAmount === 'number' && Number.isFinite(rawAmount) ? Math.round(rawAmount * 100) / 100 : 0;
       if (cleanAmount <= 0 || cleanAmount > 1000000) {
         return res.status(400).json({
           success: false,
@@ -904,6 +1078,8 @@ exports.logApplePayExpense = onRequest(
       const cleanMerchant = typeof merchant === 'string' ? merchant.trim().slice(0, 120) : '';
       const cleanCard = typeof card === 'string' ? card.trim().slice(0, 60) : '';
       const cleanCardLast4 = typeof cardLast4 === 'string' ? cardLast4.replace(/\D/g, '').slice(-4) : '';
+      const cleanChannel = ['wallet', 'sms', 'card_app'].includes(String(channel).trim()) ? String(channel).trim() : '';
+      const cleanPaymentMethod = typeof incomingPaymentMethod === 'string' ? incomingPaymentMethod.trim().slice(0, 80) : '';
       const cleanCurrency = typeof currency === 'string' && /^[A-Z]{3}$/i.test(currency.trim())
         ? currency.trim().toUpperCase()
         : 'ILS';
@@ -923,12 +1099,52 @@ exports.logApplePayExpense = onRequest(
       let savedTransaction = null;
       let wasDuplicate = false;
 
+      const merchantsOverlap = (m1Raw, m2Raw) => {
+        const m1 = (m1Raw || '').trim().toLowerCase();
+        const m2 = (m2Raw || '').trim().toLowerCase();
+        if (!m1 || !m2) return false;
+        if (m1 === m2 || m1.includes(m2) || m2.includes(m1)) return true;
+        const kw1 = extractMerchantKeywords(m1);
+        const kw2 = extractMerchantKeywords(m2);
+        return kw1.length > 0 && kw2.some(w => kw1.includes(w));
+      };
+
       await db.runTransaction(async (transaction) => {
         const docSnap = await transaction.get(financeDocRef);
         const data = docSnap.exists ? docSnap.data() : {};
-        const existingTxs = Array.isArray(data.transactions) ? data.transactions : [];
+        const existingTxs = Array.isArray(data.transactions) ? [...data.transactions] : [];
+        const paymentCards = Array.isArray(data.paymentCards) ? data.paymentCards : [];
 
-        // Check idempotency by eventId
+        // Resolve card mapping against user's configured paymentCards
+        let matchedCard = null;
+        if (cleanCardLast4 || cleanCard) {
+          matchedCard = paymentCards.find(c =>
+            (cleanCardLast4 && c.last4 === cleanCardLast4) ||
+            (cleanCard && c.walletLabel && c.walletLabel.toLowerCase() === cleanCard.toLowerCase()) ||
+            (cleanCard && c.name && c.name.toLowerCase().includes(cleanCard.toLowerCase()))
+          ) || null;
+        }
+
+        let resolvedPaymentMethod = cleanPaymentMethod || 'Apple Pay';
+        if (matchedCard) {
+          resolvedPaymentMethod = `${matchedCard.name} *${matchedCard.last4}`;
+        } else if (!cleanPaymentMethod) {
+          if (cleanChannel === 'wallet') {
+            resolvedPaymentMethod = cleanCardLast4
+              ? `Google Pay (*${cleanCardLast4})`
+              : (cleanCard ? `Google Pay (${cleanCard})` : 'Google Pay');
+          } else if (cleanChannel === 'sms') {
+            resolvedPaymentMethod = cleanCardLast4 ? `SMS (*${cleanCardLast4})` : (cleanCard ? `SMS (${cleanCard})` : 'הודעת SMS');
+          } else if (cleanChannel === 'card_app') {
+            resolvedPaymentMethod = cleanCardLast4 ? `${cleanCard || 'כרטיס אשראי'} (*${cleanCardLast4})` : (cleanCard || 'כרטיס אשראי');
+          } else if (cleanCardLast4) {
+            resolvedPaymentMethod = `Apple Pay (*${cleanCardLast4})`;
+          } else if (cleanCard) {
+            resolvedPaymentMethod = `Apple Pay (${cleanCard})`;
+          }
+        }
+
+        // Check idempotency by exact eventId
         const existingByEventId = existingTxs.find(t => t.eventId === effectiveEventId);
         if (existingByEventId) {
           savedTransaction = existingByEventId;
@@ -936,32 +1152,66 @@ exports.logApplePayExpense = onRequest(
           return;
         }
 
-        // Check idempotency by time window (same amount + merchant within 3 minutes)
-        const recentDuplicate = existingTxs.find(t => {
-          if (t.amount === cleanAmount && t.merchant && cleanMerchant && t.merchant.trim().toLowerCase() === cleanMerchant.toLowerCase()) {
-            const t1 = new Date(t.occurredAt || t.date).getTime();
-            const t2 = new Date(cleanDate).getTime();
-            if (Math.abs(t1 - t2) < 3 * 60 * 1000) return true;
+        // Cross-source fuzzy deduplication (e.g., Google Wallet + Credit Card SMS/Push)
+        const t2 = new Date(cleanDate).getTime();
+        const dupIdx = existingTxs.findIndex(t => {
+          if (!t || typeof t.amount !== 'number' || Math.abs(t.amount - cleanAmount) >= 0.01) {
+            return false;
+          }
+          const t1 = new Date(t.occurredAt || t.date).getTime();
+          if (isNaN(t1) || isNaN(t2)) return false;
+          const diffMs = Math.abs(t1 - t2);
+          if (diffMs > 5 * 60 * 1000) return false;
+
+          if (cleanCardLast4 && t.cardLast4 && cleanCardLast4 === t.cardLast4) return true;
+          if (merchantsOverlap(t.merchant, cleanMerchant)) return true;
+
+          // Cross-channel companion notification within 90s (e.g. Wallet "AROMA" vs SMS "ארומה")
+          const existingChannel = t.autoChannel || (t.source === 'wallet' ? 'wallet' : '');
+          if (cleanChannel && existingChannel && cleanChannel !== existingChannel && diffMs <= 90 * 1000) {
+            return true;
           }
           return false;
         });
 
-        if (recentDuplicate) {
-          savedTransaction = recentDuplicate;
+        if (dupIdx !== -1) {
+          const existing = { ...existingTxs[dupIdx] };
+          let enriched = false;
+          if (!existing.cardLast4 && cleanCardLast4) {
+            existing.cardLast4 = cleanCardLast4;
+            enriched = true;
+          }
+          if (!existing.cardLabel && cleanCard) {
+            existing.cardLabel = cleanCard;
+            enriched = true;
+          }
+          if (!existing.cardId && matchedCard) {
+            existing.cardId = matchedCard.id;
+            existing.paymentMethod = resolvedPaymentMethod;
+            enriched = true;
+          }
+          if ((!existing.merchant || existing.merchant === 'עסקה כללית') && cleanMerchant && cleanMerchant !== 'עסקה כללית') {
+            existing.merchant = cleanMerchant;
+            existing.note = cleanMerchant;
+            enriched = true;
+          }
+          if (enriched) {
+            existing.updatedAt = new Date().toISOString();
+            existingTxs[dupIdx] = existing;
+            transaction.set(financeDocRef, {
+              ...data,
+              transactions: existingTxs,
+              userId: uid,
+              updatedAt: new Date().toISOString()
+            }, { merge: true });
+          }
+          savedTransaction = existing;
           wasDuplicate = true;
           return;
         }
 
         // Categorize merchant
         const category = detectCategoryForMerchant(cleanMerchant, existingTxs);
-
-        // Card label mapping
-        let paymentMethod = 'Apple Pay';
-        if (cleanCardLast4) {
-          paymentMethod = `Apple Pay (*${cleanCardLast4})`;
-        } else if (cleanCard) {
-          paymentMethod = `Apple Pay (${cleanCard})`;
-        }
 
         const txId = `tx-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
         savedTransaction = {
@@ -971,14 +1221,16 @@ exports.logApplePayExpense = onRequest(
           isFixed: false,
           category: category,
           date: cleanDate,
-          paymentMethod: paymentMethod,
-          merchant: cleanMerchant || undefined,
-          note: cleanMerchant || 'Apple Pay',
-          cardLast4: cleanCardLast4 || undefined,
-          cardLabel: cleanCard || undefined,
+          paymentMethod: resolvedPaymentMethod,
+          ...(cleanMerchant ? { merchant: cleanMerchant } : {}),
+          note: cleanMerchant || (cleanChannel ? 'Google Pay' : 'Apple Pay'),
+          ...(cleanCardLast4 ? { cardLast4: cleanCardLast4 } : {}),
+          ...(cleanCard ? { cardLabel: cleanCard } : {}),
+          ...(matchedCard ? { cardId: matchedCard.id } : {}),
           currency: cleanCurrency,
           eventId: effectiveEventId,
           source: 'wallet',
+          ...(cleanChannel ? { autoChannel: cleanChannel } : {}),
           capturedAt: new Date().toISOString(),
           occurredAt: cleanDate
         };
@@ -1015,3 +1267,10 @@ exports.logApplePayExpense = onRequest(
     }
   }
 );
+
+// =========================================================================
+// Advisor space: keep the advisor's copy of a client's numbers in step with
+// the client's stored finances, whichever path wrote them (app, Apple Pay, wallet).
+// =========================================================================
+exports.syncAdvisorSnapshotOnFinancesWrite = require('./advisorSnapshotSync').syncAdvisorSnapshotOnFinancesWrite;
+exports.refreshAdvisorSnapshotOnLinkUpdate = require('./advisorSnapshotSync').refreshAdvisorSnapshotOnLinkUpdate;
