@@ -1,19 +1,19 @@
 package com.cal2save.app
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
-import java.util.regex.Pattern
 
 class FinanceNotificationListener : NotificationListenerService() {
 
@@ -24,51 +24,36 @@ class FinanceNotificationListener : NotificationListenerService() {
         private const val DEDUP_WINDOW_MS = 3_000L
 
         // In-memory cache for fast deduplication checking
-        // Key: Content Hash -> Timestamp
         private val recentEvents = mutableMapOf<String, Long>()
 
-        // Whitelisted package names for Google Wallet, Israeli Banks, Credit Cards & SMS
-        private val WHITELISTED_PACKAGES = setOf(
-            "com.google.android.apps.walletnfcrel",   // Google Wallet
-            "com.google.android.gms",                // Google Play Services (Tap to Pay)
-            "com.google.android.apps.nbu.paisa.user", // Google Pay
-            "com.google.commerce.tapandpay",
-            "com.samsung.android.spay",              // Samsung Pay / Wallet
-            "com.samsung.android.raja.service",
-            "com.ideomobile.cal",                    // Cal (כאל)
-            "com.max.mobile",                        // Max (מקס)
-            "com.isracard.isracard",                 // Isracard (ישראכרט)
-            "com.ideomobile.hapoalim",               // Bank Hapoalim
-            "il.co.bankhapoalim.bfirst",
-            "com.ideomobile.leumi",                  // Bank Leumi
-            "il.co.discountbank",                    // Discount Bank
-            "com.ideomobile.mizrahi",                // Mizrahi Tefahot
-            "com.fibi.mobile",                       // FIBI
-            "com.onezero.bank",                      // One Zero
-            "com.leumi.pepper",                      // Pepper
-            "com.bsecure.bit",                       // Bit
-            "com.paybox.client",                     // Paybox
-            "com.google.android.apps.messaging",     // Google Messages (SMS)
-            "com.samsung.android.messaging",         // Samsung Messages (SMS)
-            "com.android.mms",                       // Android Default MMS/SMS
-            "com.android.messaging",
-            "com.truecaller"                         // Truecaller
-        )
-
-        private val PAYMENT_KEYWORDS = listOf(
-            "שולם", "תשלום", "חיוב", "חויב", "עסקה", "אושרה", "בסך", "בסכום", "שילמת",
-            "paid", "payment", "charged", "purchase", "transaction",
-            "₪", "ש\"ח", "ש״ח", "שח", "ils", "$", "€"
-        )
-
-        // Never queue or transmit OTP / 2FA codes / password notifications
-        private val SENSITIVE_OTP_KEYWORDS = listOf(
-            "קוד אימות", "קוד חד פעמי", "קוד חד-פעמי", "קוד סודי", "קוד אבטחה",
-            "סיסמה חד", "סיסמת אימות", "verification code", "one-time password",
-            "one time password", "security code", "otp", "passcode", "2fa", "mfa"
+        // Automatic expenses are captured ONLY from digital wallet payment notifications.
+        // SMS apps, bank apps and credit-card apps are intentionally excluded: promotional
+        // SMS such as "50 ₪ discount at Zara" were being recorded as expenses.
+        private val WALLET_PACKAGES = setOf(
+            "com.google.android.apps.walletnfcrel",  // Google Wallet
+            "com.google.android.gms",                // Google Play Services (legacy tap-to-pay notifications, channel-gated below)
+            "com.samsung.android.spay",              // Samsung Wallet / Samsung Pay
+            "com.samsung.android.spayfw"             // Samsung Pay framework
         )
 
         private val HTTP_EXECUTOR = Executors.newFixedThreadPool(2)
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        Log.i(TAG, "FinanceNotificationListener connected to Android NotificationManager")
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        Log.w(TAG, "FinanceNotificationListener disconnected — requesting automatic rebind")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                requestRebind(ComponentName(this, FinanceNotificationListener::class.java))
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to requestRebind", e)
+            }
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -78,19 +63,14 @@ class FinanceNotificationListener : NotificationListenerService() {
         val packageName = sbn.packageName ?: return
 
         // 1. Package Filter Check
-        val isWhitelisted = WHITELISTED_PACKAGES.contains(packageName) ||
-                packageName.contains("wallet", ignoreCase = true) ||
-                packageName.contains("pay", ignoreCase = true) ||
-                packageName.contains("messaging", ignoreCase = true) ||
-                packageName.contains("mms", ignoreCase = true) ||
-                packageName.contains("bank", ignoreCase = true)
-
-        if (!isWhitelisted) {
-            return
-        }
+        // Exact match only: no SMS, bank or card apps, and no fuzzy "pay"/"wallet" substring matching.
+        if (!WALLET_PACKAGES.contains(packageName)) return
 
         val notification = sbn.notification ?: return
         val extras: Bundle = notification.extras ?: return
+
+        // Ignore ongoing / group summary silent notifications
+        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: ""
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
@@ -100,40 +80,36 @@ class FinanceNotificationListener : NotificationListenerService() {
         val summaryText = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()?.trim() ?: ""
 
         val combinedContent = "$title $text $bigText $subText $titleBig $summaryText".trim()
-        if (combinedContent.isBlank()) {
-            return
-        }
+        if (combinedContent.isBlank()) return
 
-        // Security guard: suppress OTP / 2FA verification messages from queueing or external transmission
-        val lowerCombined = combinedContent.lowercase()
-        if (SENSITIVE_OTP_KEYWORDS.any { lowerCombined.contains(it) }) {
+        // Security guard: suppress OTP / 2FA verification messages
+        if (NativeTransactionParser.isOtpOrSensitive(combinedContent)) {
             Log.d(TAG, "Suppressed sensitive OTP/2FA notification from $packageName")
             return
         }
 
-        // Special handling for Google Play Services (com.google.android.gms):
-        // Only process if it clearly pertains to financial payments / wallet / tap & pay
+        // Special handling for Google Play Services (com.google.android.gms)
         if (packageName == "com.google.android.gms") {
             val lower = combinedContent.lowercase()
-            val channelId = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 notification.channelId?.lowercase() ?: ""
             } else ""
             val isTapAndPay = channelId.contains("tap_and_pay") ||
-                    channelId.contains("wallet") ||
-                    channelId.contains("payment")
+                channelId.contains("wallet") ||
+                channelId.contains("payment")
+            // Play Services posts many unrelated notifications; accept only Wallet / tap-to-pay ones.
             val isPaymentRelated = isTapAndPay ||
-                    PAYMENT_KEYWORDS.any { lower.contains(it) } ||
-                    lower.contains("google pay") ||
-                    lower.contains("wallet") ||
-                    lower.contains("ארנק")
-            if (!isPaymentRelated) {
-                return
-            }
+                lower.contains("google pay") ||
+                lower.contains("google wallet") ||
+                lower.contains("ארנק google") ||
+                lower.contains("ארנק גוגל")
+            if (!isPaymentRelated) return
         }
 
         // 2. Exact content deduplication within 3 seconds (avoids system double-trigger)
         val contentHash = "$packageName|$title|$text|$bigText|$subText".hashCode().toString()
         val now = System.currentTimeMillis()
+        val postTime = if (sbn.postTime > 0L) sbn.postTime else now
 
         synchronized(recentEvents) {
             cleanOldDedupEntries(now)
@@ -145,9 +121,25 @@ class FinanceNotificationListener : NotificationListenerService() {
             recentEvents["hash_$contentHash"] = now
         }
 
-        Log.i(TAG, "Processing incoming financial notification from $packageName (len=${combinedContent.length})")
+        // 3. On-Device Zero-Leak Parsing: Reject non-financial SMS/chats/promos/incoming transfers immediately
+        val parsed = NativeTransactionParser.parse(
+            packageName = packageName,
+            title = title,
+            text = text,
+            bigText = bigText,
+            subText = subText,
+            titleBig = titleBig,
+            summaryText = summaryText,
+            postTimeMillis = postTime,
+            nowMillis = now
+        ) ?: run {
+            Log.d(TAG, "Ignored non-expense notification from $packageName")
+            return
+        }
 
-        // Build structured JSON payload with all extracted text fields
+        Log.i(TAG, "Captured expense from $packageName (channel=${parsed.channel}, amount=${parsed.amount})")
+
+        // Build enriched JSON payload (using exact sbn.postTime-derived occurredAt)
         val jsonPayload = JSONObject().apply {
             put("packageName", packageName)
             put("title", title)
@@ -156,23 +148,41 @@ class FinanceNotificationListener : NotificationListenerService() {
             put("subText", subText)
             put("titleBig", titleBig)
             put("summaryText", summaryText)
-            put("timestamp", now)
+            put("timestamp", parsed.timestampMillis)
+            put("occurredAt", parsed.occurredAtIso)
+            put("capturedAt", parsed.capturedAtIso)
+            put("eventId", parsed.eventId)
+            put("amount", parsed.amount)
+            put("currency", parsed.currency)
+            put("merchant", parsed.merchant)
+            put("category", parsed.category)
+            put("channel", parsed.channel)
+            put("paymentMethod", parsed.paymentMethod)
+            if (parsed.cardLast4 != null) put("cardLast4", parsed.cardLast4)
+            if (parsed.cardLabel != null) put("cardLabel", parsed.cardLabel)
+            put("cloudSynced", false)
         }
 
-        // 3. Dispatch to React Web Layer or persist to SharedPreferences queue
+        NotificationBridgePlugin.recordCaptureStats(
+            applicationContext,
+            parsed.amount,
+            parsed.merchant,
+            parsed.occurredAtIso
+        )
+
+        // 4. Fast Path: Dispatch directly to active React WebView
         val sentDirectly = NotificationBridgePlugin.dispatchNotificationToWeb(jsonPayload)
-        if (!sentDirectly) {
-            Log.d(TAG, "App is in background or closed; saving to pending queue")
-            NotificationBridgePlugin.savePendingTransaction(applicationContext, jsonPayload)
+        if (sentDirectly) {
+            return
         }
 
-        // 4. Trigger Webhook if configured
-        sendWebhookIfConfigured(applicationContext, jsonPayload)
+        // 5. Background / Closed App Path:
+        // Persist in thread-safe ACK queue AND immediately ingest to Cloud Firestore in background
+        Log.d(TAG, "App inactive/closed; persisting to queue & syncing to Cal2Save cloud")
+        NotificationBridgePlugin.savePendingTransaction(applicationContext, jsonPayload)
+        syncToCloudAndWebhook(applicationContext, parsed, jsonPayload)
     }
 
-    /**
-     * Purges entries older than DEDUP_WINDOW_MS
-     */
     private fun cleanOldDedupEntries(now: Long) {
         val iterator = recentEvents.entries.iterator()
         while (iterator.hasNext()) {
@@ -184,49 +194,95 @@ class FinanceNotificationListener : NotificationListenerService() {
     }
 
     /**
-     * Sends HTTP POST to user's configured webhook if URL is defined
+     * Automatically posts parsed expense to Cal2Save Cloud Function when app is closed,
+     * and triggers optional user-configured HTTPS webhook.
      */
-    private fun sendWebhookIfConfigured(context: Context, payload: JSONObject) {
+    private fun syncToCloudAndWebhook(
+        context: Context,
+        parsed: ParsedNativeTransaction,
+        rawPayload: JSONObject
+    ) {
         HTTP_EXECUTOR.execute {
-            try {
-                val prefs: SharedPreferences = context.getSharedPreferences(
-                    NotificationBridgePlugin.PREFS_NAME,
-                    Context.MODE_PRIVATE
-                )
-                val webhookUrl = prefs.getString(NotificationBridgePlugin.KEY_WEBHOOK_URL, "") ?: ""
-                val webhookToken = prefs.getString(NotificationBridgePlugin.KEY_WEBHOOK_TOKEN, "") ?: ""
+            val prefs: SharedPreferences = context.getSharedPreferences(
+                NotificationBridgePlugin.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val syncToken = (prefs.getString(NotificationBridgePlugin.KEY_SYNC_TOKEN, "") ?: "").trim()
+            val cloudEndpoint = (prefs.getString(
+                NotificationBridgePlugin.KEY_CLOUD_ENDPOINT,
+                NotificationBridgePlugin.DEFAULT_CLOUD_ENDPOINT
+            ) ?: NotificationBridgePlugin.DEFAULT_CLOUD_ENDPOINT).trim()
 
-                if (webhookUrl.isBlank() || !webhookUrl.startsWith("https://", ignoreCase = true)) {
-                    if (webhookUrl.isNotBlank()) {
-                        Log.w(TAG, "Rejected insecure non-HTTPS webhook URL")
+            var cloudSynced = false
+
+            if (syncToken.length >= 16 && cloudEndpoint.startsWith("https://", ignoreCase = true)) {
+                try {
+                    val cloudBody = JSONObject().apply {
+                        put("amount", parsed.amount)
+                        put("currency", parsed.currency)
+                        put("merchant", parsed.merchant)
+                        put("card", parsed.cardLabel ?: "")
+                        put("cardLast4", parsed.cardLast4 ?: "")
+                        put("date", parsed.occurredAtIso)
+                        put("occurredAt", parsed.occurredAtIso)
+                        put("eventId", parsed.eventId)
+                        put("source", "wallet")
+                        put("channel", parsed.channel)
+                        put("paymentMethod", parsed.paymentMethod)
                     }
-                    return@execute
+
+                    val responseCode = postJsonHttps(cloudEndpoint, syncToken, cloudBody.toString())
+                    if (responseCode in 200..299) {
+                        cloudSynced = true
+                        NotificationBridgePlugin.markTransactionCloudSynced(context, parsed.eventId)
+                        Log.i(TAG, "Background cloud ingestion succeeded (HTTP $responseCode)")
+                    } else {
+                        Log.w(TAG, "Background cloud ingestion returned HTTP $responseCode")
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Background cloud ingestion failed (will sync on next app open)", e)
                 }
-
-                Log.d(TAG, "Sending notification payload to configured HTTPS webhook")
-                val url = URL(webhookUrl)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.requestMethod = "POST"
-                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                conn.connectTimeout = 10000
-                conn.readTimeout = 10000
-                conn.doOutput = true
-
-                if (webhookToken.isNotBlank()) {
-                    conn.setRequestProperty("Authorization", "Bearer $webhookToken")
-                }
-
-                OutputStreamWriter(conn.outputStream, "UTF-8").use { writer ->
-                    writer.write(payload.toString())
-                    writer.flush()
-                }
-
-                val responseCode = conn.responseCode
-                Log.d(TAG, "Webhook response status: $responseCode")
-                conn.disconnect()
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to send notification to webhook", e)
             }
+
+            // Show instant confirmation notification (when app is closed)
+            NotificationBridgePlugin.showCapturedExpenseNotification(context, parsed, cloudSynced)
+
+            // Optional custom user webhook
+            val webhookUrl = (prefs.getString(NotificationBridgePlugin.KEY_WEBHOOK_URL, "") ?: "").trim()
+            val webhookToken = (prefs.getString(NotificationBridgePlugin.KEY_WEBHOOK_TOKEN, "") ?: "").trim()
+            if (webhookUrl.isNotBlank() && webhookUrl.startsWith("https://", ignoreCase = true)) {
+                try {
+                    val code = postJsonHttps(webhookUrl, webhookToken, rawPayload.toString())
+                    Log.d(TAG, "Custom webhook response status: $code")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to send notification to custom webhook", e)
+                }
+            }
+        }
+    }
+
+    private fun postJsonHttps(endpointUrl: String, bearerToken: String, bodyJson: String): Int {
+        val url = URL(endpointUrl)
+        val conn = url.openConnection() as HttpURLConnection
+        return try {
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            conn.doOutput = true
+
+            if (bearerToken.isNotBlank()) {
+                conn.setRequestProperty("Authorization", "Bearer $bearerToken")
+            }
+
+            OutputStreamWriter(conn.outputStream, "UTF-8").use { writer ->
+                writer.write(bodyJson)
+                writer.flush()
+            }
+
+            conn.responseCode
+        } finally {
+            conn.disconnect()
         }
     }
 }
