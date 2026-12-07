@@ -1,0 +1,824 @@
+diff -ruN a/cal2save-app/ios/App/App/App.entitlements b/cal2save-app/ios/App/App/App.entitlements
+--- a/cal2save-app/ios/App/App/App.entitlements	1970-01-01 00:00:00.000000000 +0000
++++ b/cal2save-app/ios/App/App/App.entitlements	2026-11-27 08:50:32.787776576 +0000
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0">
++<dict>
++	<key>com.apple.developer.applesignin</key>
++	<array>
++		<string>Default</string>
++	</array>
++</dict>
++</plist>
+diff -ruN a/cal2save-app/ios/App/App.xcodeproj/project.pbxproj b/cal2save-app/ios/App/App.xcodeproj/project.pbxproj
+--- a/cal2save-app/ios/App/App.xcodeproj/project.pbxproj	2026-11-27 08:50:31.191116922 +0000
++++ b/cal2save-app/ios/App/App.xcodeproj/project.pbxproj	2026-11-27 08:50:32.521952967 +0000
+@@ -347,6 +347,7 @@
+ 			baseConfigurationReference = FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */;
+ 			buildSettings = {
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
++				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+ 				CODE_SIGN_STYLE = Automatic;
+ 				CURRENT_PROJECT_VERSION = 1;
+ 				INFOPLIST_FILE = App/Info.plist;
+@@ -367,6 +368,7 @@
+ 			baseConfigurationReference = AF51FD2D460BCFE21FA515B2 /* Pods-App.release.xcconfig */;
+ 			buildSettings = {
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
++				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+ 				CODE_SIGN_STYLE = Automatic;
+ 				CURRENT_PROJECT_VERSION = 1;
+ 				INFOPLIST_FILE = App/Info.plist;
+diff -ruN a/cal2save-app/ios/App/Podfile b/cal2save-app/ios/App/Podfile
+--- a/cal2save-app/ios/App/Podfile	2026-11-27 08:50:31.193909182 +0000
++++ b/cal2save-app/ios/App/Podfile	2026-11-27 08:50:32.524335210 +0000
+@@ -11,6 +11,7 @@
+ def capacitor_pods
+   pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
+   pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
++  pod 'CapacitorCommunityAppleSignIn', :path => '../../node_modules/@capacitor-community/apple-sign-in'
+   pod 'CapacitorApp', :path => '../../node_modules/@capacitor/app'
+   pod 'CapacitorHaptics', :path => '../../node_modules/@capacitor/haptics'
+   pod 'CapacitorKeyboard', :path => '../../node_modules/@capacitor/keyboard'
+diff -ruN a/cal2save-app/package.json b/cal2save-app/package.json
+--- a/cal2save-app/package.json	2026-11-27 08:50:31.195941465 +0000
++++ b/cal2save-app/package.json	2026-11-27 08:50:32.526847909 +0000
+@@ -9,6 +9,7 @@
+     "lint": "eslint"
+   },
+   "dependencies": {
++    "@capacitor-community/apple-sign-in": "^6.0.0",
+     "@capacitor/android": "^6.2.2",
+     "@capacitor/app": "^6.0.3",
+     "@capacitor/core": "^6.2.2",
+diff -ruN a/cal2save-app/scripts/test_apple_sign_in.ts b/cal2save-app/scripts/test_apple_sign_in.ts
+--- a/cal2save-app/scripts/test_apple_sign_in.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/cal2save-app/scripts/test_apple_sign_in.ts	2026-11-27 08:50:32.750311612 +0000
+@@ -0,0 +1,208 @@
++// Tests for Sign in with Apple helpers (src/lib/appleSignIn.ts).
++// Pure logic only: no Firebase, no network, no native plugin. Native/Firebase calls are mocked.
++import {
++  APPLE_PROVIDER_ID,
++  APPLE_WEB_SERVICES_ID,
++  APPLE_REDIRECT_URI,
++  selectAppleSignInFlow,
++  generateRawNonce,
++  sha256Hex,
++  createNoncePair,
++  buildAppleDisplayName,
++  isAppleRelayEmail,
++  classifyAppleError,
++  appleErrorMessage,
++  isApplePasswordlessUser,
++  pickAvailableUsername,
++  performNativeAppleSignIn,
++  AppleSignInError,
++  type NativeAppleAuthorizeOptions,
++} from '../src/lib/appleSignIn';
++
++let passed = 0;
++function assert(condition: boolean, msg: string) {
++  if (!condition) {
++    console.error(`❌ FAILED: ${msg}`);
++    process.exit(1);
++  }
++  passed++;
++  console.log(`✅ PASSED: ${msg}`);
++}
++
++async function main() {
++  console.log('--- Sign in with Apple tests ---');
++
++  // 1. Constants match the Apple Developer / Firebase setup
++  assert(APPLE_PROVIDER_ID === 'apple.com', 'provider id is apple.com');
++  assert(APPLE_WEB_SERVICES_ID === 'com.cal2save.web', 'Services ID is com.cal2save.web');
++  assert(APPLE_REDIRECT_URI === 'https://cal2save.firebaseapp.com/__/auth/handler', 'redirect URI is the Firebase auth handler');
++
++  // 2. Flow selection per platform
++  assert(selectAppleSignInFlow('ios', true) === 'native-ios', 'iOS app uses the native Apple sheet');
++  assert(selectAppleSignInFlow('android', true) === 'unsupported', 'Android app is not supported (WebView popup is unreliable)');
++  assert(selectAppleSignInFlow('web', false) === 'web-popup', 'website uses the Firebase popup');
++  assert(selectAppleSignInFlow('ios', false) === 'web-popup', 'Safari on iPhone (not the app) uses the popup');
++
++  // 3. SHA-256 known vector
++  assert(
++    (await sha256Hex('abc')) === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
++    'sha256Hex matches the standard test vector'
++  );
++
++  // 4. Raw nonce: length, charset, randomness
++  const n1 = generateRawNonce();
++  const n2 = generateRawNonce();
++  assert(n1.length === 32, 'raw nonce default length is 32');
++  assert(/^[0-9A-Za-z\-._]+$/.test(n1), 'raw nonce uses the safe charset');
++  assert(n1 !== n2, 'two nonces differ');
++  assert(generateRawNonce(48).length === 48, 'custom nonce length is honoured');
++
++  // 5. Nonce pair: hashed = sha256(raw)
++  const pair = await createNoncePair();
++  assert(pair.hashedNonce === (await sha256Hex(pair.rawNonce)), 'hashed nonce is sha256 of raw nonce');
++
++  // 6. Native flow: hashed nonce goes to Apple, raw nonce goes to Firebase
++  {
++    let seenAuthorize: NativeAppleAuthorizeOptions | null = null;
++    let seenFirebase: { idToken: string; rawNonce: string } | null = null;
++    const res = await performNativeAppleSignIn({
++      nonce: async () => ({ rawNonce: 'RAW', hashedNonce: 'HASHED' }),
++      authorize: async (opts) => {
++        seenAuthorize = opts;
++        return {
++          response: {
++            user: '001.abc',
++            email: 'x@privaterelay.appleid.com',
++            givenName: 'ישראל',
++            familyName: 'ישראלי',
++            identityToken: 'ID_TOKEN',
++            authorizationCode: 'AUTH_CODE',
++          },
++        };
++      },
++      signInWithIdToken: async (input) => {
++        seenFirebase = input;
++        return { uid: 'uid-1' };
++      },
++    });
++    const a = seenAuthorize as NativeAppleAuthorizeOptions | null;
++    const f = seenFirebase as { idToken: string; rawNonce: string } | null;
++    assert(a?.nonce === 'HASHED', 'Apple receives the hashed nonce');
++    assert(Boolean(a?.scopes?.includes('email') && a?.scopes?.includes('name')), 'email and name scopes requested');
++    assert(a?.clientId === APPLE_WEB_SERVICES_ID && a?.redirectURI === APPLE_REDIRECT_URI, 'clientId/redirectURI passed');
++    assert(f?.idToken === 'ID_TOKEN' && f?.rawNonce === 'RAW', 'Firebase receives the id token and the raw nonce');
++    assert(res.result.uid === 'uid-1', 'Firebase result is returned');
++    assert(res.displayName === 'ישראל ישראלי', 'display name built from Apple name (first sign-in only)');
++    assert(res.authorizationCode === 'AUTH_CODE', 'authorization code kept for token revocation');
++  }
++
++  // 7. Native flow: missing identity token -> error, Firebase never called
++  {
++    let firebaseCalled = false;
++    let caught: unknown = null;
++    try {
++      await performNativeAppleSignIn({
++        nonce: async () => ({ rawNonce: 'R', hashedNonce: 'H' }),
++        authorize: async () => ({
++          response: { user: null, email: null, givenName: null, familyName: null, identityToken: '', authorizationCode: '' },
++        }),
++        signInWithIdToken: async () => {
++          firebaseCalled = true;
++          return {};
++        },
++      });
++    } catch (e) {
++      caught = e;
++    }
++    assert(caught instanceof AppleSignInError && caught.code === 'apple/missing-identity-token', 'missing token raises apple/missing-identity-token');
++    assert(!firebaseCalled, 'Firebase is not called without a token');
++  }
++
++  // 8. Native flow: existing account with same email -> error keeps the credential for linking
++  {
++    let caught: unknown = null;
++    try {
++      await performNativeAppleSignIn({
++        nonce: async () => ({ rawNonce: 'R2', hashedNonce: 'H2' }),
++        authorize: async () => ({
++          response: { user: 'u', email: 'a@b.com', givenName: null, familyName: null, identityToken: 'TOK', authorizationCode: 'C' },
++        }),
++        signInWithIdToken: async () => {
++          throw { code: 'auth/account-exists-with-different-credential', message: 'exists' };
++        },
++      });
++    } catch (e) {
++      caught = e;
++    }
++    assert(caught instanceof AppleSignInError, 'Firebase error is wrapped in AppleSignInError');
++    const err = caught as AppleSignInError;
++    assert(err.code === 'auth/account-exists-with-different-credential', 'Firebase error code preserved');
++    assert(err.credentialInput?.idToken === 'TOK' && err.credentialInput?.rawNonce === 'R2', 'pending credential kept for later linking');
++    assert(err.email === 'a@b.com', 'email kept so the user knows which account to use');
++  }
++
++  // 9. Native flow: user cancels the Apple sheet
++  {
++    let caught: unknown = null;
++    try {
++      await performNativeAppleSignIn({
++        nonce: async () => ({ rawNonce: 'R', hashedNonce: 'H' }),
++        authorize: async () => {
++          throw new Error('The operation couldn’t be completed. (com.apple.AuthenticationServices.AuthorizationError error 1001.)');
++        },
++        signInWithIdToken: async () => ({}),
++      });
++    } catch (e) {
++      caught = e;
++    }
++    assert(classifyAppleError(caught) === 'cancelled', 'Apple error 1001 is classified as cancelled');
++  }
++
++  // 10. Error classification + Hebrew messages
++  assert(classifyAppleError({ code: 'auth/popup-closed-by-user' }) === 'cancelled', 'closed popup = cancelled');
++  assert(classifyAppleError({ code: 'auth/account-exists-with-different-credential' }) === 'account-exists', 'account-exists classified');
++  assert(classifyAppleError({ code: 'auth/operation-not-allowed' }) === 'not-enabled', 'provider disabled classified');
++  assert(classifyAppleError({ code: 'auth/network-request-failed' }) === 'network', 'network classified');
++  assert(classifyAppleError({ code: 'auth/popup-blocked' }) === 'popup-blocked', 'popup blocked classified');
++  assert(classifyAppleError({ code: 'auth/invalid-credential' }) === 'invalid', 'invalid credential classified');
++  assert(classifyAppleError(new Error('boom')) === 'other', 'unknown error = other');
++  for (const kind of ['cancelled', 'account-exists', 'not-enabled', 'network', 'popup-blocked', 'invalid', 'unsupported', 'other'] as const) {
++    const m = appleErrorMessage(kind);
++    assert(typeof m === 'string' && m.length > 5 && /[א-ת]/.test(m), `Hebrew message exists for ${kind}`);
++  }
++  assert(appleErrorMessage('account-exists', 'a@b.com').includes('a@b.com'), 'account-exists message names the email');
++
++  // 11. Display name helper
++  assert(buildAppleDisplayName('Dana', 'Levi') === 'Dana Levi', 'first + last');
++  assert(buildAppleDisplayName('Dana', null) === 'Dana', 'first only');
++  assert(buildAppleDisplayName('  ', undefined) === undefined, 'empty -> undefined');
++
++  // 12. Relay email + passwordless detection
++  assert(isAppleRelayEmail('abc@privaterelay.appleid.com'), 'relay email detected');
++  assert(!isAppleRelayEmail('dana@gmail.com'), 'normal email is not relay');
++  assert(!isAppleRelayEmail(null), 'null email is not relay');
++  assert(isApplePasswordlessUser(['apple.com']), 'Apple-only user is passwordless');
++  assert(!isApplePasswordlessUser(['apple.com', 'password']), 'Apple + password user is not passwordless');
++  assert(!isApplePasswordlessUser(['google.com']), 'Google-only user is not an Apple user');
++
++  // 13. Username: never take a username that belongs to someone else
++  {
++    const taken = new Set(['dana', 'dana_2']);
++    const isTaken = async (u: string) => taken.has(u);
++    assert((await pickAvailableUsername('moshe', 'uid123456', isTaken)) === 'moshe', 'free username used as is');
++    assert((await pickAvailableUsername('dana', 'uid123456', isTaken)) === 'dana_3', 'taken username gets a numeric suffix');
++    assert((await pickAvailableUsername('Dana Levi!', 'uid123456', isTaken)) === 'danalevi', 'username sanitized to [a-z0-9_]');
++    assert((await pickAvailableUsername('א', 'uidABCDEF99', isTaken)) === 'apple_uidabc', 'non-latin/short name falls back to apple_<uid>');
++    assert((await pickAvailableUsername('', 'uidQQQ111', isTaken, { fallbackPrefix: 'user' })) === 'user_uidqqq', 'custom fallback prefix for Google users');
++    const allTaken = async () => true;
++    const last = await pickAvailableUsername('dana', 'uidXYZ789', allTaken);
++    assert(last === 'dana_uidxyz', 'falls back to uid suffix when all numeric suffixes are taken');
++  }
++
++  console.log(`\n🎉 ALL ${passed} APPLE SIGN-IN ASSERTIONS PASSED!`);
++}
++
++main().catch((e) => {
++  console.error('❌ Unexpected error', e);
++  process.exit(1);
++});
+diff -ruN a/cal2save-app/src/app/auth/page.tsx b/cal2save-app/src/app/auth/page.tsx
+--- a/cal2save-app/src/app/auth/page.tsx	2026-11-27 08:50:31.139102647 +0000
++++ b/cal2save-app/src/app/auth/page.tsx	2026-11-27 08:50:32.519233271 +0000
+@@ -45,6 +45,7 @@
+     authError,
+     setAuthError,
+     loginWithGoogle,
++    loginWithApple,
+     pendingInitialVerification,
+     completeInitialVerification,
+     sendRegistrationSmsOtp,
+@@ -1079,6 +1080,34 @@
+                   <span>{mode === 'register' ? 'הרשמה עם Google' : 'המשך עם Google'}</span>
+                 </button>
+ 
++                {/* SIGN IN WITH APPLE (website: popup, iOS app: native Apple sheet) */}
++                <button
++                  type="button"
++                  disabled={submitting}
++                  aria-label="המשך באמצעות Apple"
++                  data-testid="apple-sign-in-button"
++                  onClick={async () => {
++                    if (submitting) return;
++                    setSubmitting(true);
++                    setAuthError(null);
++                    setSuccessMessage(null);
++                    try {
++                      const res = await loginWithApple();
++                      if (res.success) {
++                        router.replace('/');
++                      }
++                    } finally {
++                      setSubmitting(false);
++                    }
++                  }}
++                  className="c2s-btn-tap active:scale-[0.99] w-full py-2.5 px-4 bg-black hover:bg-slate-900 text-white font-bold rounded-2xl shadow-xs hover:shadow-sm transition-all text-xs sm:text-sm flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 min-h-[46px]"
++                >
++                  <svg className="w-4.5 h-4.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                    <path d="M16.365 1.43c0 1.14-.42 2.2-1.13 2.99-.77.86-2.02 1.52-3.04 1.44-.13-1.11.42-2.27 1.1-3 .76-.83 2.08-1.46 3.07-1.43zM20.5 17.2c-.56 1.29-.83 1.86-1.55 3-1 1.58-2.42 3.55-4.17 3.56-1.56.02-1.96-1.01-4.08-1-2.12.01-2.56 1.02-4.12 1.01-1.75-.02-3.09-1.8-4.1-3.38C-.33 16-.63 10.86 1.13 8.13 2.38 6.19 4.36 5.06 6.22 5.06c1.89 0 3.08 1.04 4.65 1.04 1.52 0 2.45-1.04 4.64-1.04 1.65 0 3.41.9 4.66 2.46-4.1 2.25-3.43 8.1.33 9.68z" />
++                  </svg>
++                  <span>המשך באמצעות Apple</span>
++                </button>
++
+                 {/* Divider */}
+                 <div className="relative my-3 flex items-center justify-center">
+                   <div className="border-t border-slate-200 w-full" />
+diff -ruN a/cal2save-app/src/context/AuthContext.tsx b/cal2save-app/src/context/AuthContext.tsx
+--- a/cal2save-app/src/context/AuthContext.tsx	2026-11-27 08:50:31.087861584 +0000
++++ b/cal2save-app/src/context/AuthContext.tsx	2026-11-27 08:50:32.513584788 +0000
+@@ -10,7 +10,12 @@
+   updateProfile,
+   GoogleAuthProvider,
+   OAuthProvider,
++  OAuthCredential,
+   signInWithPopup,
++  signInWithCredential,
++  linkWithCredential,
++  reauthenticateWithPopup,
++  revokeAccessToken,
+   signInWithRedirect,
+   getRedirectResult,
+   sendPasswordResetEmail,
+@@ -25,6 +30,16 @@
+ import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+ import { auth, db } from '@/lib/firebase';
+ import { markNewSignup, deleteCustomerProfile } from '@/lib/customerProfile';
++import { Capacitor } from '@capacitor/core';
++import {
++  APPLE_PROVIDER_ID,
++  AppleSignInError,
++  appleErrorMessage,
++  classifyAppleError,
++  performNativeAppleSignIn,
++  pickAvailableUsername,
++  selectAppleSignInFlow,
++} from '@/lib/appleSignIn';
+ 
+ function getAuthErrorInfo(err: unknown): { code?: string; message?: string } {
+   if (err && typeof err === 'object') {
+@@ -149,6 +164,9 @@
+   const isRegisteringRef = useRef<boolean>(false);
+   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
+   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
++  // Apple credential that hit an existing account with the same email. Kept in memory only,
++  // and linked to that account after the user signs in with their original method.
++  const pendingAppleLinkRef = useRef<{ credential: OAuthCredential; email: string | null } | null>(null);
+ 
+   const buildDefaultAdvisorCode = useCallback((profile: Pick<UserProfile, 'uid' | 'username' | 'displayName' | 'advisorCode'>): string => {
+     const existing = profile.advisorCode?.trim().toUpperCase();
+@@ -258,7 +276,20 @@
+         await setDoc(userDocRef, { lastLoginAt: new Date().toISOString(), emailVerified: fbUser.emailVerified }, { merge: true });
+       } else {
+         const rawName = fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : fallbackUsernamePrefix);
+-        const cleanUsername = rawName.toLowerCase().replace(/[^a-z0-9_]/g, '') || `${fallbackUsernamePrefix}_${fbUser.uid.slice(0, 6)}`;
++        // Never reuse a username that already belongs to another account
++        const cleanUsername = await pickAvailableUsername(
++          rawName,
++          fbUser.uid,
++          async (candidate) => {
++            try {
++              const existing = await getDoc(doc(db, 'usernames', candidate));
++              return existing.exists() && existing.data()?.uid !== fbUser.uid;
++            } catch {
++              return false;
++            }
++          },
++          { fallbackPrefix: fallbackUsernamePrefix }
++        );
+         profileData = {
+           uid: fbUser.uid,
+           email: fbUser.email || '',
+@@ -275,7 +306,8 @@
+         // Brand-new social account -> show the "get to know you" step once
+         markNewSignup(fbUser.uid);
+ 
+-        if (cleanUsername) {
++        // usernames/{name} requires an email (rules); Apple may hide it entirely
++        if (cleanUsername && fbUser.email) {
+           try {
+             await setDoc(doc(db, 'usernames', cleanUsername), {
+               uid: fbUser.uid,
+@@ -311,6 +343,24 @@
+     return profileData;
+   }, [saveUserSession, syncAdvisorDirectoryEntry]);
+ 
++  // Attach a pending Apple credential to the account the user just signed in to,
++  // only when the emails match, so Apple and the existing login share one uid and one data set.
++  const linkPendingAppleCredential = useCallback(async (fbUser: User) => {
++    const pending = pendingAppleLinkRef.current;
++    if (!pending) return;
++    pendingAppleLinkRef.current = null;
++    const sameEmail = Boolean(
++      pending.email && fbUser.email && pending.email.trim().toLowerCase() === fbUser.email.trim().toLowerCase()
++    );
++    if (!sameEmail) return;
++    if (fbUser.providerData.some((p) => p.providerId === APPLE_PROVIDER_ID)) return;
++    try {
++      await linkWithCredential(fbUser, pending.credential);
++    } catch (linkErr) {
++      console.warn('Apple account link notice:', linkErr);
++    }
++  }, []);
++
+   // Restore persistent session on startup
+   useEffect(() => {
+     let unsubscribeFirebase: (() => void) | undefined;
+@@ -724,6 +774,7 @@
+         profileData = await syncAdvisorDirectoryEntry(profileData);
+       }
+       saveUserSession(profileData);
++      await linkPendingAppleCredential(cred.user);
+       return { success: true };
+     } catch (fbErr: unknown) {
+       console.warn('Firebase login notice:', fbErr);
+@@ -865,9 +916,25 @@
+       }
+ 
+       await syncSocialUserProfile(cred.user, defaultDisplayName, fallbackPrefix);
++      if (providerLabel === 'Google') {
++        await linkPendingAppleCredential(cred.user);
++      }
+       return { success: true };
+     } catch (err: unknown) {
+       console.warn(`${providerLabel} sign-in error:`, err);
++      if (providerLabel === 'Apple') {
++        const kind = classifyAppleError(err);
++        const pendingEmail = (err as { customData?: { email?: string } })?.customData?.email ?? null;
++        if (kind === 'account-exists') {
++          const pendingCred = OAuthProvider.credentialFromError(err as Parameters<typeof OAuthProvider.credentialFromError>[0]);
++          if (pendingCred) {
++            pendingAppleLinkRef.current = { credential: pendingCred, email: pendingEmail };
++          }
++        }
++        const appleMsg = appleErrorMessage(kind, pendingEmail);
++        setAuthError(appleMsg);
++        return { success: false, error: appleMsg };
++      }
+       const errInfo = getAuthErrorInfo(err);
+       let msg = `שגיאה בהתחברות עם ${providerLabel}`;
+       if (errInfo.code === 'auth/popup-closed-by-user') {
+@@ -881,9 +948,8 @@
+       } else if (errInfo.code === 'auth/network-request-failed') {
+         msg = 'שגיאת רשת. אנא בדוק את החיבור לאינטרנט ונסה שוב.';
+       } else if (errInfo.code === 'auth/operation-not-allowed') {
+-        msg = providerLabel === 'Apple'
+-          ? 'חיבור Apple אינו מופעל במסוף Firebase (נדרש Services ID, מפתח p8 והפעלת ספק Apple ב-Firebase Console).'
+-          : 'התחברות באמצעות Google אינה מופעלת כעת במסוף Firebase.';
++        // Apple errors are handled above via appleErrorMessage()
++        msg = 'התחברות באמצעות Google אינה מופעלת כעת במסוף Firebase.';
+       } else if (errInfo.message) {
+         msg = errInfo.message;
+       }
+@@ -901,10 +967,94 @@
+ 
+   // 3b. LOGIN / REGISTER WITH APPLE
+   const loginWithApple = async (): Promise<{ success: boolean; error?: string }> => {
+-    const provider = new OAuthProvider('apple.com');
+-    provider.addScope('email');
+-    provider.addScope('name');
+-    return signInWithSocialProvider(provider, 'Apple');
++    setAuthError(null);
++    const flow = selectAppleSignInFlow(Capacitor.getPlatform(), Capacitor.isNativePlatform());
++
++    if (flow === 'unsupported') {
++      const msg = appleErrorMessage('unsupported');
++      setAuthError(msg);
++      return { success: false, error: msg };
++    }
++
++    // Website / PC / Safari: Firebase popup (redirect fallback inside signInWithSocialProvider)
++    if (flow === 'web-popup') {
++      const provider = new OAuthProvider(APPLE_PROVIDER_ID);
++      provider.addScope('email');
++      provider.addScope('name');
++      provider.setCustomParameters({ locale: 'he' });
++      return signInWithSocialProvider(provider, 'Apple');
++    }
++
++    // iOS app: native Apple sheet -> identity token -> Firebase credential (popups don't work in WKWebView)
++    try {
++      const { SignInWithApple } = await import('@capacitor-community/apple-sign-in');
++      const native = await performNativeAppleSignIn({
++        authorize: (options) => SignInWithApple.authorize(options),
++        signInWithIdToken: ({ idToken, rawNonce }) =>
++          signInWithCredential(auth, new OAuthProvider(APPLE_PROVIDER_ID).credential({ idToken, rawNonce })),
++      });
++      const fbUser = native.result.user;
++      // Apple sends the name only on the very first sign-in, so save it right away
++      if (!fbUser.displayName && native.displayName) {
++        try {
++          await updateProfile(fbUser, { displayName: native.displayName });
++        } catch (nameErr) {
++          console.warn('Apple display name update notice:', nameErr);
++        }
++      }
++      await syncSocialUserProfile(fbUser, 'משתמש Apple', 'apple');
++      return { success: true };
++    } catch (err: unknown) {
++      console.warn('Apple native sign-in error:', err);
++      const kind = classifyAppleError(err);
++      const appleErr = err instanceof AppleSignInError ? err : null;
++      if (kind === 'account-exists' && appleErr?.credentialInput) {
++        pendingAppleLinkRef.current = {
++          credential: new OAuthProvider(APPLE_PROVIDER_ID).credential(appleErr.credentialInput),
++          email: appleErr.email ?? null,
++        };
++      }
++      const msg = appleErrorMessage(kind, appleErr?.email);
++      setAuthError(msg);
++      return { success: false, error: msg };
++    }
++  };
++
++  // Re-confirm an Apple user before account deletion and revoke the Apple token
++  // (App Store guideline 5.1.1(v)). Revocation is best-effort and never blocks deletion.
++  const reauthenticateAndRevokeApple = async (targetUser: User): Promise<{ success: boolean; error?: string }> => {
++    const flow = selectAppleSignInFlow(Capacitor.getPlatform(), Capacitor.isNativePlatform());
++    if (flow === 'unsupported') return { success: true };
++    try {
++      let tokenToRevoke: string | undefined;
++      if (flow === 'native-ios') {
++        const { SignInWithApple } = await import('@capacitor-community/apple-sign-in');
++        const native = await performNativeAppleSignIn({
++          authorize: (options) => SignInWithApple.authorize(options),
++          signInWithIdToken: ({ idToken, rawNonce }) =>
++            reauthenticateWithCredential(targetUser, new OAuthProvider(APPLE_PROVIDER_ID).credential({ idToken, rawNonce })),
++        });
++        tokenToRevoke = native.authorizationCode;
++      } else {
++        const provider = new OAuthProvider(APPLE_PROVIDER_ID);
++        const result = await reauthenticateWithPopup(targetUser, provider);
++        tokenToRevoke = OAuthProvider.credentialFromResult(result)?.accessToken;
++      }
++      if (tokenToRevoke) {
++        try {
++          await revokeAccessToken(auth, tokenToRevoke);
++        } catch (revokeErr) {
++          console.warn('Apple token revoke notice:', revokeErr);
++        }
++      }
++      return { success: true };
++    } catch (err: unknown) {
++      const kind = classifyAppleError(err);
++      if (kind === 'cancelled') {
++        return { success: false, error: 'כדי למחוק את החשבון צריך לאשר את הפעולה עם Apple.' };
++      }
++      return { success: false, error: appleErrorMessage(kind) };
++    }
+   };
+ 
+   // 3c. INITIAL REGISTRATION SMS VERIFICATION (Only triggered on brand-new signups)
+@@ -1312,6 +1462,16 @@
+     const currentUid = user.uid;
+     const currentUsername = user.username?.trim().toLowerCase().replace(/\s+/g, '_');
+ 
++    // Step 0: Apple users confirm with Apple (and the Apple token is revoked) before any data is deleted
++    const hasApple = targetUser.providerData.some((p) => p.providerId === APPLE_PROVIDER_ID);
++    if (hasApple && !passwordConfirmation) {
++      const appleReauth = await reauthenticateAndRevokeApple(targetUser);
++      if (!appleReauth.success) {
++        setAuthError(appleReauth.error || null);
++        return appleReauth;
++      }
++    }
++
+     try {
+       // Step A: Re-authenticate if password is provided
+       if (passwordConfirmation && targetUser.email) {
+diff -ruN a/cal2save-app/src/lib/appleSignIn.ts b/cal2save-app/src/lib/appleSignIn.ts
+--- a/cal2save-app/src/lib/appleSignIn.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/cal2save-app/src/lib/appleSignIn.ts	2026-11-27 08:50:32.711208028 +0000
+@@ -0,0 +1,245 @@
++// Sign in with Apple helpers for Cal2Save.
++//
++// Pure logic, no Firebase and no Capacitor imports, so it can be unit tested
++// (scripts/test_apple_sign_in.ts). AuthContext wires these helpers to Firebase
++// Auth (web SDK) and to the native plugin @capacitor-community/apple-sign-in.
++//
++// Flows:
++//  - Website / PC / Safari:  Firebase signInWithPopup(OAuthProvider('apple.com')).
++//  - iOS app (Capacitor):    native Apple sheet -> identityToken + raw nonce ->
++//                            Firebase signInWithCredential. The same token + nonce
++//                            pair works with Supabase signInWithIdToken later.
++//  - Android app:            not supported for now (WebView popup is unreliable).
++//
++// No secrets live here. The Apple private key (.p8) is configured only in the
++// Firebase Console.
++
++export const APPLE_PROVIDER_ID = 'apple.com';
++/** Apple Services ID used for the web flow (Apple Developer > Identifiers). */
++export const APPLE_WEB_SERVICES_ID = 'com.cal2save.web';
++/** Firebase auth handler registered as Return URL for the Services ID. */
++export const APPLE_REDIRECT_URI = 'https://cal2save.firebaseapp.com/__/auth/handler';
++
++export type AppleSignInFlow = 'native-ios' | 'web-popup' | 'unsupported';
++
++export function selectAppleSignInFlow(platform: string, isNativePlatform: boolean): AppleSignInFlow {
++  if (!isNativePlatform) return 'web-popup';
++  if (platform === 'ios') return 'native-ios';
++  return 'unsupported';
++}
++
++const NONCE_CHARSET = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
++
++function getCrypto(): Crypto {
++  const c = (globalThis as { crypto?: Crypto }).crypto;
++  if (!c || typeof c.getRandomValues !== 'function' || !c.subtle) {
++    throw new AppleSignInError('apple/crypto-unavailable', 'Web Crypto is not available');
++  }
++  return c;
++}
++
++/** Cryptographically random nonce (unbiased by rejection sampling). */
++export function generateRawNonce(length = 32): string {
++  const c = getCrypto();
++  const max = 256 - (256 % NONCE_CHARSET.length);
++  let out = '';
++  while (out.length < length) {
++    const bytes = new Uint8Array(length);
++    c.getRandomValues(bytes);
++    for (const b of bytes) {
++      if (b < max && out.length < length) out += NONCE_CHARSET[b % NONCE_CHARSET.length];
++    }
++  }
++  return out;
++}
++
++export async function sha256Hex(input: string): Promise<string> {
++  const digest = await getCrypto().subtle.digest('SHA-256', new TextEncoder().encode(input));
++  return Array.from(new Uint8Array(digest))
++    .map((b) => b.toString(16).padStart(2, '0'))
++    .join('');
++}
++
++/** Apple gets the hashed nonce, Firebase gets the raw one and checks the hash. */
++export async function createNoncePair(): Promise<{ rawNonce: string; hashedNonce: string }> {
++  const rawNonce = generateRawNonce();
++  return { rawNonce, hashedNonce: await sha256Hex(rawNonce) };
++}
++
++export function buildAppleDisplayName(givenName?: string | null, familyName?: string | null): string | undefined {
++  const name = [givenName, familyName]
++    .map((p) => (p || '').trim())
++    .filter(Boolean)
++    .join(' ');
++  return name || undefined;
++}
++
++export function isAppleRelayEmail(email?: string | null): boolean {
++  return Boolean(email && email.toLowerCase().endsWith('@privaterelay.appleid.com'));
++}
++
++/** True when the account signs in only with Apple (no password to re-authenticate with). */
++export function isApplePasswordlessUser(providerIds: string[]): boolean {
++  return providerIds.includes(APPLE_PROVIDER_ID) && !providerIds.includes('password');
++}
++
++export class AppleSignInError extends Error {
++  code: string;
++  /** Apple credential that could not be used yet (e.g. account exists). Kept in memory only. */
++  credentialInput?: { idToken: string; rawNonce: string };
++  email?: string | null;
++  constructor(code: string, message?: string) {
++    super(message || code);
++    this.name = 'AppleSignInError';
++    this.code = code;
++  }
++}
++
++export type AppleErrorKind =
++  | 'cancelled'
++  | 'account-exists'
++  | 'not-enabled'
++  | 'network'
++  | 'popup-blocked'
++  | 'invalid'
++  | 'unsupported'
++  | 'other';
++
++function errorCodeAndMessage(err: unknown): { code: string; message: string } {
++  if (err && typeof err === 'object') {
++    const e = err as { code?: unknown; message?: unknown };
++    return { code: typeof e.code === 'string' ? e.code : '', message: typeof e.message === 'string' ? e.message : '' };
++  }
++  return { code: '', message: typeof err === 'string' ? err : '' };
++}
++
++export function classifyAppleError(err: unknown): AppleErrorKind {
++  const { code, message } = errorCodeAndMessage(err);
++  if (
++    code === 'auth/popup-closed-by-user' ||
++    code === 'auth/cancelled-popup-request' ||
++    code === 'auth/user-cancelled' ||
++    /AuthorizationError error 1001|\b1001\b|cancel/i.test(message)
++  ) {
++    return 'cancelled';
++  }
++  if (code === 'auth/account-exists-with-different-credential' || code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
++    return 'account-exists';
++  }
++  if (code === 'auth/operation-not-allowed') return 'not-enabled';
++  if (code === 'auth/network-request-failed') return 'network';
++  if (code === 'auth/popup-blocked') return 'popup-blocked';
++  if (code === 'auth/invalid-credential' || code === 'auth/missing-or-invalid-nonce' || code === 'apple/missing-identity-token') {
++    return 'invalid';
++  }
++  if (code === 'apple/unsupported-platform' || code === 'auth/operation-not-supported-in-this-environment') return 'unsupported';
++  return 'other';
++}
++
++export function appleErrorMessage(kind: AppleErrorKind, email?: string | null): string {
++  switch (kind) {
++    case 'cancelled':
++      return 'ההתחברות עם Apple בוטלה לפני סיום הפעולה.';
++    case 'account-exists':
++      return `כבר קיים חשבון Cal2Save עם האימייל ${email || 'הזה'}. התחבר בדרך שבה נרשמת (סיסמה או Google), ו-Apple יחובר לאותו חשבון אוטומטית, כך שכל הנתונים יישמרו.`;
++    case 'not-enabled':
++      return 'התחברות עם Apple עדיין לא הופעלה בשרת. נסה שוב מאוחר יותר או התחבר בדרך אחרת.';
++    case 'network':
++      return 'שגיאת רשת. בדוק את החיבור לאינטרנט ונסה שוב.';
++    case 'popup-blocked':
++      return 'חלון ההתחברות של Apple נחסם על ידי הדפדפן. אפשר חלונות קופצים לאתר ונסה שוב.';
++    case 'invalid':
++      return 'Apple החזירה אישור לא תקין. נסה להתחבר שוב.';
++    case 'unsupported':
++      return 'התחברות עם Apple זמינה כרגע באתר ובאפליקציית האייפון. במכשיר הזה התחבר עם אימייל וסיסמה.';
++    default:
++      return 'שגיאה בהתחברות עם Apple. נסה שוב.';
++  }
++}
++
++/**
++ * Username for a new social account without ever taking one owned by someone else.
++ * `isTaken` should check usernames/{name} in Firestore.
++ */
++export async function pickAvailableUsername(
++  base: string,
++  uid: string,
++  isTaken: (username: string) => Promise<boolean>,
++  options: { fallbackPrefix?: string; maxNumericTries?: number } = {}
++): Promise<string> {
++  const { fallbackPrefix = 'apple', maxNumericTries = 20 } = options;
++  const uidPart = uid.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6) || 'user';
++  const clean = (base || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 40);
++  if (clean.length < 2) return `${fallbackPrefix}_${uidPart}`;
++  if (!(await isTaken(clean))) return clean;
++  for (let i = 2; i <= maxNumericTries; i++) {
++    const candidate = `${clean}_${i}`;
++    if (!(await isTaken(candidate))) return candidate;
++  }
++  return `${clean}_${uidPart}`;
++}
++
++export interface NativeAppleAuthorizeOptions {
++  clientId: string;
++  redirectURI: string;
++  scopes?: string;
++  state?: string;
++  nonce?: string;
++}
++
++export interface NativeAppleAuthorizeResponse {
++  response: {
++    user: string | null;
++    email: string | null;
++    givenName: string | null;
++    familyName: string | null;
++    identityToken: string;
++    authorizationCode: string;
++  };
++}
++
++export interface NativeAppleSignInDeps<T> {
++  authorize: (options: NativeAppleAuthorizeOptions) => Promise<NativeAppleAuthorizeResponse>;
++  signInWithIdToken: (input: { idToken: string; rawNonce: string }) => Promise<T>;
++  nonce?: () => Promise<{ rawNonce: string; hashedNonce: string }>;
++}
++
++export interface NativeAppleSignInResult<T> {
++  result: T;
++  displayName?: string;
++  email: string | null;
++  authorizationCode: string;
++}
++
++/** Native iOS flow: Apple sheet -> Firebase credential. */
++export async function performNativeAppleSignIn<T>(deps: NativeAppleSignInDeps<T>): Promise<NativeAppleSignInResult<T>> {
++  const { rawNonce, hashedNonce } = await (deps.nonce || createNoncePair)();
++
++  const { response } = await deps.authorize({
++    clientId: APPLE_WEB_SERVICES_ID,
++    redirectURI: APPLE_REDIRECT_URI,
++    scopes: 'email name',
++    nonce: hashedNonce,
++  });
++
++  if (!response?.identityToken) {
++    throw new AppleSignInError('apple/missing-identity-token', 'Apple did not return an identity token');
++  }
++
++  const credentialInput = { idToken: response.identityToken, rawNonce };
++  try {
++    const result = await deps.signInWithIdToken(credentialInput);
++    return {
++      result,
++      displayName: buildAppleDisplayName(response.givenName, response.familyName),
++      email: response.email,
++      authorizationCode: response.authorizationCode,
++    };
++  } catch (err) {
++    const { code, message } = errorCodeAndMessage(err);
++    const wrapped = new AppleSignInError(code || 'apple/firebase-sign-in-failed', message);
++    wrapped.credentialInput = credentialInput;
++    wrapped.email = response.email;
++    throw wrapped;
++  }
++}
