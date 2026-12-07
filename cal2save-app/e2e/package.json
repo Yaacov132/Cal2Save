@@ -1,0 +1,12 @@
+{
+  "name": "cal2save-e2e",
+  "private": true,
+  "description": "Isolated Playwright UI checks (iPhone/WebKit). Kept out of the app's package.json on purpose.",
+  "scripts": {
+    "test": "playwright test",
+    "test:ios": "playwright test --project=iphone-se --project=iphone-15"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
