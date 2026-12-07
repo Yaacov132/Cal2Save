@@ -12,8 +12,7 @@
  *  - Absence of the document simply means "not answered yet" — no migration needed.
  */
 
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { customerProfileRepo } from '@/data/repos/customerProfileRepo';
 
 export const CUSTOMER_PROFILE_VERSION = 1;
 export const CUSTOMER_PROFILE_DOC_ID = 'customerProfile';
@@ -210,9 +209,9 @@ export async function loadCustomerProfile(uid: string): Promise<CustomerProfile 
     const timeout = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error('customerProfile load timeout')), 4000)
     );
-    const snap = await Promise.race([getDoc(doc(db, 'users', uid, 'data', CUSTOMER_PROFILE_DOC_ID)), timeout]);
-    if (snap.exists()) {
-      const remote = sanitizeCustomerProfile(snap.data());
+    const rawRemote = await Promise.race([customerProfileRepo().read(uid), timeout]);
+    if (rawRemote) {
+      const remote = sanitizeCustomerProfile(rawRemote);
       // Prefer whichever was updated last
       const pick = local?.updatedAt && remote.updatedAt && local.updatedAt > remote.updatedAt ? local : remote;
       writeLocalCustomerProfile(uid, pick);
@@ -239,7 +238,7 @@ export async function saveCustomerProfile(
   writeLocalCustomerProfile(uid, merged);
   try {
     // Full overwrite (not merge) so cleared answers are removed in the cloud too
-    await setDoc(doc(db, 'users', uid, 'data', CUSTOMER_PROFILE_DOC_ID), { ...merged, userId: uid });
+    await customerProfileRepo().write(uid, { ...merged });
   } catch (e) {
     console.warn('[customerProfile] cloud save notice (kept locally):', e);
   }
@@ -252,7 +251,7 @@ export async function clearCustomerProfileAnswers(uid: string): Promise<Customer
   const cleared: CustomerProfile = { version: CUSTOMER_PROFILE_VERSION, dismissedAt: now, updatedAt: now };
   writeLocalCustomerProfile(uid, cleared);
   try {
-    await setDoc(doc(db, 'users', uid, 'data', CUSTOMER_PROFILE_DOC_ID), { ...cleared, userId: uid });
+    await customerProfileRepo().write(uid, { ...cleared });
   } catch (e) {
     console.warn('[customerProfile] cloud clear notice:', e);
   }
@@ -268,7 +267,7 @@ export async function deleteCustomerProfile(uid: string): Promise<void> {
     } catch {}
   }
   try {
-    await deleteDoc(doc(db, 'users', uid, 'data', CUSTOMER_PROFILE_DOC_ID));
+    await customerProfileRepo().remove(uid);
   } catch (e) {
     console.warn('[customerProfile] cloud delete notice:', e);
   }
