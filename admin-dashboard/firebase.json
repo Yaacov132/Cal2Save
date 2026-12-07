@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "source": ".",
+      "codebase": "admin",
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", ".git", ".local", "test", "public", "firebase-debug.log", "firebase-debug.*.log", "*.key.json", "*serviceAccount*.json"]
+    }
+  ],
+  "hosting": {
+    "site": "c2s-admin-cedde6",
+    "public": "public",
+    "rewrites": [
+      { "source": "/api/**", "function": { "functionId": "adminApi", "region": "europe-west1" } }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://cal2save.firebaseapp.com; img-src 'self' data:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'" },
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "Referrer-Policy", "value": "no-referrer" },
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+          { "key": "Cache-Control", "value": "no-store" }
+        ]
+      }
+    ]
+  }
+}

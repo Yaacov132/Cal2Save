@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Cal2Save · ניהול</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Cal2Save · דשבורד ניהול</h1>
+      <p class="sub" id="meta">טוען…</p>
+    </div>
+    <div class="actions">
+      <span class="badge" id="sourceBadge"></span>
+      <a class="btn" id="export" href="/api/export.csv" download>ייצוא ל-Excel (CSV)</a>
+      <button id="refresh" type="button">רענון נתונים</button>
+      <button id="signOut" type="button" hidden>התנתקות</button>
+    </div>
+  </header>
+
+  <section class="login card" id="login" hidden>
+    <h2>כניסה למנהל</h2>
+    <p class="hint">רק לחשבון Google שהוגדר מראש.</p>
+    <button id="signIn" type="button">כניסה עם Google</button>
+    <p class="hint" id="loginError"></p>
+  </section>
+
+  <main>
+    <p class="error" id="error" hidden></p>
+
+    <form class="card filters" id="filters">
+      <label>הצטרפו מתאריך <input type="date" name="from"></label>
+      <label>עד תאריך <input type="date" name="to"></label>
+      <label>תוכנית <select name="plan"></select></label>
+      <label>גיל <select name="ageRange"></select></label>
+      <label>אזור <select name="region"></select></label>
+      <button type="reset">ניקוי סינון</button>
+    </form>
+    <p class="notice" id="suppressed" hidden></p>
+
+    <article class="card">
+      <h2>התראות</h2>
+      <p class="hint">7 הימים האחרונים לעומת הממוצע השבועי ב-4 השבועות שלפניהם. מוצג כאן בלבד, לא נשלח לשום מקום.</p>
+      <div id="alerts"></div>
+    </article>
+
+    <section class="tiles" id="tiles"></section>
+
+    <article class="card">
+      <h2>יועץ AI: שימוש ועלות</h2>
+      <p class="hint">30 הימים האחרונים. העלות היא הערכה לפי מחירון Google ושער ₪ קבוע, לא חשבונית. הרישום התחיל ב-30.11.2026, ושימוש קודם לא נספר.</p>
+      <div id="ai"></div>
+    </article>
+
+    <section class="grid2">
+      <article class="card">
+        <h2>משפך הרשמה</h2>
+        <p class="hint">כל שלב נספר בנפרד, כאחוז מכל הנרשמים</p>
+        <div id="funnel"></div>
+        <h3>שימוש בפיצ'רים</h3>
+        <div id="features"></div>
+      </article>
+      <article class="card">
+        <h2>שימור לפי חודש הרשמה</h2>
+        <p class="hint">אחוז שהיו פעילים (כניסה או תנועה) לפחות שבוע / חודש / 3 חודשים אחרי ההרשמה. משתמש נספר רק אחרי שעבר עוד שבוע מעבר לתקופה</p>
+        <div class="table-wrap" id="retention"></div>
+        <h3>מנויים והכנסות</h3>
+        <div class="tiles" id="subs"></div>
+      </article>
+    </section>
+
+    <section class="grid2">
+      <article class="card">
+        <h2>הרשמות לפי שבוע</h2>
+        <p class="hint">12 השבועות האחרונים</p>
+        <div class="vbars" id="signups"></div>
+      </article>
+      <article class="card">
+        <h2>כניסה אחרונה</h2>
+        <p class="hint">כמה משתמשים נכנסו לאחרונה בכל טווח</p>
+        <div id="recency"></div>
+      </article>
+    </section>
+
+    <section class="grid2">
+      <article class="card">
+        <h2>הוצאות לפי קטגוריה (כל המשתמשים)</h2>
+        <p class="hint">90 הימים האחרונים. אחוז מסך ההוצאות, ואחוז המשתמשים שהשתמשו בקטגוריה. כל הקטגוריות מוצגות בשמן.</p>
+        <div id="categories"></div>
+      </article>
+      <article class="card">
+        <h2>מקורות התנועות ותוכניות</h2>
+        <p class="hint">איך תנועות נכנסות לאפליקציה</p>
+        <div id="sources"></div>
+        <h3>מצב מנוי</h3>
+        <div id="plans"></div>
+      </article>
+    </section>
+
+    <article class="card">
+      <h2>מה יש בתוך "אחר"</h2>
+      <p class="hint" id="otherHint"></p>
+      <div class="table-wrap" id="otherMerchants"></div>
+    </article>
+
+    <article class="card">
+      <h2>פילוח לפי פרופיל</h2>
+      <p class="hint">רק משתמשים שאישרו שימוש בנתונים לתובנות, ורק קבוצות עם לפחות k משתמשים.</p>
+      <div class="tabs" id="segTabs" role="tablist">
+        <button type="button" data-seg="ageRange" class="on">גיל</button>
+        <button type="button" data-seg="region">אזור</button>
+        <button type="button" data-seg="occupation">תעסוקה</button>
+      </div>
+      <div class="table-wrap" id="segments"></div>
+    </article>
+
+    <article class="card">
+      <div class="row-head">
+        <div>
+          <h2>משתמשים</h2>
+          <p class="hint">לפי אימייל. בלי שם, טלפון או סכומים.</p>
+        </div>
+        <label class="check"><input type="checkbox" id="riskOnly"> רק בסיכון נטישה</label>
+        <input id="search" type="search" placeholder="חיפוש אימייל או קטגוריה" autocomplete="off">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="email">אימייל</th>
+              <th data-sort="plan">תוכנית</th>
+              <th data-sort="createdAt">הצטרף</th>
+              <th data-sort="daysSinceLogin">כניסה אחרונה</th>
+              <th data-sort="txTotal" class="num">תנועות</th>
+              <th data-sort="tx30d" class="num">ב-30 יום</th>
+              <th data-sort="aiCalls" class="num">קריאות AI</th>
+              <th data-sort="aiCostIls" class="num">עלות AI</th>
+              <th>קטגוריות מובילות</th>
+            </tr>
+          </thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="usersCount"></p>
+    </article>
+    <article class="card">
+      <h2>נתונים שעדיין לא נאספים</h2>
+      <p class="hint">לא מוצגות הערכות. אלה הדברים שצריך להוסיף כדי לראות אותם.</p>
+      <div class="table-wrap" id="unavailable"></div>
+    </article>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
