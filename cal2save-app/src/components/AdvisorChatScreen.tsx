@@ -49,7 +49,6 @@ export default function AdvisorChatScreen(props: Props) {
   const [showInfo, setShowInfo] = useState(false);
   const feedRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
-  const hasUserMessage = messages.some((m) => m.role === 'user');
 
   // The page behind must not scroll
   useEffect(() => {
@@ -203,7 +202,7 @@ export default function AdvisorChatScreen(props: Props) {
       </div>
 
       <div className="shrink-0 w-full max-w-3xl mx-auto px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2">
-        {!hasUserMessage && !isSending && (
+        {!isSending && !inputText && (
           <div className="flex gap-2 overflow-x-auto pb-1">
             {props.quickPrompts.map((text) => (
               <button
