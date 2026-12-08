@@ -1,5 +1,4 @@
-import { app, auth, functions } from '@/lib/firebase';
-import { getAI, getGenerativeModel, GoogleAIBackend, ThinkingLevel, type Content } from 'firebase/ai';
+import { auth, functions } from '@/lib/firebase';
 import { httpsCallable } from 'firebase/functions';
 import type { Transaction } from '@/context/TransactionContext';
 
@@ -142,12 +141,6 @@ const HEBREW_MONTHS = [
   'אוקטובר',
   'נובמבר',
   'דצמבר',
-];
-
-const CANDIDATE_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash-lite',
 ];
 
 function formatShekels(val: number): string {
@@ -685,50 +678,9 @@ export async function sendAdvisorChatMessage(params: {
     }
   }
 
-  // Strategy 3: Official Firebase AI Logic (GoogleAIBackend), last resort.
-  // Only the first model, with minimal thinking and a time cap, so a server outage
-  // does not add another long wait before the local fallback.
-  try {
-    const ai = getAI(app, { backend: new GoogleAIBackend() });
-    const geminiHistory: Content[] = sanitizedHistoryPayload.map((item) => ({
-      role: item.role,
-      parts: [{ type: 'text', text: item.text }],
-    }));
+  // No direct client-to-Gemini path here on purpose: it would bypass the server's per-user limits.
 
-    for (const modelName of CANDIDATE_MODELS.slice(0, 1)) {
-      try {
-        const model = getGenerativeModel(ai, {
-          model: modelName,
-          systemInstruction: systemPrompt,
-          generationConfig: {
-            maxOutputTokens: 1500,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-          },
-        });
-
-        const chat = model.startChat({ history: geminiHistory });
-        const result = await Promise.race([
-          chat.sendMessage(cleanMessage),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('advisor-ai-logic-timeout')), 15000)
-          ),
-        ]);
-        const text = result.response.text()?.trim();
-        if (text) {
-          return { reply: text, source: 'cloud_ai' };
-        }
-      } catch (modelErr: unknown) {
-        const msg = modelErr instanceof Error ? modelErr.message : String(modelErr || '');
-        if (msg.includes('api-not-enabled') || msg.includes('PERMISSION_DENIED')) {
-          break;
-        }
-      }
-    }
-  } catch (aiLogicErr) {
-    console.warn('Advisor Firebase AI Logic notice:', aiLogicErr);
-  }
-
-  // Strategy 4: Context-Aware Local Financial Advisor Fallback
+  // Strategy 3: Context-Aware Local Financial Advisor Fallback
   const localReply = generateSmartLocalAdvisorReply(
     cleanName,
     persona.id,

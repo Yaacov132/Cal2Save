@@ -26,7 +26,8 @@ db.settings({ ignoreUndefinedProperties: true });
 const tranzilaGateway = require('./tranzilaGateway');
 const subscriptionService = require('./subscriptionService');
 const { logAiUsage } = require('./aiUsageLog');
-const { buildAdvisorSystemPrompt, sanitizeSnapshot } = require('./advisorPrompt');
+const { resolveAdvisorInstructions } = require('./advisorPrompt');
+const { enforceAiRateLimit } = require('./aiRateLimit');
 
 // Resolve API key from environment / Cloud secrets
 const getApiKey = () => {
@@ -180,6 +181,8 @@ exports.analyzeFinancialDocument = onCall(
       throw new HttpsError('invalid-argument', 'פורמט הקובץ אינו נתמך לעיבוד AI.');
     }
 
+    await enforceAiRateLimit(db, request.auth.uid, 'document');
+
     // 3. Resolve API Key from Cloud environment
     const apiKey = getApiKey();
     if (!apiKey) {
@@ -223,7 +226,7 @@ exports.analyzeFinancialDocument = onCall(
 
     for (const model of candidateModels) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
         const payload = {
           contents: [
@@ -241,7 +244,7 @@ exports.analyzeFinancialDocument = onCall(
 
         const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify(payload)
         });
 
@@ -301,10 +304,10 @@ async function callGeminiOnce(model, apiKey, payload, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     return await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(payload),
       signal: controller.signal
     });
@@ -332,25 +335,17 @@ exports.chatWithFinancialAdvisor = onCall(
       );
     }
 
-    const { systemPrompt, userMessage, history, snapshot, agentName, personaId } = request.data || {};
+    const { userMessage, history } = request.data || {};
 
     if (typeof userMessage !== 'string' || userMessage.trim().length === 0 || userMessage.length > 2000) {
       throw new HttpsError('invalid-argument', 'תוכן ההודעה חסר או חורג מהמגבלה (עד 2,000 תווים).');
     }
 
-    // New app versions send the anonymized snapshot and the prompt is built here.
-    // Older app versions already installed on phones still send a ready-made systemPrompt;
-    // it is accepted until those versions are gone.
-    let instructions = '';
-    const cleanSnapshot = sanitizeSnapshot(snapshot);
-    if (cleanSnapshot) {
-      instructions = buildAdvisorSystemPrompt({ agentName, personaId, snapshot: cleanSnapshot });
-    } else if (systemPrompt !== undefined) {
-      if (typeof systemPrompt !== 'string' || systemPrompt.length > 15000) {
-        throw new HttpsError('invalid-argument', 'הנחיות המערכת חורגות מהמגבלה המותרת.');
-      }
-      instructions = systemPrompt.trim();
-    }
+    // Instructions are always built on the server; a client systemPrompt is ignored.
+    const instructions = resolveAdvisorInstructions(request.data);
+    const usedSnapshot = Boolean(request.data && request.data.snapshot);
+
+    await enforceAiRateLimit(db, request.auth.uid, 'chat');
 
     const apiKey = getApiKey();
     if (!apiKey) {
@@ -396,9 +391,7 @@ exports.chatWithFinancialAdvisor = onCall(
           thinkingConfig: { thinkingLevel: ADVISOR_THINKING_LEVEL }
         }
       };
-      if (instructions) {
-        payload.systemInstruction = { parts: [{ text: instructions.slice(0, 15000) }] };
-      }
+      payload.systemInstruction = { parts: [{ text: instructions.slice(0, 15000) }] };
 
       try {
         let res = await callGeminiOnce(model, apiKey, payload, Math.min(ADVISOR_MODEL_TIMEOUT_MS, remaining));
@@ -428,7 +421,7 @@ exports.chatWithFinancialAdvisor = onCall(
           continue;
         }
 
-        console.log(`advisor chat ok model=${model} ms=${Date.now() - startedAt} serverPrompt=${Boolean(cleanSnapshot)}`);
+        console.log(`advisor chat ok model=${model} ms=${Date.now() - startedAt} snapshot=${usedSnapshot}`);
         return {
           success: true,
           reply: replyText
@@ -1274,3 +1267,6 @@ exports.logApplePayExpense = onRequest(
 // =========================================================================
 exports.syncAdvisorSnapshotOnFinancesWrite = require('./advisorSnapshotSync').syncAdvisorSnapshotOnFinancesWrite;
 exports.refreshAdvisorSnapshotOnLinkUpdate = require('./advisorSnapshotSync').refreshAdvisorSnapshotOnLinkUpdate;
+
+// Full server-side account deletion (all user data, sync tokens, advisor links, storage, subscription).
+exports.deleteMyAccount = require('./deleteUserData').deleteMyAccount;

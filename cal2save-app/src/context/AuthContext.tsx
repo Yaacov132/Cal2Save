@@ -28,7 +28,8 @@ import {
   ConfirmationResult
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { auth, db, functions } from '@/lib/firebase';
+import { httpsCallable } from 'firebase/functions';
 import { markNewSignup, deleteCustomerProfile } from '@/lib/customerProfile';
 import { generateAdvisorCode, isUsableAdvisorCode, normalizeAdvisorCode } from '@/lib/advisorCode';
 import { Capacitor } from '@capacitor/core';
@@ -1508,46 +1509,80 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Step B: Delete Firestore user data
+      // Step B (preferred): full deletion on the server (functions/deleteUserData.js): every
+      // user document, sync tokens, advisor links, storage files, the subscription, then the Auth user.
+      let serverDeleted = false;
       try {
-        // 1. Delete user finances document
-        await deleteDoc(doc(db, 'users', currentUid, 'data', 'finances'));
-      } catch (e) {
-        console.warn('Delete finances doc notice:', e);
-      }
-
-      // 1b. Delete "get to know you" profile (best-effort, never blocks deletion)
-      await deleteCustomerProfile(currentUid);
-
-      try {
-        // 2. Delete user root profile document
-        await deleteDoc(doc(db, 'users', currentUid));
-      } catch (e) {
-        console.warn('Delete user doc notice:', e);
-      }
-
-      try {
-        // 3. Delete username mapping document
-        if (currentUsername) {
-          await deleteDoc(doc(db, 'usernames', currentUsername));
+        const deleteFn = httpsCallable<Record<string, never>, { success?: boolean }>(
+          functions,
+          'deleteMyAccount',
+          { timeout: 120000 }
+        );
+        const res = await deleteFn({});
+        serverDeleted = Boolean(res.data?.success);
+      } catch (fnErr: unknown) {
+        const info = fnErr as { code?: string; message?: string; details?: { failed?: string[] } } | null;
+        if (info?.code === 'functions/failed-precondition' && info.message === 'auth/requires-recent-login') {
+          return { success: false, error: 'auth/requires-recent-login' };
         }
-      } catch (e) {
-        console.warn('Delete username doc notice:', e);
+        if (info?.details?.failed?.length) {
+          const msg = 'מחיקת חלק מהנתונים נכשלה. אנא נסה שוב.';
+          setAuthError(msg);
+          return { success: false, error: msg };
+        }
+        // Function not reachable (e.g. not deployed yet): fall back to the older client-side deletion.
+        console.warn('Server account deletion unavailable, using client fallback:', fnErr);
       }
 
-      // Step C: Delete Firebase Auth User
-      try {
-        await deleteUser(targetUser);
-      } catch (delUserErr: unknown) {
-        console.warn('deleteUser auth error:', delUserErr);
-        const delInfo = getAuthErrorInfo(delUserErr);
-        if (delInfo.code === 'auth/requires-recent-login') {
-          return { 
-            success: false, 
-            error: 'auth/requires-recent-login' 
-          };
+      if (serverDeleted) {
+        try {
+          await signOut(auth);
+        } catch (e) {
+          console.warn('Sign-out after server deletion notice:', e);
         }
-        throw delUserErr;
+      } else {
+        // Step B: Delete Firestore user data
+        try {
+          // 1. Delete user finances document
+          await deleteDoc(doc(db, 'users', currentUid, 'data', 'finances'));
+        } catch (e) {
+          console.warn('Delete finances doc notice:', e);
+        }
+
+        // 1b. Delete "get to know you" profile (best-effort, never blocks deletion)
+        await deleteCustomerProfile(currentUid);
+
+        try {
+          // 2. Delete user root profile document
+          await deleteDoc(doc(db, 'users', currentUid));
+        } catch (e) {
+          console.warn('Delete user doc notice:', e);
+        }
+
+        try {
+          // 3. Delete username mapping document
+          if (currentUsername) {
+            await deleteDoc(doc(db, 'usernames', currentUsername));
+          }
+        } catch (e) {
+          console.warn('Delete username doc notice:', e);
+        }
+
+        // Step C: Delete Firebase Auth User
+        try {
+          await deleteUser(targetUser);
+        } catch (delUserErr: unknown) {
+          console.warn('deleteUser auth error:', delUserErr);
+          const delInfo = getAuthErrorInfo(delUserErr);
+          if (delInfo.code === 'auth/requires-recent-login') {
+            return { 
+              success: false, 
+              error: 'auth/requires-recent-login' 
+            };
+          }
+          throw delUserErr;
+        }
+
       }
 
       // Step D: Wipe all local device storage & cache
