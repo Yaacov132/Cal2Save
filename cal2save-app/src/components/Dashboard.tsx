@@ -1,4 +1,5 @@
 'use client';
+import DashboardInsightsCard from '@/components/DashboardInsightsCard';
 import HeroBanner from '@/components/HeroBanner';
 
 import React, { useState } from 'react';
@@ -609,6 +610,8 @@ export default function Dashboard() {
           </button>
         </div>
       )}
+
+      <DashboardInsightsCard transactions={allTransactions} budgets={sharedBudgets} />
 
       {/* Widget Layout Preset Bar & Edit Controls */}
       <WidgetPresetBar layout={widgetLayout} />

@@ -33,18 +33,23 @@ import {
   buildSanitizedFinancialSnapshot,
   sanitizeAgentName,
   sendAdvisorChatMessage,
+  type AdvisorAction,
   type AdvisorPersonaConfig,
   type AdvisorPersonaId,
   type AdvisorProfileConfig,
   type ChatMessage,
 } from '@/lib/aiAdvisorService';
+import { AdvisorActionCard, AdvisorMemoryPanel, WeeklySummaryCard } from '@/components/AdvisorExtras';
+import { buildWeeklySummary } from '@/lib/weeklySummary';
+import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 
 const QUICK_PROMPTS = [
-  'איך המצב שלי החודש?',
-  'איפה אני מוציא הכי הרבה כסף?',
-  'תן לי תוכנית חיסכון של ₪1,000 החודש',
+  'איפה הכסף שלי הלך החודש?',
+  'איך אסיים את החודש בקצב הזה?',
+  'יש לי מנויים או חיובים כפולים?',
+  'מה חריג לעומת החודש הקודם?',
   'האם חרגתי מהתקציב שלי?',
-  'איך להתקדם מהר יותר ליעדי החיסכון?',
+  'תן לי תוכנית חיסכון של ₪1,000 החודש',
 ];
 
 const emptySubscribe = () => () => {};
@@ -67,6 +72,8 @@ function createChatMessage(
   };
 }
 
+const CONSENT_VERSION = 2;
+
 function readStoredAdvisorProfile(storageKey: string): AdvisorProfileConfig | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -83,7 +90,8 @@ function readStoredAdvisorProfile(storageKey: string): AdvisorProfileConfig | nu
       return {
         agentName: sanitizeAgentName(parsed.agentName),
         personaId: parsed.personaId as AdvisorPersonaId,
-        consentAccepted: Boolean(parsed.consentAccepted),
+        // Version 2 added individual transactions: an older approval must be given again.
+        consentAccepted: Boolean(parsed.consentAccepted) && parsed.consentVersion === CONSENT_VERSION,
         consentAcceptedAt: typeof parsed.consentAcceptedAt === 'string' ? parsed.consentAcceptedAt : null,
         updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
       };
@@ -191,7 +199,10 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
     sharedBudgets,
     goals,
     currentMonth,
+    setSharedBudgets,
+    addGoal,
   } = useApp();
+  const { confirmSave, saveOverlay } = useSaveConfirmation();
 
   const profileStorageKey = `c2s_ai_advisor_profile_${scopeKey}`;
   const chatStorageKey = `c2s_ai_advisor_chat_${scopeKey}`;
@@ -224,9 +235,62 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
   const [setupError, setSetupError] = useState<string | null>(null);
 
   // Chat Input & Request State
-  const [inputText, setInputText] = useState('');
+  // A dashboard insight opens the chat with its question ready to send (never sent automatically).
+  const [inputText, setInputText] = useState(() =>
+    typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('q') || '').slice(0, 200)
+  );
   const [isSending, setIsSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [streamingText, setStreamingText] = useState('');
+  const [pendingAction, setPendingAction] = useState<AdvisorAction | null>(null);
+
+  const memoryStorageKey = `c2s_ai_advisor_memory_${scopeKey}`;
+  const [memory, setMemory] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(memoryStorageKey) || '[]');
+      return Array.isArray(parsed) ? parsed.filter((n) => typeof n === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const updateMemory = (next: string[]) => {
+    setMemory(next);
+    try {
+      localStorage.setItem(memoryStorageKey, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota issues
+    }
+  };
+  const weekly = useMemo(() => buildWeeklySummary(transactions), [transactions]);
+
+  const approveAction = () => {
+    if (!pendingAction) return;
+    triggerHaptic('medium');
+    if (pendingAction.type === 'set_budget') {
+      const { category, limit } = pendingAction;
+      setSharedBudgets((prev) =>
+        prev.some((b) => b.category === category)
+          ? prev.map((b) => (b.category === category ? { ...b, limit } : b))
+          : [...prev, { category, limit }]
+      );
+      confirmSave({ title: 'מגבלת התקציב נשמרה!', summary: `${category} • ₪${limit.toLocaleString('he-IL')}` });
+    } else {
+      const target = new Date();
+      target.setFullYear(target.getFullYear() + 1);
+      addGoal({
+        title: pendingAction.title,
+        currency: 'ILS',
+        targetAmount: pendingAction.target,
+        currentAmount: 0,
+        targetDate: target.toISOString().slice(0, 7),
+        monthsLeft: 12,
+        image: '',
+      });
+      confirmSave({ title: 'יעד החיסכון נוסף!', summary: `${pendingAction.title} • ₪${pendingAction.target.toLocaleString('he-IL')}` });
+    }
+    setPendingAction(null);
+  };
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -260,7 +324,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
     if (!isEditingSetup && messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
-  }, [messages, isSending, isEditingSetup]);
+  }, [messages, isSending, isEditingSetup, streamingText]);
 
   const handleSaveSetup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,6 +353,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
       agentName: cleanName,
       personaId: draftPersona,
       consentAccepted: true,
+      consentVersion: CONSENT_VERSION,
       consentAcceptedAt: profile?.consentAcceptedAt || now,
       updatedAt: now,
     };
@@ -361,6 +426,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
     const userMsg = createChatMessage('user', textToSend.slice(0, 2000));
     setMessages((prev) => [...prev, userMsg]);
     setIsSending(true);
+    setPendingAction(null);
 
     try {
       const result = await sendAdvisorChatMessage({
@@ -370,7 +436,10 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
         userMessage: textToSend,
         history: messages,
         snapshot,
+        memory,
+        onText: setStreamingText,
       });
+      setPendingAction(result.action || null);
 
       const assistantMsg = createChatMessage(
         'assistant',
@@ -386,6 +455,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
           : 'אירעה שגיאה בעיבוד ההודעה. אנא נסה שוב.';
       setChatError(errMsg);
     } finally {
+      setStreamingText('');
       setIsSending(false);
       setTimeout(() => {
         inputRef.current?.focus();
@@ -645,7 +715,8 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
                   כדי ש-{cleanDraftName || 'הסוכן החכם'} יוכל להעניק לך תשובות מותאמות אישית במצב{' '}
                   <strong>{draftPersonaConfig.title}</strong>, הודעות הצ&apos;אט שלך ונתונים
                   פיננסיים מסוכמים מהאפליקציה (סכומי הכנסות, הוצאות, חלוקה לקטגוריות, תקרות
-                  תקציב ויעדי חיסכון) מועברים בחיבור מוצפן לכלי בינה מלאכותית חיצוני (Google Gemini
+                  תקציב ויעדי חיסכון) וגם רשימת התנועות שלך מ-3 החודשים האחרונים (תאריך, בית עסק,
+                  סכום וקטגוריה), פרטי הלוואה ותיק השקעות אם הזנת, ומה שביקשת שהיועץ יזכור, מועברים בחיבור מוצפן לכלי בינה מלאכותית חיצוני (Google Gemini
                   AI).
                 </p>
               </div>
@@ -689,8 +760,8 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
                 className="mt-0.5 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shrink-0 cursor-pointer"
               />
               <span className="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
-                אני מאשר/ת שקראתי את אזהרת האבטחה ומסכים/ה להעברת הודעות הצ&apos;אט ונתונים
-                פיננסיים מסוכמים לכלי בינה מלאכותית חיצוני לצורך קבלת ליווי פיננסי מותאם אישית.
+                אני מאשר/ת שקראתי את אזהרת האבטחה ומסכים/ה להעברת הודעות הצ&apos;אט, נתונים
+                פיננסיים מסוכמים, רשימת התנועות, ההלוואות וההשקעות שלי לכלי בינה מלאכותית חיצוני לצורך קבלת ליווי פיננסי מותאם אישית.
               </span>
             </label>
           </section>
@@ -831,6 +902,10 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
             </div>
           </div>
 
+          {weekly && <WeeklySummaryCard summary={weekly} />}
+          <AdvisorMemoryPanel notes={memory} onChange={updateMemory} />
+          {saveOverlay}
+
           {/* Chat Container */}
           <div className="bg-white border border-slate-200/90 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col overflow-hidden">
             {/* Messages Feed */}
@@ -919,19 +994,35 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
                     <PersonaIcon personaId={activePersona.id} size={16} />
                   </div>
                   <div className="bg-white border border-slate-200/90 rounded-2xl rounded-br-md px-4 py-3 shadow-2xs space-y-2 min-w-[200px]">
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                      <span>{profile.agentName} מנתח את הנתונים...</span>
-                    </div>
-                    <div className="space-y-1.5 animate-pulse">
-                      <div className="h-2.5 bg-slate-200 rounded-full w-40" />
-                      <div className="h-2.5 bg-slate-100 rounded-full w-28" />
-                    </div>
+                    {streamingText ? (
+                      <p className="text-xs sm:text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
+                        {streamingText}
+                      </p>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
+                          <span>{profile.agentName} מנתח את הנתונים...</span>
+                        </div>
+                        <div className="space-y-1.5 animate-pulse">
+                          <div className="h-2.5 bg-slate-200 rounded-full w-40" />
+                          <div className="h-2.5 bg-slate-100 rounded-full w-28" />
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
 
               <div ref={messagesEndRef} />
             </div>
+
+            {pendingAction && (
+              <AdvisorActionCard
+                action={pendingAction}
+                onApprove={approveAction}
+                onDismiss={() => setPendingAction(null)}
+              />
+            )}
 
             {/* Quick Prompt Chips */}
             <div className="px-4 py-2.5 border-t border-slate-100 bg-white flex items-center gap-2 overflow-x-auto">
@@ -1065,9 +1156,15 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
               <ul className="list-disc list-inside space-y-1 pr-1 text-slate-600">
                 <li>הודעות השיחה שלך עם {profile.agentName}.</li>
                 <li>
-                  סיכום מספרי בלבד לחודש {snapshot.monthLabel}: הכנסות (₪
+                  סיכום מספרי לחודש {snapshot.monthLabel}: הכנסות (₪
                   {snapshot.totalIncome.toLocaleString('he-IL')}), הוצאות (₪
                   {snapshot.totalExpenses.toLocaleString('he-IL')}), קטגוריות מובילות ויעדים.
+                </li>
+                <li>
+                  רשימת התנועות מ-3 החודשים האחרונים: תאריך, בית עסק, סכום וקטגוריה.
+                </li>
+                <li>
+                  הלוואה ותיק השקעות אם הזנת, והדברים שביקשת שאזכור.
                 </li>
                 <li>
                   <strong>ללא מידע מזהה רגיש:</strong> ללא אימייל, סיסמה, טלפון או פרטי אשראי.

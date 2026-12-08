@@ -118,7 +118,7 @@ function israelToday() {
 /**
  * Builds the system prompt. `snapshot` must already be sanitized.
  */
-function buildAdvisorSystemPrompt({ agentName, personaId, snapshot }) {
+function buildAdvisorSystemPrompt({ agentName, personaId, snapshot, transactionsSection }) {
   const name = cleanText(agentName, 30) || 'היועץ שלך';
   const persona = PERSONAS[personaId] || PERSONAS.warm;
   const s = snapshot;
@@ -146,7 +146,7 @@ ${persona.directive}
 היום: ${israelToday()}.
 
 ## הנתונים שאתה רואה
-אלה כל הנתונים שיש לך. הם סיכום של חודש ${s.monthLabel || 'נוכחי'} בלבד, בשקלים:
+אלה כל הנתונים שיש לך. סיכום חודש ${s.monthLabel || 'נוכחי'}, בשקלים:
 - הכנסות: ${shekels(s.totalIncome)}
 - הוצאות: ${shekels(s.totalExpenses)} (קבועות ${shekels(s.fixedExpensesTotal)}, משתנות ${shekels(s.variableExpensesTotal)})
 - יתרה נטו: ${shekels(s.netSavings)} (שיעור חיסכון ${s.savingsRatePct}%)
@@ -157,10 +157,12 @@ ${categories}
 ${budgets}
 - יעדי חיסכון:
 ${goals}
-
+${transactionsSection ? `\n${transactionsSection}\n` : ''}
 ## דיוק
 1. השתמש רק במספרים שמופיעים למעלה או שהמשתמש כתב. לעולם אל תמציא תנועות, סכומים, חודשים קודמים או בתי עסק.
-2. אין לך גישה לתנועות בודדות, לחודשים קודמים, ליתרת הבנק, להלוואות או להשקעות. אם שואלים על זה, אמור זאת במשפט אחד והפנה למסך המתאים באפליקציה.
+2. ${transactionsSection
+  ? 'יש לך את רשימת התנועות שלמעלה, ואפשר לענות לפיה. לסכום חודשי השתמש בסיכום שחושב באפליקציה. אין לך גישה לתנועות ישנות יותר, ליתרת הבנק, להלוואות או להשקעות.'
+  : 'אין לך גישה לתנועות בודדות, לחודשים קודמים, ליתרת הבנק, להלוואות או להשקעות. אם שואלים על זה, אמור זאת במשפט אחד והפנה למסך המתאים באפליקציה.'}
 3. כשאתה מחשב (אחוז, הפרש, הפקדה חודשית), הצג את החישוב בקצרה ועגל לשקל שלם. בדוק את החשבון לפני שאתה כותב אותו.
 4. אם השאלה לא ברורה או שחסר נתון שמשנה את התשובה, שאל שאלת הבהרה אחת קצרה במקום לנחש.
 5. אם אין נתונים לחודש (הכנסות והוצאות 0), אל תנתח. הסבר בקצרה איך להזין הוצאות או לסרוק דוח, ושאל מה המשתמש רוצה להשיג.
@@ -182,10 +184,10 @@ ${goals}
  * app versions from before 2026-12-06) is ignored: accepting it let any signed-in user use the
  * function as a general-purpose Gemini. Those versions get the advisor without their month data.
  */
-function resolveAdvisorInstructions(data) {
+function resolveAdvisorInstructions(data, transactionsSection) {
   const { snapshot, agentName, personaId } = data || {};
   const clean = sanitizeSnapshot(snapshot) || sanitizeSnapshot({});
-  return buildAdvisorSystemPrompt({ agentName, personaId, snapshot: clean });
+  return buildAdvisorSystemPrompt({ agentName, personaId, snapshot: clean, transactionsSection });
 }
 
 module.exports = { buildAdvisorSystemPrompt, sanitizeSnapshot, resolveAdvisorInstructions, PERSONAS };

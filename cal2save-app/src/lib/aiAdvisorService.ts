@@ -15,10 +15,16 @@ export interface AdvisorPersonaConfig {
   systemPromptDirective: string;
 }
 
+/** A change the advisor proposes. Applied only after the user approves it. */
+export type AdvisorAction =
+  | { type: 'set_budget'; category: string; limit: number }
+  | { type: 'add_goal'; title: string; target: number };
+
 export interface AdvisorProfileConfig {
   agentName: string;
   personaId: AdvisorPersonaId;
   consentAccepted: boolean;
+  consentVersion?: number;
   consentAcceptedAt: string | null;
   updatedAt: string;
 }
@@ -53,6 +59,7 @@ export interface SanitizedFinancialSnapshot {
 }
 
 export interface SendAdvisorChatResult {
+  action?: AdvisorAction | null;
   reply: string;
   source: 'cloud_ai' | 'local_engine';
 }
@@ -566,9 +573,13 @@ export async function sendAdvisorChatMessage(params: {
   agentName: string;
   personaId: AdvisorPersonaId;
   consentAccepted: boolean;
+  consentVersion?: number;
   userMessage: string;
   history: ChatMessage[];
   snapshot: SanitizedFinancialSnapshot;
+  memory?: string[];
+  /** Called with the whole reply so far while it is being written. */
+  onText?: (text: string) => void;
 }): Promise<SendAdvisorChatResult> {
   if (!params.consentAccepted) {
     throw new Error('נדרש לאשר את אזהרת האבטחה והעברת הנתונים לכלי AI חיצוני לפני שליחת הודעה.');
@@ -659,19 +670,38 @@ export async function sendAdvisorChatMessage(params: {
           personaId: AdvisorPersonaId;
           userMessage: string;
           history: { role: 'user' | 'model'; text: string }[];
+          includeTransactions: boolean;
+          supportsActions: boolean;
+          memory: string[];
         },
-        { success?: boolean; reply?: string }
+        { success?: boolean; reply?: string; action?: AdvisorAction | null },
+        { text?: string }
       >(functions, 'chatWithFinancialAdvisor', { timeout: 45000 });
-      const cloudRes = await chatFn({
+      const payload = {
         snapshot: params.snapshot,
         agentName: cleanName,
         personaId: persona.id,
         userMessage: cleanMessage,
         history: sanitizedHistoryPayload,
-      });
+        // The server reads the user's own recent transactions (functions/advisorTransactions.js).
+        includeTransactions: true,
+        supportsActions: true,
+        memory: params.memory || [],
+      };
 
-      if (cloudRes?.data?.success && typeof cloudRes.data.reply === 'string' && cloudRes.data.reply.trim()) {
-        return { reply: cloudRes.data.reply.trim(), source: 'cloud_ai' };
+      let data: { success?: boolean; reply?: string; action?: AdvisorAction | null };
+      if (params.onText && typeof ReadableStream !== 'undefined') {
+        const result = await chatFn.stream(payload);
+        for await (const chunk of result.stream) {
+          if (chunk?.text) params.onText(chunk.text);
+        }
+        data = await result.data;
+      } else {
+        data = (await chatFn(payload)).data;
+      }
+
+      if (data?.success && typeof data.reply === 'string' && data.reply.trim()) {
+        return { reply: data.reply.trim(), source: 'cloud_ai', action: data.action || null };
       }
     } catch (fnErr) {
       console.warn('Advisor Cloud Function notice:', fnErr);

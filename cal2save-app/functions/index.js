@@ -28,11 +28,10 @@ const subscriptionService = require('./subscriptionService');
 const { logAiUsage } = require('./aiUsageLog');
 const { resolveAdvisorInstructions } = require('./advisorPrompt');
 const { enforceAiRateLimit } = require('./aiRateLimit');
-
-// Resolve API key from environment / Cloud secrets
-const getApiKey = () => {
-  return process.env.GEMINI_API_KEY || '';
-};
+const { callVertexGemini, readSse } = require('./vertexGemini');
+const { buildWealthSection, memorySection } = require('./advisorContext');
+const { extractAction, visibleText, ACTION_RULES } = require('./advisorActions');
+const { buildTransactionsSection } = require('./advisorTransactions');
 
 // =========================================================================
 // SECTION 1: AI Vision & Bank Statement Processing (Original Implementation)
@@ -183,15 +182,6 @@ exports.analyzeFinancialDocument = onCall(
 
     await enforceAiRateLimit(db, request.auth.uid, 'document');
 
-    // 3. Resolve API Key from Cloud environment
-    const apiKey = getApiKey();
-    if (!apiKey) {
-      throw new HttpsError(
-        'failed-precondition',
-        'שרת ה-AI אינו מוגדר כהלכה בענן.'
-      );
-    }
-
     // 4. Select Prompt
     let prompt = BANK_STATEMENT_PROMPT;
     if (documentType === 'receipt') {
@@ -220,14 +210,11 @@ exports.analyzeFinancialDocument = onCall(
     const candidateModels = [
       'gemini-3.8-flash',
       'gemini-3.6-flash',
-      'gemini-3.5-flash-lite',
-      'gemini-flash-lite-latest'
+      'gemini-3.5-flash-lite'
     ];
 
     for (const model of candidateModels) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-
         const payload = {
           contents: [
             {
@@ -242,11 +229,7 @@ exports.analyzeFinancialDocument = onCall(
           }
         };
 
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify(payload)
-        });
+        const res = await callVertexGemini(model, payload);
 
         if (!res.ok) {
           console.warn(`Model ${model} returned status ${res.status}`);
@@ -290,8 +273,7 @@ exports.analyzeFinancialDocument = onCall(
 const ADVISOR_CHAT_MODELS = [
   'gemini-3.8-flash',
   'gemini-3.6-flash',
-  'gemini-3.5-flash-lite',
-  'gemini-flash-lite-latest'
+  'gemini-3.5-flash-lite'
 ];
 // Flash models think at "medium" by default, which is most of the wait. A budgeting chat
 // needs very little reasoning. Raise to 'LOW' if answers feel shallow.
@@ -300,17 +282,23 @@ const ADVISOR_MAX_OUTPUT_TOKENS = 1500;
 const ADVISOR_MODEL_TIMEOUT_MS = 15000; // give up on one model and try the next
 const ADVISOR_TOTAL_BUDGET_MS = 38000; // stay under timeoutSeconds below
 
-async function callGeminiOnce(model, apiKey, payload, timeoutMs) {
+/**
+ * One model attempt. With onText the reply is streamed (onText gets the text so far).
+ * The timeout covers the whole attempt, including reading the body.
+ */
+async function callGeminiOnce(model, payload, timeoutMs, onText) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-    return await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
+    const res = await callVertexGemini(model, payload, { signal: controller.signal, stream: Boolean(onText) });
+    if (!res.ok) return { ok: false, status: res.status };
+    if (onText) return { ok: true, status: res.status, ...(await readSse(res.body, onText)) };
+    const data = await res.json();
+    const text = (data.candidates?.[0]?.content?.parts || [])
+      .filter((p) => p && typeof p.text === 'string' && !p.thought)
+      .map((p) => p.text)
+      .join('');
+    return { ok: true, status: res.status, text, usage: data.usageMetadata };
   } finally {
     clearTimeout(timer);
   }
@@ -326,7 +314,7 @@ exports.chatWithFinancialAdvisor = onCall(
     // One warm instance removes the cold start after idle periods (small monthly cost).
     minInstances: 1
   },
-  async (request) => {
+  async (request, response) => {
     const startedAt = Date.now();
     if (!request.auth || !request.auth.uid) {
       throw new HttpsError(
@@ -342,18 +330,31 @@ exports.chatWithFinancialAdvisor = onCall(
     }
 
     // Instructions are always built on the server; a client systemPrompt is ignored.
-    const instructions = resolveAdvisorInstructions(request.data);
     const usedSnapshot = Boolean(request.data && request.data.snapshot);
 
     await enforceAiRateLimit(db, request.auth.uid, 'chat');
 
-    const apiKey = getApiKey();
-    if (!apiKey) {
-      throw new HttpsError(
-        'failed-precondition',
-        'שרת ה-AI אינו מוגדר כהלכה בענן.'
-      );
+    // The user's own data, only for app versions whose consent screen mentions it.
+    const extra = [];
+    const wantsActions = request.data?.supportsActions === true;
+    let transactionsSection = '';
+    if (request.data?.includeTransactions === true) {
+      try {
+        const base = `users/${request.auth.uid}/data`;
+        const [finances, mortgage, portfolio] = await db.getAll(
+          db.doc(`${base}/finances`), db.doc(`${base}/mortgage`), db.doc(`${base}/portfolio`)
+        );
+        transactionsSection = buildTransactionsSection(finances.data());
+        extra.push(buildWealthSection(mortgage.data(), portfolio.data()));
+      } catch (err) {
+        console.warn('advisor data read failed:', err.code || err.message);
+      }
+      extra.push(memorySection(request.data.memory));
     }
+    if (wantsActions) extra.push(ACTION_RULES);
+    const instructions = [resolveAdvisorInstructions(request.data, transactionsSection), ...extra]
+      .filter(Boolean)
+      .join('\n\n');
 
     const safeHistory = Array.isArray(history)
       ? history
@@ -391,17 +392,29 @@ exports.chatWithFinancialAdvisor = onCall(
           thinkingConfig: { thinkingLevel: ADVISOR_THINKING_LEVEL }
         }
       };
-      payload.systemInstruction = { parts: [{ text: instructions.slice(0, 15000) }] };
+      payload.systemInstruction = { parts: [{ text: instructions.slice(0, 40000) }] };
+
+      // Chunks carry the whole text so far, so a retry with another model simply replaces it.
+      let sent = '';
+      const onText = request.acceptsStreaming
+        ? (full) => {
+            const visible = visibleText(full);
+            if (visible !== sent) {
+              sent = visible;
+              response.sendChunk({ text: visible });
+            }
+          }
+        : undefined;
 
       try {
-        let res = await callGeminiOnce(model, apiKey, payload, Math.min(ADVISOR_MODEL_TIMEOUT_MS, remaining));
+        let res = await callGeminiOnce(model, payload, Math.min(ADVISOR_MODEL_TIMEOUT_MS, remaining), onText);
 
         // A model that does not support thinkingLevel answers 400: retry it once without it.
         if (res.status === 400) {
           delete payload.generationConfig.thinkingConfig;
           const left = ADVISOR_TOTAL_BUDGET_MS - (Date.now() - startedAt);
           if (left < 3000) break;
-          res = await callGeminiOnce(model, apiKey, payload, Math.min(ADVISOR_MODEL_TIMEOUT_MS, left));
+          res = await callGeminiOnce(model, payload, Math.min(ADVISOR_MODEL_TIMEOUT_MS, left), onText);
         }
 
         if (!res.ok) {
@@ -409,22 +422,17 @@ exports.chatWithFinancialAdvisor = onCall(
           continue;
         }
 
-        const data = await res.json();
-        const parts = data.candidates?.[0]?.content?.parts || [];
-        const replyText = parts
-          .filter((p) => p && typeof p.text === 'string' && !p.thought)
-          .map((p) => p.text)
-          .join('')
-          .trim();
-        await logAiUsage(db, request.auth.uid, 'chat', model, 'ok', data.usageMetadata);
-        if (!replyText) {
+        await logAiUsage(db, request.auth.uid, 'chat', model, 'ok', res.usage);
+        const { reply, action } = extractAction(res.text || '');
+        if (!reply) {
           continue;
         }
 
-        console.log(`advisor chat ok model=${model} ms=${Date.now() - startedAt} snapshot=${usedSnapshot}`);
+        console.log(`advisor chat ok model=${model} ms=${Date.now() - startedAt} snapshot=${usedSnapshot} stream=${Boolean(onText)}`);
         return {
           success: true,
-          reply: replyText
+          reply,
+          action: wantsActions ? action : null
         };
       } catch (err) {
         const reason = err && err.name === 'AbortError' ? 'timeout' : err.message;
