@@ -11,11 +11,7 @@ import {
   Flame,
   Heart,
   Lock,
-  RotateCcw,
-  Send,
   ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
   Smile,
   Sparkles,
   Target,
@@ -39,7 +35,8 @@ import {
   type AdvisorProfileConfig,
   type ChatMessage,
 } from '@/lib/aiAdvisorService';
-import { AdvisorActionCard, AdvisorMemoryPanel, WeeklySummaryCard } from '@/components/AdvisorExtras';
+import { createPortal } from 'react-dom';
+import AdvisorChatScreen from '@/components/AdvisorChatScreen';
 import { buildWeeklySummary } from '@/lib/weeklySummary';
 import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 
@@ -135,19 +132,6 @@ function PersonaIcon({
   }
 }
 
-function getPersonaBadgeClasses(accent: AdvisorPersonaConfig['accentColor']): string {
-  switch (accent) {
-    case 'emerald':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
-    case 'indigo':
-      return 'bg-indigo-50 text-indigo-700 border-indigo-200/80';
-    case 'amber':
-      return 'bg-amber-50 text-amber-800 border-amber-200/80';
-    case 'rose':
-      return 'bg-rose-50 text-rose-700 border-rose-200/80';
-  }
-}
-
 function getPersonaAvatarClasses(accent: AdvisorPersonaConfig['accentColor']): string {
   switch (accent) {
     case 'emerald':
@@ -177,16 +161,6 @@ function getPersonaCardRingClasses(
       return 'bg-amber-50/70 border-amber-500 ring-2 ring-amber-500/20';
     case 'rose':
       return 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20';
-  }
-}
-
-function formatMessageTime(isoDate: string): string {
-  try {
-    const d = new Date(isoDate);
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
   }
 }
 
@@ -292,7 +266,6 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
     setPendingAction(null);
   };
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const snapshot = useMemo(
@@ -318,13 +291,6 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
       // Ignore storage quota issues
     }
   }, [messages, chatStorageKey]);
-
-  // Scroll to bottom when messages change
-  useEffect(() => {
-    if (!isEditingSetup && messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }
-  }, [messages, isSending, isEditingSetup, streamingText]);
 
   const handleSaveSetup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -457,9 +423,9 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
     } finally {
       setStreamingText('');
       setIsSending(false);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
+      if (window.matchMedia('(pointer: fine)').matches) {
+        setTimeout(() => inputRef.current?.focus(), 50);
+      }
     }
   };
 
@@ -483,34 +449,14 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
       className="w-full max-w-5xl mx-auto p-4 md:p-8 space-y-4 sm:space-y-5 pb-28 md:pb-10"
       dir="rtl"
     >
-      <UnifiedHeader
-        title="הסוכן החכם שלי (AI)"
-        subtitle={
-          profile && profile.consentAccepted && !isEditingSetup
-            ? `משוחח עם ${profile.agentName} • ${activePersona.title}`
-            : 'התאמה אישית של שם, אופי ואישור אבטחת מידע'
-        }
-        icon={<Bot size={20} className="text-indigo-600" />}
-        showProfilePill={!profile || isEditingSetup}
-        action={
-          profile && profile.consentAccepted && !isEditingSetup ? (
-            <button
-              type="button"
-              onClick={() => {
-                setDraftName(profile.agentName);
-                setDraftPersona(profile.personaId);
-                setDraftConsent(profile.consentAccepted);
-                setSetupError(null);
-                setIsEditingSetup(true);
-              }}
-              className="c2s-btn-tap min-h-[42px] inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-bold border border-slate-200/80 transition-all cursor-pointer"
-            >
-              <SlidersHorizontal size={15} className="text-indigo-600 shrink-0" />
-              <span>עריכת יועץ</span>
-            </button>
-          ) : undefined
-        }
-      />
+      {(isEditingSetup || !profile || !profile.consentAccepted) && (
+        <UnifiedHeader
+          title="הסוכן החכם שלי (AI)"
+          subtitle="התאמה אישית של שם, אופי ואישור אבטחת מידע"
+          icon={<Bot size={20} className="text-indigo-600" />}
+          showProfilePill
+        />
+      )}
 
       {/* VIEW 1: Setup / Onboarding & Personality Customization */}
       {isEditingSetup || !profile || !profile.consentAccepted ? (
@@ -793,318 +739,53 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
           </div>
         </form>
       ) : (
-        /* VIEW 2: Active AI Advisor Chat */
-        <div className="space-y-3.5 sm:space-y-4">
-          {/* Advisor Status & Controls Bar */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-[var(--c2s-shadow-xs)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${getPersonaAvatarClasses(
-                  activePersona.accentColor
-                )}`}
-              >
-                <PersonaIcon personaId={activePersona.id} size={22} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-base font-black text-slate-900 truncate">
-                    {profile.agentName}
-                  </h2>
-                  <span
-                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getPersonaBadgeClasses(
-                      activePersona.accentColor
-                    )}`}
-                  >
-                    {activePersona.title}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-bold mt-0.5">
-                  <ShieldCheck size={13} className="shrink-0" />
-                  <span>חיבור מוצפן • אושר שיתוף עם כלי AI חיצוני</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftName(profile.agentName);
-                  setDraftPersona(profile.personaId);
-                  setDraftConsent(profile.consentAccepted);
-                  setSetupError(null);
-                  setIsEditingSetup(true);
-                }}
-                className="c2s-btn-tap min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-bold border border-slate-200/80 transition-colors cursor-pointer"
-              >
-                <SlidersHorizontal size={14} className="text-indigo-600" />
-                <span>החלף שם / אופי</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsSecurityModalOpen(true)}
-                className="c2s-btn-tap min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200/90 transition-colors cursor-pointer"
-              >
-                <Lock size={14} />
-                <span>אבטחה ופרטיות</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResetChat}
-                className="c2s-btn-tap min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/90 transition-colors cursor-pointer"
-                title="התחל שיחה חדשה"
-              >
-                <RotateCcw size={14} />
-                <span>שיחה חדשה</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Live Financial Context Strip */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:px-4 shadow-[var(--c2s-shadow-xs)] grid grid-cols-3 divide-x divide-x-reverse divide-slate-100">
-            <div className="px-2 sm:px-4 first:pr-0">
-              <span className="text-[11px] font-bold text-slate-500 block truncate">
-                הכנסות ({snapshot.monthLabel})
-              </span>
-              <span
-                dir="ltr"
-                className="text-sm sm:text-base font-black text-emerald-600 tabular-nums inline-block mt-0.5"
-              >
-                ₪{snapshot.totalIncome.toLocaleString('he-IL')}
-              </span>
-            </div>
-            <div className="px-2 sm:px-4">
-              <span className="text-[11px] font-bold text-slate-500 block truncate">
-                הוצאות ({snapshot.monthLabel})
-              </span>
-              <span
-                dir="ltr"
-                className="text-sm sm:text-base font-black text-slate-900 tabular-nums inline-block mt-0.5"
-              >
-                ₪{snapshot.totalExpenses.toLocaleString('he-IL')}
-              </span>
-            </div>
-            <div className="px-2 sm:px-4 last:pl-0">
-              <span className="text-[11px] font-bold text-slate-500 block truncate">
-                יתרה נטו
-              </span>
-              <span
-                dir="ltr"
-                className={`text-sm sm:text-base font-black tabular-nums inline-block mt-0.5 ${
-                  snapshot.netSavings < 0 ? 'text-rose-600' : 'text-emerald-600'
-                }`}
-              >
-                {snapshot.netSavings < 0 ? '-' : ''}₪
-                {Math.abs(snapshot.netSavings).toLocaleString('he-IL')}
-              </span>
-            </div>
-          </div>
-
-          {weekly && <WeeklySummaryCard summary={weekly} />}
-          <AdvisorMemoryPanel notes={memory} onChange={updateMemory} />
-          {saveOverlay}
-
-          {/* Chat Container */}
-          <div className="bg-white border border-slate-200/90 rounded-3xl shadow-[var(--c2s-shadow-sm)] flex flex-col overflow-hidden">
-            {/* Messages Feed */}
-            <div className="flex-1 min-h-[360px] max-h-[55dvh] overflow-y-auto p-4 sm:p-5 space-y-4 bg-slate-50/60">
-              {messages.map((msg) => {
-                const isUser = msg.role === 'user';
-                const msgPersona =
-                  msg.personaId && ADVISOR_PERSONAS[msg.personaId]
-                    ? ADVISOR_PERSONAS[msg.personaId]
-                    : activePersona;
-                const paragraphs = msg.content
-                  .split('\n')
-                  .map((line) => line.trimEnd())
-                  .filter((line, idx, arr) => line.length > 0 || (idx > 0 && arr[idx - 1].length > 0));
-
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex items-end gap-2.5 ${isUser ? 'justify-start flex-row-reverse' : 'justify-start'}`}
-                  >
-                    {!isUser && (
-                      <div
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${getPersonaAvatarClasses(
-                          msgPersona.accentColor
-                        )}`}
-                      >
-                        <PersonaIcon personaId={msgPersona.id} size={16} />
-                      </div>
-                    )}
-
-                    <div
-                      className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-2xs ${
-                        isUser
-                          ? 'bg-blue-600 text-white rounded-bl-md'
-                          : 'bg-white border border-slate-200/90 text-slate-800 rounded-br-md'
-                      }`}
-                    >
-                      {!isUser && (
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <span className="text-xs font-black text-slate-900">
-                            {profile.agentName}
-                          </span>
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getPersonaBadgeClasses(
-                              msgPersona.accentColor
-                            )}`}
-                          >
-                            {msgPersona.title}
-                          </span>
-                        </div>
-                      )}
-
-                      <div className="space-y-1.5">
-                        {paragraphs.map((p, idx) => (
-                          <p
-                            key={idx}
-                            className={`text-xs sm:text-sm leading-relaxed break-words ${
-                              isUser ? 'text-white' : 'text-slate-700'
-                            }`}
-                          >
-                            {p}
-                          </p>
-                        ))}
-                      </div>
-
-                      <div
-                        dir="ltr"
-                        className={`text-[10px] mt-1.5 tabular-nums ${
-                          isUser ? 'text-blue-100 text-left' : 'text-slate-400 text-right'
-                        }`}
-                      >
-                        {formatMessageTime(msg.createdAt)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {isSending && (
-                <div className="flex items-end gap-2.5 justify-start">
-                  <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${getPersonaAvatarClasses(
-                      activePersona.accentColor
-                    )}`}
-                  >
-                    <PersonaIcon personaId={activePersona.id} size={16} />
-                  </div>
-                  <div className="bg-white border border-slate-200/90 rounded-2xl rounded-br-md px-4 py-3 shadow-2xs space-y-2 min-w-[200px]">
-                    {streamingText ? (
-                      <p className="text-xs sm:text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words">
-                        {streamingText}
-                      </p>
-                    ) : (
-                      <>
-                        <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                          <span>{profile.agentName} מנתח את הנתונים...</span>
-                        </div>
-                        <div className="space-y-1.5 animate-pulse">
-                          <div className="h-2.5 bg-slate-200 rounded-full w-40" />
-                          <div className="h-2.5 bg-slate-100 rounded-full w-28" />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
-            </div>
-
-            {pendingAction && (
-              <AdvisorActionCard
-                action={pendingAction}
-                onApprove={approveAction}
-                onDismiss={() => setPendingAction(null)}
-              />
-            )}
-
-            {/* Quick Prompt Chips */}
-            <div className="px-4 py-2.5 border-t border-slate-100 bg-white flex items-center gap-2 overflow-x-auto">
-              {QUICK_PROMPTS.map((promptText) => (
-                <button
-                  key={promptText}
-                  type="button"
-                  disabled={isSending}
-                  onClick={() => handleSendMessage(promptText)}
-                  className="c2s-btn-tap shrink-0 min-h-[36px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200/80 hover:border-blue-200 text-xs font-bold text-slate-700 transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-                >
-                  {promptText}
-                </button>
-              ))}
-            </div>
-
-            {chatError && (
-              <div
-                role="alert"
-                className="mx-4 mb-2 bg-rose-50 border border-rose-200 text-rose-800 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2"
-              >
-                <div className="flex items-center gap-2">
-                  <AlertTriangle size={15} className="text-rose-600 shrink-0" />
-                  <span>{chatError}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setChatError(null)}
-                  className="text-rose-600 hover:text-rose-800 p-1 cursor-pointer"
-                  aria-label="סגור שגיאה"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            )}
-
-            {/* Message Input Bar */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSendMessage();
-              }}
-              className="p-3 sm:p-4 border-t border-slate-200/80 bg-white flex items-end gap-2.5"
+        /* VIEW 2: full-screen chat */
+        <AdvisorChatScreen
+          agentName={profile.agentName}
+          personaTitle={activePersona.title}
+          avatar={
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${getPersonaAvatarClasses(
+                activePersona.accentColor
+              )}`}
             >
-              <div className="flex-1 relative">
-                <textarea
-                  ref={inputRef}
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  onKeyDown={handleInputKeyDown}
-                  maxLength={2000}
-                  rows={1}
-                  placeholder={`שאל את ${profile.agentName} כל שאלה על התקציב שלך...`}
-                  className="w-full min-h-[46px] max-h-32 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200/90 text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 resize-none transition-all"
-                />
-                {inputText.length > 1500 && (
-                  <span
-                    dir="ltr"
-                    className="absolute left-3 bottom-1.5 text-[10px] font-bold text-slate-400 tabular-nums"
-                  >
-                    {inputText.length}/2000
-                  </span>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSending || !inputText.trim()}
-                aria-label="שלח הודעה"
-                className="c2s-btn-tap min-w-[48px] min-h-[46px] px-4 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-sm shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-1.5 shrink-0 focus-visible:ring-2 focus-visible:ring-blue-500/40 outline-none"
-              >
-                <Send size={17} />
-                <span className="hidden sm:inline">שלח</span>
-              </button>
-            </form>
-          </div>
-        </div>
+              <PersonaIcon personaId={activePersona.id} size={16} />
+            </span>
+          }
+          messages={messages}
+          quickPrompts={QUICK_PROMPTS}
+          snapshot={snapshot}
+          weekly={weekly}
+          memory={memory}
+          onMemoryChange={updateMemory}
+          pendingAction={pendingAction}
+          onApproveAction={approveAction}
+          onDismissAction={() => setPendingAction(null)}
+          isSending={isSending}
+          streamingText={streamingText}
+          error={chatError}
+          onClearError={() => setChatError(null)}
+          inputText={inputText}
+          onInputChange={setInputText}
+          inputRef={inputRef}
+          onSend={handleSendMessage}
+          onKeyDown={handleInputKeyDown}
+          onReset={handleResetChat}
+          onEdit={() => {
+            setDraftName(profile.agentName);
+            setDraftPersona(profile.personaId);
+            setDraftConsent(profile.consentAccepted);
+            setSetupError(null);
+            setIsEditingSetup(true);
+          }}
+          onSecurity={() => setIsSecurityModalOpen(true)}
+        />
       )}
 
       {/* Security & External AI Consent Modal */}
-      {isSecurityModalOpen && profile && (
+      {isSecurityModalOpen && profile && createPortal(
         <div
+          dir="rtl"
           role="dialog"
           aria-modal="true"
           aria-labelledby="ai-security-modal-title"
@@ -1197,8 +878,10 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
+      {saveOverlay}
     </div>
   );
 }

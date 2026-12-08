@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Bot, ChevronLeft, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, TrendingUp } from 'lucide-react';
 import { buildDashboardInsights } from '@/lib/dashboardInsights';
 import type { Transaction } from '@/context/TransactionContext';
 
@@ -46,14 +46,6 @@ export default function DashboardInsightsCard({
           עדיין אין מספיק נתונים לתובנות החודש. הוסף הוצאות או סרוק דוח.
         </p>
       )}
-
-      <Link
-        href="/ai-advisor"
-        className="c2s-btn-tap flex items-center justify-center gap-2 min-h-[48px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-black"
-      >
-        <Bot size={18} />
-        <span>שאל את היועץ AI</span>
-      </Link>
     </section>
   );
 }

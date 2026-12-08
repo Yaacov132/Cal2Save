@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRightLeft, ChevronRight, ChevronLeft, Plus, Target, PieChart, Calendar as CalendarIcon, ArrowLeft, ArrowDownRight, ArrowUpRight, Wallet, ShieldCheck, AlertTriangle, ShieldAlert, Menu, Edit2, Trash2, Car, Tv, Home, Camera, Sparkles, Search, X, Eye, EyeOff, Filter } from 'lucide-react';
+import {   Bot, ArrowRightLeft, ChevronRight, ChevronLeft, Plus, Target, PieChart, Calendar as CalendarIcon, ArrowLeft, ArrowDownRight, ArrowUpRight, Wallet, ShieldCheck, AlertTriangle, ShieldAlert, Menu, Edit2, Trash2, Car, Tv, Home, Camera, Sparkles, Search, X, Eye, EyeOff, Filter } from 'lucide-react';
 import ApplePayGuideModal from '@/components/ApplePayGuideModal';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
@@ -611,8 +611,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      <DashboardInsightsCard transactions={allTransactions} budgets={sharedBudgets} />
-
       {/* Widget Layout Preset Bar & Edit Controls */}
       <WidgetPresetBar layout={widgetLayout} />
 
@@ -672,6 +670,22 @@ export default function Dashboard() {
             <Target size={20} className="text-blue-600" />
           </div>
           <span className="text-xs sm:text-sm font-bold text-slate-800 text-center">יעדי חיסכון</span>
+        </Link>
+
+        <Link
+          href="/ai-advisor"
+          prefetch={false}
+          onClick={(e) => navigateTo('/ai-advisor', e)}
+          className="col-span-2 sm:col-span-4 flex items-center gap-3 min-h-[68px] px-4 sm:px-5 py-3 rounded-2xl bg-gradient-to-l from-violet-600 via-indigo-600 to-blue-600 hover:brightness-110 text-white shadow-md shadow-indigo-600/25 transition-all c2s-btn-tap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/50"
+        >
+          <span className="bg-white/20 p-2.5 rounded-xl shrink-0">
+            <Bot size={22} className="text-white" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm sm:text-base font-black text-white">שאל את היועץ AI</span>
+            <span className="block text-[11px] sm:text-xs text-white/80">תשובות על ההוצאות והתקציב שלך</span>
+          </span>
+          <ChevronLeft size={20} className="shrink-0 text-white/80" />
         </Link>
       </div>
                 );
@@ -1257,6 +1271,8 @@ export default function Dashboard() {
           );
         })}
       </div>
+
+      <DashboardInsightsCard transactions={allTransactions} budgets={sharedBudgets} />
 
       {/* All Transactions & Search Modal */}
       {isAllTransactionsModalOpen && mounted && createPortal(
