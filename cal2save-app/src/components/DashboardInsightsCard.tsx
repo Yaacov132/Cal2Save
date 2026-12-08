@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ChevronLeft, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ThumbsUp, TrendingUp } from 'lucide-react';
 import { buildDashboardInsights } from '@/lib/dashboardInsights';
 import type { Transaction } from '@/context/TransactionContext';
 
@@ -14,6 +14,8 @@ export default function DashboardInsightsCard({
   budgets: { category: string; limit: number }[];
 }) {
   const insights = useMemo(() => buildDashboardInsights(transactions, budgets), [transactions, budgets]);
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? insights : insights.slice(0, 4);
 
   return (
     <section className="bg-white border border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-[var(--c2s-shadow-sm)] space-y-3">
@@ -21,7 +23,7 @@ export default function DashboardInsightsCard({
 
       {insights.length > 0 ? (
         <ul className="space-y-1">
-          {insights.map((insight) => (
+          {visible.map((insight) => (
             <li key={insight.id}>
               <Link
                 href={`/ai-advisor?q=${encodeURIComponent(insight.question)}`}
@@ -29,6 +31,8 @@ export default function DashboardInsightsCard({
               >
                 {insight.tone === 'warning' ? (
                   <AlertTriangle size={17} className="shrink-0 text-amber-600" />
+                ) : insight.tone === 'positive' ? (
+                  <ThumbsUp size={17} className="shrink-0 text-emerald-600" />
                 ) : (
                   <TrendingUp size={17} className="shrink-0 text-blue-600" />
                 )}
@@ -45,6 +49,17 @@ export default function DashboardInsightsCard({
         <p className="text-xs sm:text-sm text-slate-500">
           עדיין אין מספיק נתונים לתובנות החודש. הוסף הוצאות או סרוק דוח.
         </p>
+      )}
+
+      {insights.length > 4 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="c2s-btn-tap w-full min-h-[44px] rounded-2xl text-xs font-bold text-blue-700 hover:bg-blue-50"
+        >
+          {showAll ? 'הצג פחות' : `עוד ${insights.length - 4} תובנות`}
+        </button>
       )}
     </section>
   );

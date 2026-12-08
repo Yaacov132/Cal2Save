@@ -284,6 +284,18 @@ export function buildSanitizedFinancialSnapshot(params: {
 export function buildInitialWelcomeMessage(
   agentName: string,
   personaId: AdvisorPersonaId,
+  snapshot: SanitizedFinancialSnapshot,
+  userName = ''
+): string {
+  const text = welcomeFor(agentName, personaId, snapshot);
+  if (!userName) return text;
+  if (text.startsWith('כאן ')) return `${userName}, ${text}`;
+  return text.replace(/^(שלום|אהלן|היי)/, `$1 ${userName}`);
+}
+
+function welcomeFor(
+  agentName: string,
+  personaId: AdvisorPersonaId,
   snapshot: SanitizedFinancialSnapshot
 ): string {
   const name = sanitizeAgentName(agentName) || 'היועץ שלך';
@@ -578,6 +590,8 @@ export async function sendAdvisorChatMessage(params: {
   history: ChatMessage[];
   snapshot: SanitizedFinancialSnapshot;
   memory?: string[];
+  /** First name only (src/lib/firstName.ts), so the advisor can address the user by it. */
+  userName?: string;
   /** Called with the whole reply so far while it is being written. */
   onText?: (text: string) => void;
 }): Promise<SendAdvisorChatResult> {
@@ -673,6 +687,7 @@ export async function sendAdvisorChatMessage(params: {
           includeTransactions: boolean;
           supportsActions: boolean;
           memory: string[];
+          userName: string;
         },
         { success?: boolean; reply?: string; action?: AdvisorAction | null },
         { text?: string }
@@ -687,6 +702,7 @@ export async function sendAdvisorChatMessage(params: {
         includeTransactions: true,
         supportsActions: true,
         memory: params.memory || [],
+        userName: params.userName || '',
       };
 
       let data: { success?: boolean; reply?: string; action?: AdvisorAction | null };

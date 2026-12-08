@@ -4,7 +4,7 @@
 
 export interface DashboardInsight {
   id: string;
-  tone: 'warning' | 'info';
+  tone: 'warning' | 'info' | 'positive';
   text: string;
   basis: string;
   question: string;
@@ -21,8 +21,12 @@ interface Tx {
   isFixed?: boolean;
 }
 
-const MAX_INSIGHTS = 4;
+const MAX_INSIGHTS = 10;
 const NEAR_BUDGET = 0.85;
+// Minimum data before saying anything, so one or two rows never look like a pattern
+const COMPARE_MIN_ROWS = 3;
+const SMALL_PURCHASE = 40;
+const WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
 const shekels = (n: number) => `₪${(Math.round(n * 100) / 100).toLocaleString('en-US')}`;
 const dayOf = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
@@ -115,10 +119,134 @@ export function buildDashboardInsights(
     });
   }
 
+  const sum = (list: typeof rows) => list.reduce((s, r) => s + r.amount, 0);
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const soFar = expenses.filter((r) => r.day <= today);
+  const variableRows = soFar.filter((r) => !r.isFixed);
+  const dm = (day: string) => day.split('-').reverse().slice(0, 2).join('.');
+
+  // The same days of last month, so a half month is not compared with a full one
+  const before = rows.filter(
+    (r) => r.type === 'expense' && r.day.startsWith(lastMonth) && Number(r.day.slice(8)) <= dayOfMonth
+  );
+  if (before.length >= COMPARE_MIN_ROWS && soFar.length > 0) {
+    const basis = `לעומת 1 עד ${dayOfMonth} בחודש הקודם`;
+    const totals = (list: typeof rows) => {
+      const map = new Map<string, number>();
+      for (const r of list) map.set(r.category, (map.get(r.category) || 0) + r.amount);
+      return map;
+    };
+    const prev = totals(before);
+    const jump = [...totals(soFar)]
+      .map(([category, amount]) => ({ category, amount, was: prev.get(category) || 0 }))
+      .filter((c) => c.was > 0 && c.amount >= c.was * 1.3 && c.amount - c.was >= 100)
+      .sort((a, b) => b.amount - b.was - (a.amount - a.was))[0];
+    if (jump) {
+      add({
+        id: `category-up:${jump.category}`,
+        tone: 'warning',
+        text: `${jump.category} עלה: ${shekels(jump.amount)} לעומת ${shekels(jump.was)}`,
+        basis,
+        question: `למה ההוצאה על ${jump.category} עלתה החודש?`,
+      });
+    }
+    const saved = sum(before) - sum(soFar);
+    if (saved >= 100 && saved >= sum(before) * 0.1) {
+      add({
+        id: 'spent-less',
+        tone: 'positive',
+        text: `כל הכבוד: הוצאת ${shekels(saved)} פחות מבחודש הקודם`,
+        basis,
+        question: 'איפה חסכתי החודש ואיך להמשיך כך?',
+      });
+    }
+  }
+
+  // What is left per day inside the budgets the user set
+  const budgeted = budgets.filter((b) => b.limit > 0);
+  const left = budgeted.reduce((s, b) => s + b.limit - (spentByCategory.get(b.category) || 0), 0);
+  if (expenses.length > 0 && budgeted.length > 0 && left > 0) {
+    add({
+      id: 'daily',
+      tone: 'info',
+      text: `נשארו לך כ-${shekels(Math.floor(left / (days - dayOfMonth + 1)))} ליום בתוך התקציב`,
+      basis: `${shekels(left)} שנותרו בקטגוריות עם תקרה, ${days - dayOfMonth + 1} ימים`,
+      question: 'איך להסתדר עם מה שנשאר בתקציב עד סוף החודש?',
+    });
+  }
+
+  // The merchant visited most
+  const visits = new Map<string, { count: number; total: number }>();
+  for (const r of variableRows) {
+    if (!r.merchant) continue;
+    const v = visits.get(r.merchant) || { count: 0, total: 0 };
+    visits.set(r.merchant, { count: v.count + 1, total: v.total + r.amount });
+  }
+  const top = [...visits].sort((a, b) => b[1].count - a[1].count || b[1].total - a[1].total)[0];
+  if (top && top[1].count >= 3) {
+    add({
+      id: `frequent:${top[0]}`,
+      tone: 'info',
+      text: `${top[0]}: ${top[1].count} קניות, ${shekels(top[1].total)} יחד`,
+      basis: `בממוצע ${shekels(Math.round(top[1].total / top[1].count))} לקנייה החודש`,
+      question: `כמה אני מוציא ב${top[0]} ואיך לצמצם?`,
+    });
+  }
+
+  // Small purchases that add up
+  const small = variableRows.filter((r) => r.amount > 0 && r.amount <= SMALL_PURCHASE);
+  if (small.length >= 8) {
+    add({
+      id: 'small',
+      tone: 'info',
+      text: `${small.length} קניות קטנות הצטברו ל-${shekels(sum(small))}`,
+      basis: `קניות עד ${shekels(SMALL_PURCHASE)} החודש`,
+      question: 'על מה הקניות הקטנות שלי החודש?',
+    });
+  }
+
+  // One purchase that is a large part of the variable spending
+  const biggest = [...variableRows].sort((a, b) => b.amount - a.amount)[0];
+  if (variableRows.length >= 5 && biggest.amount >= sum(variableRows) * 0.25) {
+    add({
+      id: 'biggest',
+      tone: 'info',
+      text: `ההוצאה הגדולה החודש: ${biggest.merchant || biggest.category}, ${shekels(biggest.amount)}`,
+      basis: `${Math.round((biggest.amount / sum(variableRows)) * 100)}% מההוצאות המשתנות, ב-${dm(biggest.day)}`,
+      question: 'איך ההוצאה הגדולה החודש משפיעה על התקציב שלי?',
+    });
+  }
+
+  // The weekday that costs the most
+  if (dayOfMonth >= 14 && variableRows.length >= 10) {
+    const week = [0, 0, 0, 0, 0, 0, 0];
+    for (const r of variableRows) week[new Date(`${r.day}T00:00:00Z`).getUTCDay()] += r.amount;
+    const max = Math.max(...week);
+    if (max >= sum(variableRows) * 0.3) {
+      add({
+        id: 'weekday',
+        tone: 'info',
+        text: `יום ${WEEKDAYS[week.indexOf(max)]} הוא היום היקר שלך החודש`,
+        basis: `${shekels(max)}, שהם ${Math.round((max / sum(variableRows)) * 100)}% מההוצאות המשתנות`,
+        question: `למה אני מוציא הכי הרבה ביום ${WEEKDAYS[week.indexOf(max)]}?`,
+      });
+    }
+  }
+
+  // Fixed charges, with what they cost over a year
+  const fixedRows = expenses.filter((r) => r.isFixed);
+  if (fixedRows.length >= 2) {
+    add({
+      id: 'fixed',
+      tone: 'info',
+      text: `חיובים קבועים: ${shekels(sum(fixedRows))} ב-${fixedRows.length} תשלומים`,
+      basis: `בקצב הזה כ-${shekels(Math.round(sum(fixedRows) * 12))} בשנה`,
+      question: 'על אילו חיובים קבועים אפשר לוותר?',
+    });
+  }
+
   // End-of-month estimate
   if (dayOfMonth >= 4 && expenses.length > 0) {
-    const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    const sum = (list: typeof rows) => list.reduce((s, r) => s + r.amount, 0);
     const variable = sum(expenses.filter((r) => !r.isFixed && r.day <= today));
     const fixed = sum(expenses.filter((r) => r.isFixed));
     const paid = new Set(expenses.map((r) => r.merchant));
@@ -134,5 +262,7 @@ export function buildDashboardInsights(
     });
   }
 
-  return insights.slice(0, MAX_INSIGHTS);
+  // Warnings first: the card shows only the first few until the user opens the rest
+  const rank = { warning: 0, positive: 1, info: 2 };
+  return insights.sort((a, b) => rank[a.tone] - rank[b.tone]).slice(0, MAX_INSIGHTS);
 }

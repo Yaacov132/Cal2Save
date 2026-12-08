@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import { useAuth } from '@/context/AuthContext';
+import { firstNameForAdvisor } from '@/lib/firstName';
 import { useApp } from '@/context/TransactionContext';
 import { triggerHaptic } from '@/lib/haptics';
 import {
@@ -69,7 +70,7 @@ function createChatMessage(
   };
 }
 
-const CONSENT_VERSION = 2;
+const CONSENT_VERSION = 3;
 
 function readStoredAdvisorProfile(storageKey: string): AdvisorProfileConfig | null {
   if (typeof window === 'undefined') return null;
@@ -165,6 +166,8 @@ function getPersonaCardRingClasses(
 }
 
 function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
+  const { user } = useAuth();
+  const userName = firstNameForAdvisor(user?.displayName);
   const {
     transactions,
     totalIncome,
@@ -334,7 +337,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
     }
 
     if (messages.length === 0 || isChangedIdentity) {
-      const welcomeText = buildInitialWelcomeMessage(cleanName, draftPersona, snapshot);
+      const welcomeText = buildInitialWelcomeMessage(cleanName, draftPersona, snapshot, userName);
       const greetingMsg = createChatMessage('assistant', welcomeText, draftPersona);
       setMessages((prev) => (prev.length === 0 ? [greetingMsg] : [...prev, greetingMsg]));
     }
@@ -370,7 +373,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
     triggerHaptic('light');
     const freshGreeting = createChatMessage(
       'assistant',
-      buildInitialWelcomeMessage(profile.agentName, profile.personaId, snapshot),
+      buildInitialWelcomeMessage(profile.agentName, profile.personaId, snapshot, userName),
       profile.personaId
     );
     setMessages([freshGreeting]);
@@ -403,6 +406,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
         history: messages,
         snapshot,
         memory,
+        userName,
         onText: setStreamingText,
       });
       setPendingAction(result.action || null);
@@ -662,7 +666,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
                   <strong>{draftPersonaConfig.title}</strong>, הודעות הצ&apos;אט שלך ונתונים
                   פיננסיים מסוכמים מהאפליקציה (סכומי הכנסות, הוצאות, חלוקה לקטגוריות, תקרות
                   תקציב ויעדי חיסכון) וגם רשימת התנועות שלך מ-3 החודשים האחרונים (תאריך, בית עסק,
-                  סכום וקטגוריה), פרטי הלוואה ותיק השקעות אם הזנת, ומה שביקשת שהיועץ יזכור, מועברים בחיבור מוצפן לכלי בינה מלאכותית חיצוני (Google Gemini
+                  סכום וקטגוריה), פרטי הלוואה ותיק השקעות אם הזנת, ומה שביקשת שהיועץ יזכור, וכן השם הפרטי שלך, מועברים בחיבור מוצפן לכלי בינה מלאכותית חיצוני (Google Gemini
                   AI).
                 </p>
               </div>
@@ -707,7 +711,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
               />
               <span className="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
                 אני מאשר/ת שקראתי את אזהרת האבטחה ומסכים/ה להעברת הודעות הצ&apos;אט, נתונים
-                פיננסיים מסוכמים, רשימת התנועות, ההלוואות וההשקעות שלי לכלי בינה מלאכותית חיצוני לצורך קבלת ליווי פיננסי מותאם אישית.
+                פיננסיים מסוכמים, רשימת התנועות, ההלוואות, ההשקעות ושמי הפרטי לכלי בינה מלאכותית חיצוני לצורך קבלת ליווי פיננסי מותאם אישית.
               </span>
             </label>
           </section>
@@ -845,7 +849,7 @@ function AiAdvisorWorkspace({ scopeKey }: { scopeKey: string }) {
                   רשימת התנועות מ-3 החודשים האחרונים: תאריך, בית עסק, סכום וקטגוריה.
                 </li>
                 <li>
-                  הלוואה ותיק השקעות אם הזנת, והדברים שביקשת שאזכור.
+                  הלוואה ותיק השקעות אם הזנת, הדברים שביקשת שאזכור, והשם הפרטי שלך.
                 </li>
                 <li>
                   <strong>ללא מידע מזהה רגיש:</strong> ללא אימייל, סיסמה, טלפון או פרטי אשראי.

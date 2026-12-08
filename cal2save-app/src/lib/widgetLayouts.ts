@@ -119,16 +119,6 @@ export const DASHBOARD_WIDGET_CATALOG: WidgetCatalogItem[] = [
     iconName: 'ShieldCheck',
   },
   {
-    id: 'ai_insights',
-    screen: 'dashboard',
-    title: 'תובנות חכמות AI',
-    description: 'זיהוי אוטומטי של אפשרויות חיסכון במסעדות, רכב ומנויים',
-    category: 'ניתוח ותובנות',
-    defaultSize: 'half',
-    badge: 'AI',
-    iconName: 'Sparkles',
-  },
-  {
     id: 'loans_widget',
     screen: 'dashboard',
     title: 'מעקב הלוואות ומשכנתא',
@@ -361,7 +351,6 @@ export const DASHBOARD_PRESETS: LayoutPreset[] = [
       { id: 'recent_transactions', size: 'half' },
       { id: 'savings_goals', size: 'half' },
       { id: 'budget_status', size: 'half' },
-      { id: 'ai_insights', size: 'half' },
     ]),
   },
   {
@@ -392,7 +381,6 @@ export const DASHBOARD_PRESETS: LayoutPreset[] = [
       { id: 'loans_widget', size: 'half' },
       { id: 'wishlist_widget', size: 'half' },
       { id: 'budget_status', size: 'half' },
-      { id: 'ai_insights', size: 'half' },
     ]),
   },
   {

@@ -209,7 +209,7 @@ exports.analyzeFinancialDocument = onCall(
     // 5. Try Candidate Models with automatic fallback
     const candidateModels = [
       'gemini-3.8-flash',
-      'gemini-3.6-flash',
+      'gemini-3.5-flash',
       'gemini-3.5-flash-lite'
     ];
 
@@ -270,10 +270,12 @@ exports.analyzeFinancialDocument = onCall(
 );
 
 // Advisor chat speed settings (2026-12-06). See functions/advisorPrompt.js for the instructions.
+// Measured on Vertex 2026-12-08: 3.5-flash answers in ~2s; 3.8-flash rejects thinkingLevel
+// MINIMAL, thinks for 10s+ and hit 429; 3.6-flash does not exist there.
 const ADVISOR_CHAT_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash-lite'
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash'
 ];
 // Flash models think at "medium" by default, which is most of the wait. A budgeting chat
 // needs very little reasoning. Raise to 'LOW' if answers feel shallow.
