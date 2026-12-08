@@ -1258,7 +1258,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Filter Controls */}
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto min-w-0">
                   {/* Type Filter */}
                   <div className="flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl">
                     <button
@@ -1289,13 +1289,13 @@ export default function Dashboard() {
 
                   {/* Category Dropdown Filter */}
                   {availableCategories.length > 0 && (
-                    <div className="relative">
+                    <div className="relative flex-1 min-w-[8rem] sm:flex-none">
                       <select
                         value={txCategoryFilter}
                         onChange={(e) => setTxCategoryFilter(e.target.value)}
-                        className="min-h-[36px] bg-slate-100 border-none text-[11px] font-bold text-slate-700 rounded-xl px-3 py-1.5 outline-none cursor-pointer hover:bg-slate-200/70 transition-colors"
+                        className="w-full sm:max-w-[14rem] truncate min-h-[36px] bg-slate-100 border-none text-[11px] font-bold text-slate-700 rounded-xl px-3 py-1.5 outline-none cursor-pointer hover:bg-slate-200/70 transition-colors"
                       >
-                        <option value="all">כל הקטגוריות ({availableCategories.length})</option>
+                        <option value="all">כל הקטגוריות</option>
                         {availableCategories.map(cat => (
                           <option key={cat} value={cat}>{cat}</option>
                         ))}
