@@ -244,12 +244,31 @@ describe('INT-SC: bootstrap, head, delta sync and snapshot', () => {
   it('INT-SC-004 the wrapper signatures are part of the contract: a catalog snapshot of names + argument lists (additive changes only)', async () => {
     const r = await admin.query(`SELECT p.proname||'('||pg_get_function_arguments(p.oid)||')' AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='app' AND p.proname LIKE 'sc\\_%' ORDER BY 1`);
     expect(r.rows.map(x => x.sig)).toEqual([
+      'sc_advisor_client_month(p_uid text, p_link uuid, p_month text)',
+      'sc_advisor_link_create(p_uid text, p_code text)',
+      'sc_advisor_link_update(p_uid text, p_link uuid, p_changes jsonb)',
+      'sc_advisor_links_list(p_uid text, p_role text)',
+      'sc_advisor_lookup(p_uid text, p_code text)',
+      'sc_advisor_task_create(p_uid text, p_link uuid, p_task jsonb)',
+      'sc_advisor_task_delete(p_uid text, p_task uuid)',
+      'sc_advisor_task_update(p_uid text, p_task uuid, p_changes jsonb)',
+      'sc_advisor_tasks_list(p_uid text, p_link uuid)',
+      'sc_api_token_create(p_uid text, p_household uuid)',
+      'sc_api_token_revoke(p_uid text, p_ref text)',
+      'sc_api_tokens_list(p_uid text)',
       'sc_apply_change(p_uid text, p_household uuid, p_entity text, p_entity_id text, p_op text, p_payload jsonb, p_event_id uuid, p_base_rev bigint, p_epoch bigint, p_device text, p_client_ts timestamp with time zone)',
       'sc_bootstrap(p_uid text, p_email text DEFAULT NULL::text)',
       'sc_changes_since(p_uid text, p_household uuid, p_since bigint, p_limit integer DEFAULT 500)',
+      "sc_consent_grant(p_uid text, p_purpose text, p_version integer, p_text_hash text, p_source text DEFAULT 'app'::text)",
+      'sc_consent_revoke(p_uid text, p_purpose text)',
+      'sc_consents_list(p_uid text)',
       'sc_get_route(p_uid text, p_household uuid)',
       'sc_household_head(p_uid text, p_household uuid)',
+      'sc_profile_get(p_uid text)',
+      'sc_profile_upsert(p_uid text, p_profile jsonb)',
+      'sc_register_device(p_uid text, p_device text, p_platform text, p_app_version text, p_build text DEFAULT NULL::text)',
       'sc_snapshot_page(p_uid text, p_household uuid, p_entity text, p_cursor text DEFAULT NULL::text, p_limit integer DEFAULT 200)',
+      'sc_subscription_status(p_uid text)',
     ]);
   });
 });

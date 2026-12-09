@@ -54,7 +54,7 @@ export function lintConnector({ gql, sql, lock }) {
     const m = /^\s*SELECT\s+app\.(sc_\w+)\(\s*((?:\$\d+\s*,?\s*)+)\)\s+AS\s+r\s*;?\s*$/i.exec(sqlArg.value);
     if (!m) { bad('SEC-SC-003', op.name, 'sql must be exactly: SELECT app.sc_<name>($1, ..., $n) AS r'); continue; }
     const fn = m[1], refs = m[2].split(',').map(s => s.trim()).filter(Boolean);
-    if (!sigs[fn]) bad('SEC-SC-003', op.name, `${fn} does not exist in 0005_sql_connect.sql`);
+    if (!sigs[fn]) bad('SEC-SC-003', op.name, `${fn} does not exist in the *_sql_connect*.sql migrations`);
     refs.forEach((r, i) => { if (r !== `$${i + 1}`) bad('SEC-SC-003', op.name, `placeholders must be $1..$n in order (found ${r} at position ${i + 1})`); });
     const plist = params?.kind === Kind.LIST ? params.values : null;
     if (!plist) { bad('SEC-SC-003', op.name, 'params must be a list'); continue; }
@@ -86,7 +86,8 @@ export function lockOf(gql) {
 export function loadProject(root) {
   const dir = path.join(root, 'dataconnect/dataconnect/connector');
   const gql = Object.fromEntries(readdirSync(dir).filter(f => f.endsWith('.gql')).map(f => [f, readFileSync(path.join(dir, f), 'utf8')]));
-  const sql = readFileSync(path.join(root, 'db/migrations/0005_sql_connect.sql'), 'utf8');
+  const migDir = path.join(root, 'db/migrations');
+  const sql = readdirSync(migDir).filter(f => /^\d{4}_sql_connect.*\.sql$/.test(f)).sort().map(f => readFileSync(path.join(migDir, f), 'utf8')).join('\n');   // 0005, 0006, ...
   const lockPath = path.join(root, 'dataconnect/contract.lock.json');
   return { gql, sql, lockPath, lock: existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')) : null };
 }

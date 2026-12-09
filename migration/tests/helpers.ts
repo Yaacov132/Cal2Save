@@ -22,7 +22,7 @@ export function rebuildDatabase() {
   psql('postgres', ['-c', `DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`, '-c', 'DROP DATABASE IF EXISTS c2s_test WITH (FORCE)']);
   for (const l of ['t_app', 't_sync', 't_arch', 't_ai', 't_billing', 't_analytics', 't_sc']) psql('postgres', ['-c', `DROP ROLE IF EXISTS ${l}`]);
   psql('postgres', ['-c', `CREATE DATABASE ${DB}`]);
-  for (const f of ['0001_roles', '0002_core_tables', '0003_functions', '0004_rls_grants', '0005_sql_connect']) psql(DB, ['-f', `${MIG}${f}.sql`]);
+  for (const f of ['0001_roles', '0002_core_tables', '0003_functions', '0004_rls_grants', '0005_sql_connect', '0006_sql_connect_account']) psql(DB, ['-f', `${MIG}${f}.sql`]);
   const logins: [string, string][] = [['t_app', 'c2s_app'], ['t_sync', 'c2s_sync'], ['t_arch', 'c2s_archiver'], ['t_ai', 'c2s_ai_reader'], ['t_billing', 'c2s_billing'], ['t_analytics', 'c2s_analytics'], ['t_sc', 'c2s_sc']];
   for (const [l, r] of logins) psql(DB, ['-c', `CREATE ROLE ${l} LOGIN PASSWORD 'test' NOSUPERUSER NOBYPASSRLS IN ROLE ${r}`]);
 }

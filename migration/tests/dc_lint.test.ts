@@ -10,9 +10,9 @@ const all = () => Object.values(real.gql).join('\n');
 const mutate = (from: string | RegExp, to: string) => { const t = all(); const r = t.replace(from, to); expect(r, 'mutation did not change anything').not.toBe(t); return { 'x.gql': r }; };
 
 describe('SEC-SC-001 / SEC-SC-003 / INT-SC-004: connector lint (static, no cloud)', () => {
-  it('the real connector is clean, and every sc_* function in 0005 is exposed or knowingly not', () => {
+  it('the real connector is clean, and every sc_* function in 0005/0006 is known or knowingly not', () => {
     expect(lint(real.gql)).toEqual([]);
-    expect(Object.keys(scSignatures(real.sql)).sort()).toEqual(['sc_apply_change', 'sc_bootstrap', 'sc_changes_since', 'sc_get_route', 'sc_household_head', 'sc_snapshot_page']);
+    expect(Object.keys(scSignatures(real.sql)).sort()).toEqual(['sc_advisor_client_month', 'sc_advisor_link_create', 'sc_advisor_link_update', 'sc_advisor_links_list', 'sc_advisor_lookup', 'sc_advisor_task_create', 'sc_advisor_task_delete', 'sc_advisor_task_update', 'sc_advisor_tasks_list', 'sc_api_token_create', 'sc_api_token_revoke', 'sc_api_tokens_list', 'sc_apply_change', 'sc_bootstrap', 'sc_changes_since', 'sc_consent_grant', 'sc_consent_revoke', 'sc_consents_list', 'sc_get_route', 'sc_household_head', 'sc_profile_get', 'sc_profile_upsert', 'sc_register_device', 'sc_snapshot_page', 'sc_subscription_status']);
   });
   it('SEC-SC-001 refuses PUBLIC, NO_ACCESS, expr-based and insecureReason auth, and a missing @auth', () => {
     expect(lint(mutate('query RoutingV1($householdId: UUID!) @auth(level: USER)', 'query RoutingV1($householdId: UUID!) @auth(level: PUBLIC)')).join()).toMatch(/SEC-SC-001 RoutingV1/);
@@ -31,7 +31,7 @@ describe('SEC-SC-001 / SEC-SC-003 / INT-SC-004: connector lint (static, no cloud
     expect(lint(mutate('SELECT app.sc_get_route($1, $2) AS r', 'SELECT * FROM app.transactions')).join()).toMatch(/SEC-SC-003 RoutingV1: sql must be exactly/);
     expect(lint(mutate('SELECT app.sc_get_route($1, $2) AS r', 'SELECT app.sc_get_route($1, $2) AS r; DROP TABLE app.users')).join()).toMatch(/SEC-SC-003 RoutingV1: sql must be exactly/);
     expect(lint(mutate('SELECT app.sc_get_route($1, $2) AS r', 'SELECT app.begin_request($1, $2) AS r')).join()).toMatch(/SEC-SC-003 RoutingV1: sql must be exactly/);
-    expect(lint(mutate('SELECT app.sc_get_route($1, $2) AS r', 'SELECT app.sc_does_not_exist($1, $2) AS r')).join()).toMatch(/does not exist in 0005/);
+    expect(lint(mutate('SELECT app.sc_get_route($1, $2) AS r', 'SELECT app.sc_does_not_exist($1, $2) AS r')).join()).toContain('does not exist in the *_sql_connect*.sql migrations');
     expect(lint(mutate('SELECT app.sc_get_route($1, $2) AS r', 'SELECT app.sc_get_route($1) AS r')).join()).toMatch(/SEC-SC-003 RoutingV1: 1 placeholders but 2 params|takes 2..2 args/);
     expect(lint(mutate('SELECT app.sc_get_route($1, $2) AS r', 'SELECT app.sc_get_route($1, $2, $3) AS r')).join()).toMatch(/SEC-SC-003 RoutingV1/);
     expect(lint(mutate('query RoutingV1($householdId: UUID!) @auth(level: USER) {\n  result: _selectFirst(', 'query RoutingV1($householdId: UUID!) @auth(level: USER) {\n  other: _selectFirst(sql: "SELECT app.sc_get_route($1, $2) AS r", params: [{_expr: "auth.uid"}, $householdId])\n  result: _selectFirst(')).join()).toMatch(/exactly one field per operation/);
