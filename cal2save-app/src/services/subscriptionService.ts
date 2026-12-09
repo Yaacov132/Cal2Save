@@ -3,40 +3,11 @@
  * Single-source-of-truth client interface to Cloud Functions & Firestore
  */
 
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { db, functions } from '@/lib/firebase';
+import { functions } from '@/lib/firebase';
 
-export type SubscriptionStatus = 'trial' | 'active' | 'past_due' | 'canceled' | 'expired';
-export type SubscriptionSource = 'trial' | 'tranzila' | 'apple_iap' | 'google_play' | 'promo';
-
-export interface UserSubscription {
-  uid: string;
-  planId: string;
-  planName: string;
-  status: SubscriptionStatus;
-  source: SubscriptionSource;
-  trialStartedAt?: string;
-  trialEndsAt?: string;
-  currentPeriodEnd?: string;
-  autoRenew: boolean;
-  price: number;
-  currency: string;
-  providerSubscriptionId?: string | null;
-  lastPaymentOrderId?: string | null;
-  lastPaymentDate?: string;
-  lastPaymentAmount?: number;
-  paymentMethodMask?: string | null;
-  cardExpiry?: string | null;
-  cardBrand?: string | null;
-  failedAttemptsCount?: number;
-  pastDueGraceEnd?: string | null;
-  canceledAt?: string;
-  cancellationReason?: string;
-  createdAt: string;
-  updatedAt: string;
-  isEntitled?: boolean;
-}
+export type { SubscriptionStatus, SubscriptionSource, UserSubscription } from '@/types/subscription';
+import type { UserSubscription } from '@/types/subscription';
 
 export interface PlanConfig {
   id: string;

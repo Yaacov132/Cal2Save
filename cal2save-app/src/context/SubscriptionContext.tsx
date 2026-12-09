@@ -1,8 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { subscriptionRepo } from '@/data/repos/subscriptionRepo';
+import { startSubscriptionFeed } from '@/data/subscriptionFeed';
 import { useAuth } from '@/context/AuthContext';
 import { 
   UserSubscription, 
@@ -51,7 +51,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     }
   }, [user?.uid]);
 
-  // Real-time Firestore listener on user's subscription doc
+  // Real-time listener on the user's subscription (backend chosen by subscriptionRepo; Firestore today)
   useEffect(() => {
     if (authLoading) return;
 
@@ -61,38 +61,11 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const subDocRef = doc(db, 'subscriptions', user.uid);
-
-    const unsubscribe = onSnapshot(
-      subDocRef,
-      (docSnap) => {
-        if (docSnap.exists()) {
-          const data = docSnap.data() as UserSubscription;
-          setSubscription(data);
-          setLoading(false);
-        } else {
-          // Document does not exist yet -> initialize 45-day trial on server
-          fetchServerSubscriptionStatus().then((initSub) => {
-            if (initSub) {
-              setSubscription(initSub);
-            }
-            setLoading(false);
-          });
-        }
-      },
-      (error) => {
-        console.warn('Subscription listener error:', error);
-        // Fallback to server callable function
-        fetchServerSubscriptionStatus().then((initSub) => {
-          if (initSub) {
-            setSubscription(initSub);
-          }
-          setLoading(false);
-        });
-      }
-    );
-
-    return () => unsubscribe();
+    return startSubscriptionFeed(subscriptionRepo(), user.uid, {
+      setSubscription,
+      setLoading,
+      fetchServerSubscriptionStatus,
+    });
   }, [user?.uid, authLoading]);
 
   // Listen to Capacitor native app resume & deep links (e.g. returning from Tranzila web checkout)

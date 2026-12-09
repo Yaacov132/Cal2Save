@@ -4,8 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Menu, ShoppingBag, Clock, Plus, Lock, Unlock, CheckCircle, Trash2, Sparkles, HeartHandshake } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { userDataRepo } from '@/data/repos/userDataRepo';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
 import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
@@ -62,9 +61,8 @@ export default function WishlistPage() {
 
     // 3. Sync authoritative data from Firestore if logged in
     if (activeUid) {
-      const wishDocRef = doc(db, 'users', activeUid, 'data', 'wishlist');
-      getDoc(wishDocRef)
-        .then(snap => {
+      userDataRepo().read(activeUid, 'wishlist')
+        .then(stored => {
           // Never let an older (or missing) cloud copy wipe a newer edit that is only on this device
           let localCopy: any = null;
           try {
@@ -72,14 +70,14 @@ export default function WishlistPage() {
             localCopy = raw ? JSON.parse(raw) : null;
           } catch {}
           const timeOf = (v: any) => (typeof v === 'string' ? Date.parse(v) || 0 : 0);
-          const cloudTime = snap.exists() ? timeOf(snap.data()?.updatedAt) : 0;
+          const cloudTime = stored ? timeOf(stored.updatedAt) : 0;
           if (localCopy && Array.isArray(localCopy.items) && timeOf(localCopy.updatedAt) > cloudTime
-            && (snap.exists() || localCopy.items.length > 0)) {
-            setDoc(wishDocRef, localCopy, { merge: true }).catch(err => console.warn('Wishlist Firestore re-sync notice:', err));
+            && (stored || localCopy.items.length > 0)) {
+            userDataRepo().write(activeUid, 'wishlist', localCopy, { merge: true }).catch(err => console.warn('Wishlist Firestore re-sync notice:', err));
             return;
           }
-          if (snap.exists()) {
-            const data = snap.data();
+          if (stored) {
+            const data = stored;
             const validItems = (data.items || []).filter(
               (i: WishlistItem) => !['1', '2', '3'].includes(i.id) && !i.name.includes('אוזניות סוני')
             );
@@ -120,8 +118,7 @@ export default function WishlistPage() {
     }
 
     if (activeUid) {
-      const wishDocRef = doc(db, 'users', activeUid, 'data', 'wishlist');
-      const write = setDoc(wishDocRef, payload, { merge: true });
+      const write = userDataRepo().write(activeUid, 'wishlist', payload, { merge: true });
       write.catch(err => {
         console.warn('Wishlist Firestore save error:', err);
       });

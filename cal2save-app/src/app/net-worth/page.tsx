@@ -39,8 +39,7 @@ import {
 } from 'lucide-react';
 import { useSidebar } from '@/context/SidebarContext';
 import { useAuth } from '@/context/AuthContext';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { userDataRepo } from '@/data/repos/userDataRepo';
 import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
 import Logo from '@/components/Logo';
 import UnifiedHeader from '@/components/UnifiedHeader';
@@ -238,8 +237,7 @@ export default function StockPortfolioPage() {
       const waiting = pendingAckRef.current;
       pendingAckRef.current = [];
       try {
-        const portDocRef = doc(db, 'users', activeUid, 'data', 'portfolio');
-        await setDoc(portDocRef, payload, { merge: true });
+        await userDataRepo().write(activeUid, 'portfolio', payload, { merge: true });
         waiting.forEach(w => w.resolve());
       } catch (e) {
         console.warn('Portfolio Firestore sync notice:', e);
@@ -299,9 +297,8 @@ export default function StockPortfolioPage() {
     }
 
     // 2. Load authoritative data from Firestore
-    const portDocRef = doc(db, 'users', activeUid, 'data', 'portfolio');
-    getDoc(portDocRef)
-      .then(snap => {
+    userDataRepo().read(activeUid, 'portfolio')
+      .then(stored => {
         // A newer edit that only reached this device (e.g. app closed within the save delay) wins
         let localCopy: any = null;
         try {
@@ -309,15 +306,15 @@ export default function StockPortfolioPage() {
           localCopy = cachedRaw ? JSON.parse(cachedRaw) : null;
         } catch {}
         const timeOf = (v: any) => (typeof v === 'string' ? Date.parse(v) || 0 : 0);
-        const cloudTime = snap.exists() ? timeOf(snap.data()?.updatedAt) : 0;
+        const cloudTime = stored ? timeOf(stored.updatedAt) : 0;
         if (localCopy && timeOf(localCopy.updatedAt) > cloudTime) {
           const localCleaned = cleanPortfolioData(localCopy);
-          setDoc(portDocRef, { ...localCleaned, userId: activeUid, updatedAt: localCopy.updatedAt }, { merge: true })
+          userDataRepo().write(activeUid, 'portfolio', { ...localCleaned, userId: activeUid, updatedAt: localCopy.updatedAt }, { merge: true })
             .catch(err => console.warn('Portfolio Firestore re-sync notice:', err));
           return;
         }
-        if (snap.exists()) {
-          const raw = snap.data();
+        if (stored) {
+          const raw = stored;
           const cleaned = cleanPortfolioData(raw);
           setSnapshots(cleaned.snapshots);
           setDeposits(cleaned.deposits);
@@ -331,7 +328,7 @@ export default function StockPortfolioPage() {
         } else {
           // New user: create clean empty state in Firestore
           const empty = { snapshots: [], deposits: [], positions: [], userId: activeUid, updatedAt: new Date().toISOString() };
-          setDoc(portDocRef, empty).catch(() => {});
+          userDataRepo().write(activeUid, 'portfolio', empty).catch(() => {});
           if (typeof window !== 'undefined') {
             localStorage.setItem(userStorageKey, JSON.stringify(empty));
           }

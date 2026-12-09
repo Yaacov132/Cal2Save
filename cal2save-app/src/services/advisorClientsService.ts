@@ -2,8 +2,8 @@
  * Advisor Clients Management Service for Cal2Save Pro
  */
 
-import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, onSnapshot, writeBatch, deleteDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { advisorRepo } from '@/data/repos/advisorRepo';
+import { profileRepo } from '@/data/repos/profileRepo';
 import { normalizeAdvisorCode, generateAdvisorCode, isUsableAdvisorCode } from '@/lib/advisorCode';
 import { 
   findAdvisorByCode, 
@@ -282,9 +282,9 @@ export async function lookupAdvisorByCode(code: string): Promise<AdvisorProfile 
   // 1. Try Firestore /advisors/{advisorCode} for each candidate
   for (const candidate of candidateCodes) {
     try {
-      const snap = await getDoc(doc(db, 'advisors', candidate));
-      if (snap.exists()) {
-        return mapAdvisorSnap(snap.id, candidate, snap.data());
+      const entry = await advisorRepo().getDirectoryEntry(candidate);
+      if (entry) {
+        return mapAdvisorSnap(entry.id, candidate, entry.data);
       }
     } catch (err: any) {
       if (err?.code === 'permission-denied' || err?.code === 'unauthenticated') {
@@ -421,12 +421,12 @@ export async function linkClientToAdvisor(
   // the rules let the client clear advisorNotes only when re-activating an inactive link.
   const writePayload: Record<string, any> = { ...linkPayload };
   try {
-    const existing = await getDoc(doc(db, 'advisor_links', linkId));
-    if (existing.exists() && existing.data()?.active === true) delete writePayload.advisorNotes;
+    const existing = await advisorRepo().getLink(linkId);
+    if (existing && existing.active === true) delete writePayload.advisorNotes;
   } catch {}
 
   try {
-    await setDoc(doc(db, 'advisor_links', linkId), writePayload, { merge: true });
+    await advisorRepo().mergeLink(linkId, writePayload);
   } catch (err) {
     console.error('Firestore advisor link write failed:', err);
     return { success: false, error: describeFirestoreError(err) };
@@ -434,7 +434,7 @@ export async function linkClientToAdvisor(
 
   // 2. Summary on the client's own profile (nice to have; never blocks the link)
   try {
-    await setDoc(doc(db, 'users', clientUid), {
+    await profileRepo().write(clientUid, {
       advisorLink: {
         advisorUid: advisorTargetUid,
         advisorCode: advisor.advisorCode,
@@ -475,12 +475,8 @@ export async function unlinkClientFromAdvisor(
   const linkIds = new Set<string>();
   if (advisorUid) linkIds.add(`${advisorUid}_${clientUid}`);
   try {
-    const snap = await getDocs(query(
-      collection(db, 'advisor_links'),
-      where('clientUid', '==', clientUid),
-      where('active', '==', true)
-    ));
-    snap.forEach(d => linkIds.add(d.id));
+    const items = await advisorRepo().listActiveLinksForClient(clientUid);
+    items.forEach(d => linkIds.add(d.id));
   } catch (err) {
     console.warn('Unlink: active links query notice:', err);
   }
@@ -489,7 +485,7 @@ export async function unlinkClientFromAdvisor(
   }
   for (const linkId of Array.from(linkIds)) {
     try {
-      await withWriteTimeout(updateDoc(doc(db, 'advisor_links', linkId), { active: false, unlinkedAt }));
+      await withWriteTimeout(advisorRepo().updateLink(linkId, { active: false, unlinkedAt }));
     } catch (err: any) {
       // A doc that does not exist (e.g. a stale cached advisorUid) is not an error
       if (err?.code === 'not-found') continue;
@@ -503,7 +499,7 @@ export async function unlinkClientFromAdvisor(
     localStorage.removeItem(C2S_CLIENT_ADVISOR_LINK_KEY);
   }
   try {
-    await setDoc(doc(db, 'users', clientUid), {
+    await profileRepo().write(clientUid, {
       advisorLink: { active: false, unlinkedAt }
     }, { merge: true });
   } catch (err) {
@@ -520,7 +516,7 @@ export async function unlinkClientFromAdvisor(
  */
 export async function removeClientFromAdvisor(linkId: string): Promise<void> {
   const now = new Date().toISOString();
-  await withWriteTimeout(updateDoc(doc(db, 'advisor_links', linkId), {
+  await withWriteTimeout(advisorRepo().updateLink(linkId, {
     active: false,
     unlinkedAt: now,
     updatedAt: now
@@ -545,14 +541,9 @@ export async function getActiveClientAdvisorLink(clientUid: string): Promise<any
   // Server first, so a link that never reached Firestore (or was removed) is not shown as active
   if (clientUid) {
     try {
-      const q = query(
-        collection(db, 'advisor_links'),
-        where('clientUid', '==', clientUid),
-        where('active', '==', true)
-      );
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        const linkData = snap.docs[0].data();
+      const items = await advisorRepo().listActiveLinksForClient(clientUid);
+      if (items.length > 0) {
+        const linkData = items[0].data;
         localStorage.setItem(C2S_CLIENT_ADVISOR_LINK_KEY, JSON.stringify(linkData));
         return linkData;
       }
@@ -620,16 +611,11 @@ export async function getAdvisorClients(advisorUid?: string): Promise<AdvisorCli
 
     if (advisorUid) {
       try {
-        const q = query(
-          collection(db, 'advisor_links'), 
-          where('advisorUid', '==', advisorUid),
-          where('active', '==', true)
-        );
-        const snap = await getDocs(q);
-        if (!snap.empty) {
+        const items = await advisorRepo().listActiveLinksForAdvisor(advisorUid);
+        if (items.length > 0) {
           const cloudClients: AdvisorClientSummary[] = [];
-          snap.forEach(docSnap => {
-            cloudClients.push(mapAdvisorLinkToClient(docSnap.id, docSnap.data()));
+          items.forEach(item => {
+            cloudClients.push(mapAdvisorLinkToClient(item.id, item.data));
           });
           if (cloudClients.length > 0) {
             // Real linked clients replace the demo families
@@ -693,7 +679,7 @@ export async function updateAdvisorClientNote(clientId: string, note: string, sy
 
   if (syncToCloud) {
     const now = new Date().toISOString();
-    await withWriteTimeout(updateDoc(doc(db, 'advisor_links', clientId), {
+    await withWriteTimeout(advisorRepo().updateLink(clientId, {
       advisorNotes: cleanNote,
       advisorNotesUpdatedAt: now,
       advisorActivityAt: now,
@@ -956,7 +942,7 @@ async function doSyncClientSnapshotToAdvisor(
     const summarySig = hashString(JSON.stringify(summary));
     const prevSummary = lastSummarySync.get(linkId);
     if (!prevSummary || prevSummary.sig !== summarySig || Date.now() - prevSummary.at > SUMMARY_HEARTBEAT_MS) {
-      await updateDoc(doc(db, 'advisor_links', linkId), {
+      await advisorRepo().updateLink(linkId, {
         ...summary,
         lastSyncAt: new Date().toISOString()
       });
@@ -967,12 +953,12 @@ async function doSyncClientSnapshotToAdvisor(
     let known = syncedMonthSigs.get(linkId);
     if (!known) {
       known = new Map<string, string>();
-      const existing = await getDocs(collection(db, 'advisor_links', linkId, 'months'));
-      existing.forEach(d => known!.set(d.id, String(d.data().sig || '')));
+      const existing = await advisorRepo().listMonths(linkId);
+      existing.forEach(d => known!.set(d.id, String(d.data.sig || '')));
       syncedMonthSigs.set(linkId, known);
     }
 
-    const batch = writeBatch(db);
+    const toSet: Array<{ month: string; data: Record<string, unknown> }> = [];
     let ops = 0;
     const written: [string, string][] = [];
     const removed: string[] = [];
@@ -981,24 +967,19 @@ async function doSyncClientSnapshotToAdvisor(
       const data = buildClientMonthData(month, byMonth.get(month) || [], totalBudgetLimit, budgets);
       const sig = hashString(JSON.stringify(data));
       if (known.get(month) === sig) continue;
-      batch.set(doc(db, 'advisor_links', linkId, 'months', month), {
-        ...data,
-        sig,
-        updatedAt: new Date().toISOString()
-      });
+      toSet.push({ month, data: { ...data, sig, updatedAt: new Date().toISOString() } });
       written.push([month, sig]);
       ops++;
     }
     for (const month of Array.from(known.keys())) {
       if (!sharedSet.has(month)) {
-        batch.delete(doc(db, 'advisor_links', linkId, 'months', month));
         removed.push(month);
         ops++;
       }
     }
 
     if (ops > 0) {
-      await batch.commit();
+      await advisorRepo().commitMonths(linkId, toSet, removed);
       written.forEach(([m, s]) => known!.set(m, s));
       removed.forEach(m => known!.delete(m));
     }
@@ -1012,18 +993,13 @@ export function subscribeAdvisorClients(
   advisorUid: string,
   onChange: (clients: AdvisorClientSummary[]) => void
 ): () => void {
-  const q = query(
-    collection(db, 'advisor_links'),
-    where('advisorUid', '==', advisorUid),
-    where('active', '==', true)
-  );
-  return onSnapshot(q, snap => {
-    if (snap.empty) {
+  return advisorRepo().subscribeActiveLinksForAdvisor(advisorUid, items => {
+    if (items.length === 0) {
       getAdvisorClients().then(onChange);
       return;
     }
     const list: AdvisorClientSummary[] = [];
-    snap.forEach(docSnap => list.push(mapAdvisorLinkToClient(docSnap.id, docSnap.data())));
+    items.forEach(item => list.push(mapAdvisorLinkToClient(item.id, item.data)));
     onChange(list);
   }, err => {
     console.warn('Advisor clients listener notice:', err);
@@ -1036,9 +1012,9 @@ export function subscribeClientMonths(
   linkId: string,
   onChange: (months: Record<string, AdvisorClientMonth>) => void
 ): () => void {
-  return onSnapshot(collection(db, 'advisor_links', linkId, 'months'), snap => {
+  return advisorRepo().subscribeMonths(linkId, items => {
     const months: Record<string, AdvisorClientMonth> = {};
-    snap.forEach(d => { months[d.id] = { ...(d.data() as AdvisorClientMonth), month: d.id }; });
+    items.forEach(d => { months[d.id] = { ...(d.data as AdvisorClientMonth), month: d.id }; });
     onChange(months);
   }, err => {
     console.warn('Client months listener notice:', err);
@@ -1142,9 +1118,9 @@ export function subscribeAdvisorTasks(
   onChange: (tasks: AdvisorTask[]) => void,
   onError?: (err: any) => void
 ): () => void {
-  return onSnapshot(collection(db, 'advisor_links', linkId, 'tasks'), snap => {
+  return advisorRepo().subscribeTasks(linkId, items => {
     const list: AdvisorTask[] = [];
-    snap.forEach(d => list.push(mapTask(d.id, d.data())));
+    items.forEach(d => list.push(mapTask(d.id, d.data)));
     const rank: Record<AdvisorTaskStatus, number> = { in_progress: 0, open: 1, done: 2 };
     list.sort((a, b) =>
       rank[a.status] - rank[b.status]
@@ -1161,26 +1137,23 @@ export function subscribeAdvisorTasks(
 export async function createAdvisorTask(linkId: string, input: AdvisorTaskInput): Promise<void> {
   const clean = cleanTaskInput(input);
   const now = new Date().toISOString();
-  const batch = writeBatch(db);
-  const ref = doc(collection(db, 'advisor_links', linkId, 'tasks'));
-  batch.set(ref, { ...clean, status: 'open', progressNote: '', createdAt: now, updatedAt: now });
-  batch.update(doc(db, 'advisor_links', linkId), { advisorActivityAt: now });
-  await withWriteTimeout(batch.commit());
+  await withWriteTimeout(advisorRepo().createTask(
+    linkId,
+    { ...clean, status: 'open', progressNote: '', createdAt: now, updatedAt: now },
+    { advisorActivityAt: now }
+  ));
 }
 
 /** Advisor: edit a task's content (never its status/progress) */
 export async function updateAdvisorTask(linkId: string, taskId: string, input: AdvisorTaskInput): Promise<void> {
   const clean = cleanTaskInput(input);
   const now = new Date().toISOString();
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'advisor_links', linkId, 'tasks', taskId), { ...clean, updatedAt: now });
-  batch.update(doc(db, 'advisor_links', linkId), { advisorActivityAt: now });
-  await withWriteTimeout(batch.commit());
+  await withWriteTimeout(advisorRepo().updateTask(linkId, taskId, { ...clean, updatedAt: now }, { advisorActivityAt: now }));
 }
 
 /** Advisor: delete a task */
 export async function deleteAdvisorTask(linkId: string, taskId: string): Promise<void> {
-  await withWriteTimeout(deleteDoc(doc(db, 'advisor_links', linkId, 'tasks', taskId)));
+  await withWriteTimeout(advisorRepo().deleteTask(linkId, taskId));
 }
 
 /** Client: update progress on a task (status + optional short note) */
@@ -1190,7 +1163,7 @@ export async function updateAdvisorTaskProgress(
   status: AdvisorTaskStatus,
   progressNote: string
 ): Promise<void> {
-  await withWriteTimeout(updateDoc(doc(db, 'advisor_links', linkId, 'tasks', taskId), {
+  await withWriteTimeout(advisorRepo().updateTaskFields(linkId, taskId, {
     status,
     progressNote: (progressNote || '').trim().slice(0, ADVISOR_TASK_LIMITS.progressNote),
     statusUpdatedAt: new Date().toISOString()
@@ -1208,15 +1181,10 @@ export function subscribeClientActiveLink(
   onChange: (link: (Record<string, any> & { linkId: string }) | null) => void,
   onError?: (err: any) => void
 ): () => void {
-  const q = query(
-    collection(db, 'advisor_links'),
-    where('clientUid', '==', clientUid),
-    where('active', '==', true)
-  );
-  return onSnapshot(q, snap => {
-    if (snap.empty) { onChange(null); return; }
-    const d = snap.docs[0];
-    onChange({ ...d.data(), linkId: d.id });
+  return advisorRepo().subscribeActiveLinksForClient(clientUid, items => {
+    if (items.length === 0) { onChange(null); return; }
+    const d = items[0];
+    onChange({ ...d.data, linkId: d.id });
   }, err => {
     console.warn('Client advisor link listener notice:', err);
     onError?.(err);
@@ -1239,5 +1207,5 @@ export function hasUnreadAdvisorActivity(link: Record<string, any> | null | unde
 export async function markAdvisorActivitySeen(linkId: string, advisorActivityAt?: string): Promise<void> {
   const now = new Date().toISOString();
   const seen = advisorActivityAt && advisorActivityAt > now ? advisorActivityAt : now;
-  await withWriteTimeout(updateDoc(doc(db, 'advisor_links', linkId), { clientSeenAdvisorAt: seen }));
+  await withWriteTimeout(advisorRepo().updateLink(linkId, { clientSeenAdvisorAt: seen }));
 }

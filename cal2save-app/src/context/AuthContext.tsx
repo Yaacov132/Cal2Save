@@ -28,6 +28,9 @@ import {
   ConfirmationResult
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { profileRepo } from '@/data/repos/profileRepo';
+import { financesRepo } from '@/data/repos/financesRepo';
+import { advisorRepo } from '@/data/repos/advisorRepo';
 import { auth, db, functions } from '@/lib/firebase';
 import { httpsCallable } from 'firebase/functions';
 import { markNewSignup, deleteCustomerProfile } from '@/lib/customerProfile';
@@ -216,21 +219,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const resolveCode = async (): Promise<string> => {
       const current = buildDefaultAdvisorCode(profile);
       if (current) {
-        const snap = await getDoc(doc(db, 'advisors', current));
-        const owner = snap.exists() ? snap.data()?.advisorUid : undefined;
+        const entry = await advisorRepo().getDirectoryEntry(current);
+        const owner = entry ? entry.data?.advisorUid : undefined;
         if (!owner || owner === profile.uid) return current;
       }
       for (let attempt = 0; attempt < 8; attempt++) {
         const candidate = generateAdvisorCode();
-        const snap = await getDoc(doc(db, 'advisors', candidate));
-        if (!snap.exists()) return candidate;
+        const entry = await advisorRepo().getDirectoryEntry(candidate);
+        if (!entry) return candidate;
       }
       throw new Error('Could not reserve a unique advisor code');
     };
 
     const writeEntry = async (): Promise<string> => {
       const targetCode = await resolveCode();
-      await setDoc(doc(db, 'advisors', targetCode), {
+      await advisorRepo().saveDirectoryEntry(targetCode, {
         advisorCode: targetCode,
         advisorUid: profile.uid,
         name: safeName,
@@ -238,10 +241,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: safeEmail,
         phone: safePhone,
         updatedAt: new Date().toISOString()
-      }, { merge: true });
+      });
 
       if (targetCode !== profile.advisorCode) {
-        await setDoc(doc(db, 'users', profile.uid), { advisorCode: targetCode }, { merge: true });
+        await profileRepo().write(profile.uid, { advisorCode: targetCode }, { merge: true });
       }
       return targetCode;
     };
@@ -271,13 +274,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     defaultDisplayName: string,
     fallbackUsernamePrefix: string
   ): Promise<UserProfile> => {
-    const userDocRef = doc(db, 'users', fbUser.uid);
     let profileData: UserProfile;
 
     try {
-      const snap = await getDoc(userDocRef);
-      if (snap.exists()) {
-        const existingData = snap.data();
+      const stored = await profileRepo().read(fbUser.uid);
+      if (stored) {
+        const existingData = stored;
         profileData = {
           ...existingData,
           uid: fbUser.uid,
@@ -288,7 +290,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           phoneVerified: Boolean(fbUser.phoneNumber) || Boolean(existingData.phoneVerified),
           lastLoginAt: new Date().toISOString()
         } as UserProfile;
-        await setDoc(userDocRef, { lastLoginAt: new Date().toISOString(), emailVerified: fbUser.emailVerified }, { merge: true });
+        await profileRepo().write(fbUser.uid, { lastLoginAt: new Date().toISOString(), emailVerified: fbUser.emailVerified }, { merge: true });
       } else {
         const rawName = fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : fallbackUsernamePrefix);
         // Never reuse a username that already belongs to another account
@@ -317,7 +319,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
-        await setDoc(userDocRef, profileData, { merge: true });
+        await profileRepo().write(fbUser.uid, profileData, { merge: true });
         // Brand-new social account -> show the "get to know you" step once
         markNewSignup(fbUser.uid);
 
@@ -453,7 +455,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           // 2. Synchronize profile with Firestore in the background with a 3.5s timeout
           // so slow/weak cellular connections NEVER block or freeze the app launch!
-          const profileDocRef = doc(db, 'users', fbUser.uid);
           const syncFirestoreProfile = async () => {
             try {
               if (typeof window !== 'undefined' && window.location.search.includes('verified=true')) {
@@ -463,9 +464,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const timeoutPromise = new Promise<never>((_, reject) =>
                 setTimeout(() => reject(new Error('Firestore profile sync timeout')), 3500)
               );
-              const snap = await Promise.race([getDoc(profileDocRef), timeoutPromise]);
-              if (snap && snap.exists()) {
-                const snapData = snap.data();
+              const stored = await Promise.race([profileRepo().read(fbUser.uid), timeoutPromise]);
+              if (stored) {
+                const snapData = stored;
                 profileData = {
                   ...profileData,
                   ...snapData,
@@ -473,11 +474,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   phoneVerified: Boolean(fbUser.phoneNumber) || Boolean(snapData.phoneVerified)
                 } as UserProfile;
                 if (currentEmailVerified && !snapData.emailVerified) {
-                  setDoc(profileDocRef, { emailVerified: true }, { merge: true }).catch(() => {});
+                  profileRepo().write(fbUser.uid, { emailVerified: true }, { merge: true }).catch(() => {});
                 }
               } else {
                 profileData.emailVerified = currentEmailVerified;
-                setDoc(profileDocRef, profileData, { merge: true }).catch(() => {});
+                profileRepo().write(fbUser.uid, profileData, { merge: true }).catch(() => {});
               }
               if (profileData.isAdvisor) {
                 profileData = await syncAdvisorDirectoryEntry(profileData);
@@ -652,7 +653,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const profileForFirestore = Object.fromEntries(
           Object.entries(newProfile).filter(([, v]) => v !== undefined)
         );
-        await setDoc(doc(db, 'users', cred.user.uid), profileForFirestore);
+        await profileRepo().write(cred.user.uid, profileForFirestore);
       } catch (err) {
         console.warn('Firestore doc set notice:', err);
       }
@@ -757,7 +758,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const cred = await signInWithEmailAndPassword(auth, targetEmail, pass);
       setFirebaseUser(cred.user);
 
-      const profileDocRef = doc(db, 'users', cred.user.uid);
       let profileData: UserProfile = {
         uid: cred.user.uid,
         email: cred.user.email || targetEmail,
@@ -771,12 +771,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
 
       try {
-        const snap = await getDoc(profileDocRef);
-        if (snap.exists()) {
-          profileData = { ...profileData, ...snap.data(), emailVerified: cred.user.emailVerified } as UserProfile;
-          await setDoc(profileDocRef, { lastLoginAt: new Date().toISOString(), emailVerified: cred.user.emailVerified }, { merge: true });
+        const stored = await profileRepo().read(cred.user.uid);
+        if (stored) {
+          profileData = { ...profileData, ...stored, emailVerified: cred.user.emailVerified } as UserProfile;
+          await profileRepo().write(cred.user.uid, { lastLoginAt: new Date().toISOString(), emailVerified: cred.user.emailVerified }, { merge: true });
         } else {
-          await setDoc(profileDocRef, profileData);
+          await profileRepo().write(cred.user.uid, profileData);
         }
       } catch (e) {
         console.warn('Firestore profile sync on login:', e);
@@ -1094,7 +1094,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (targetUser.phoneNumber === normalizedPhone) {
       try {
-        await setDoc(doc(db, 'users', targetUser.uid), {
+        await profileRepo().write(targetUser.uid, {
           phone: normalizedPhone,
           phoneVerified: true,
           updatedAt: new Date().toISOString()
@@ -1140,7 +1140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       confirmationResultRef.current = confirmation;
 
       try {
-        await setDoc(doc(db, 'users', targetUser.uid), {
+        await profileRepo().write(targetUser.uid, {
           phone: normalizedPhone,
           updatedAt: new Date().toISOString()
         }, { merge: true });
@@ -1226,7 +1226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const verifiedPhone = cred.user.phoneNumber || user?.phone || undefined;
       try {
-        await setDoc(doc(db, 'users', cred.user.uid), {
+        await profileRepo().write(cred.user.uid, {
           ...(verifiedPhone ? { phone: verifiedPhone } : {}),
           phoneVerified: true,
           updatedAt: new Date().toISOString()
@@ -1315,7 +1315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const updated: UserProfile = { ...user, displayName: trimmed };
       try {
-        await setDoc(doc(db, 'users', user.uid), { displayName: trimmed }, { merge: true });
+        await profileRepo().write(user.uid, { displayName: trimmed }, { merge: true });
       } catch (e) {
         console.warn(e);
       }
@@ -1359,7 +1359,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (options.isAdvisor) {
           // Reserve the code first, then save the profile with the code that was actually reserved
           const syncedProfile = await syncAdvisorDirectoryEntry(updated);
-          await setDoc(doc(db, 'users', user.uid), {
+          await profileRepo().write(user.uid, {
             role: cleanRole,
             isAdvisor: true,
             advisorFirm: advisorFirmName,
@@ -1370,7 +1370,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             saveUserSession(syncedProfile);
           }
         } else {
-          await setDoc(doc(db, 'users', user.uid), {
+          await profileRepo().write(user.uid, {
             role: cleanRole,
             isAdvisor: false,
             advisorFirm: null,
@@ -1462,7 +1462,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (becameVerified && refreshed.uid) {
           try {
-            await setDoc(doc(db, 'users', refreshed.uid), { emailVerified: true }, { merge: true });
+            await profileRepo().write(refreshed.uid, { emailVerified: true }, { merge: true });
           } catch (err) {
             console.warn('Failed to update emailVerified in Firestore:', err);
           }
@@ -1544,7 +1544,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Step B: Delete Firestore user data
         try {
           // 1. Delete user finances document
-          await deleteDoc(doc(db, 'users', currentUid, 'data', 'finances'));
+          await financesRepo().deleteFinances(currentUid);
         } catch (e) {
           console.warn('Delete finances doc notice:', e);
         }
@@ -1554,7 +1554,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           // 2. Delete user root profile document
-          await deleteDoc(doc(db, 'users', currentUid));
+          await profileRepo().remove(currentUid);
         } catch (e) {
           console.warn('Delete user doc notice:', e);
         }

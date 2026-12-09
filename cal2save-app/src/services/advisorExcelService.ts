@@ -314,10 +314,10 @@ export async function registerAdvisorTemplateFile(
 
   // Sync to Firestore /advisors/{cleanCode}
   try {
-    const { doc, setDoc } = await import('firebase/firestore');
-    const { db, auth } = await import('@/lib/firebase');
+    const { advisorRepo } = await import('@/data/repos/advisorRepo');
+    const { auth } = await import('@/lib/firebase');
     const currentUid = auth.currentUser?.uid;
-    await setDoc(doc(db, 'advisors', cleanCode), {
+    await advisorRepo().saveDirectoryEntry(cleanCode, {
       advisorCode: cleanCode,
       ...(currentUid ? { advisorUid: currentUid } : {}),
       name: profile.name,
@@ -329,7 +329,7 @@ export async function registerAdvisorTemplateFile(
       dataSheetName: profile.dataSheetName,
       summarySheetName: profile.summarySheetName,
       updatedAt: new Date().toISOString()
-    }, { merge: true });
+    });
   } catch (cloudErr) {
     console.warn('Notice saving advisor template metadata to cloud:', cloudErr);
   }

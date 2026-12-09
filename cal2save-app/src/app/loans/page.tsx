@@ -22,8 +22,7 @@ import {
 import * as XLSX from 'xlsx';
 import { useApp } from '@/context/TransactionContext';
 import { useAuth } from '@/context/AuthContext';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { userDataRepo } from '@/data/repos/userDataRepo';
 import { analyzeFinancialDocumentSecure } from '@/lib/aiDocumentClient';
 import { useSaveConfirmation } from '@/hooks/useSaveConfirmation';
 
@@ -136,11 +135,10 @@ export default function LoansPage() {
 
     // 3. Sync from Firestore if authenticated
     if (activeUid) {
-      const mortDocRef = doc(db, 'users', activeUid, 'data', 'mortgage');
-      getDoc(mortDocRef)
-        .then(snap => {
-          if (snap.exists()) {
-            const data = snap.data() as LoanData;
+      userDataRepo().read(activeUid, 'mortgage')
+        .then(stored => {
+          if (stored) {
+            const data = stored as unknown as LoanData;
             let localCopy: any = null;
             try {
               const raw = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
@@ -150,7 +148,7 @@ export default function LoansPage() {
             if (localCopy && localCopy.totalRemainingBalance && !localCopy.isDemo
               && timeOf(localCopy.updatedAt) > timeOf((data as any)?.updatedAt)) {
               // The device holds a newer edit that never reached the cloud: keep it and push it
-              setDoc(mortDocRef, { ...localCopy, userId: activeUid }, { merge: true })
+              userDataRepo().write(activeUid, 'mortgage', { ...localCopy, userId: activeUid }, { merge: true })
                 .catch(err => console.warn('Mortgage Firestore re-sync error:', err));
               return;
             }
@@ -186,8 +184,7 @@ export default function LoansPage() {
     }
 
     if (activeUid) {
-      const mortDocRef = doc(db, 'users', activeUid, 'data', 'mortgage');
-      const write = setDoc(mortDocRef, { ...data, userId: activeUid }, { merge: true });
+      const write = userDataRepo().write(activeUid, 'mortgage', { ...data, userId: activeUid }, { merge: true });
       write.catch(err => console.warn('Mortgage Firestore save error:', err));
       return write;
     }
@@ -367,7 +364,7 @@ export default function LoansPage() {
         localStorage.removeItem('c2s_mortgage_data');
       }
       if (activeUid) {
-        const write = deleteDoc(doc(db, 'users', activeUid, 'data', 'mortgage'));
+        const write = userDataRepo().remove(activeUid, 'mortgage');
         write.catch(() => {});
         confirmSave({ title: 'נתוני המשכנתא נמחקו', write });
       }

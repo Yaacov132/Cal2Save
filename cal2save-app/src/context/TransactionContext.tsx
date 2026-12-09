@@ -1,14 +1,12 @@
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useRef, useMemo } from 'react';
-import { doc, getDoc, setDoc, collection, query, where, onSnapshot, deleteDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { financesRepo } from '@/data/repos/financesRepo';
 import { useAuth } from '@/context/AuthContext';
 import { detectCategoryForMerchant, extractMerchantKeywords } from '@/lib/merchantCategorizer';
 import { syncSingleTransaction, getGSheetSettings } from '@/services/googleSheetsSyncService';
 import { syncClientSnapshotToAdvisor } from '@/services/advisorClientsService';
 import {
-  FINANCES_LISTENER_OPTIONS,
   buildTripExpenseFields,
   deriveTripExpenses,
   mergeTripsOnLoad,
@@ -590,8 +588,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     if (activeUid) {
       try {
-        const financeDocRef = doc(db, 'users', activeUid, 'data', 'finances');
-        await setDoc(financeDocRef, {
+        await financesRepo().writeFinances(activeUid, {
           transactions: [],
           shifts: [],
           goals: [],
@@ -699,18 +696,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localRestoredRef.current = true;
 
     // Step 2: Fetch and live-sync with Firestore cloud database
-    const financeDocRef = doc(db, 'users', activeUid, 'data', 'finances');
     let unsubscribeFinances: (() => void) | null = null;
 
     try {
       // includeMetadataChanges: with the persistent cache, a returning user's first snapshot comes from cache.
       // If the server copy is identical, the cache -> server switch is metadata-only and was never delivered,
       // so the app never knew the server had answered and never saved anything (vanishing trip expenses).
-      unsubscribeFinances = onSnapshot(financeDocRef, FINANCES_LISTENER_OPTIONS, (snap) => {
-        const isFromCache = snap.metadata.fromCache;
+      unsubscribeFinances = financesRepo().subscribeFinances(activeUid, (snap) => {
+        const isFromCache = snap.fromCache;
         // Echo of our own pending write: nothing new to merge
-        if (snap.metadata.hasPendingWrites && !isInitialLoadRef.current) return;
-        if (!snap.exists()) {
+        if (snap.hasPendingWrites && !isInitialLoadRef.current) return;
+        if (!snap.exists) {
           if (isFromCache) return;
           hasServerSnapshotRef.current = true;
           if (isInitialLoadRef.current) {
@@ -719,7 +715,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               if (cached) {
                 const parsed = JSON.parse(cached);
                 const cleaned = cleanMockData(parsed);
-                setDoc(financeDocRef, stripUndefined({
+                financesRepo().writeFinances(activeUid, stripUndefined({
                   ...cleaned,
                   trips: sanitizeTripsForCloud(cleaned.trips),
                   userId: activeUid,
@@ -737,7 +733,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 customCategories: [],
                 paymentCards: []
               };
-              setDoc(financeDocRef, {
+              financesRepo().writeFinances(activeUid, {
                 ...emptyState,
                 userId: activeUid,
                 updatedAt: new Date().toISOString()
@@ -753,9 +749,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           hasServerSnapshotRef.current = true;
         }
 
-        const cloudData = snap.data();
+        const cloudData = snap.data;
         // A server snapshot without pending local writes is exactly what Firestore has stored
-        if (!isFromCache && !snap.metadata.hasPendingWrites) {
+        if (!isFromCache && !snap.hasPendingWrites) {
           recordCloudConfirmed(cloudData?.transactions);
         }
         let currentLocalParsed: any = null;
@@ -894,7 +890,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               const pushStartedAt = Date.now();
               const pushPayload = { ...mergedPayload, updatedAt: new Date(pushStartedAt).toISOString() };
               setCloudSyncStatus('pending');
-              setDoc(financeDocRef, stripUndefined({ ...pushPayload, trips: sanitizeTripsForCloud(pushPayload.trips), userId: activeUid }), { merge: true })
+              financesRepo().writeFinances(activeUid, stripUndefined({ ...pushPayload, trips: sanitizeTripsForCloud(pushPayload.trips), userId: activeUid }), { merge: true })
                 .then(() => {
                   setCloudSyncStatus('synced');
                   recordCloudConfirmed(pushPayload.transactions);
@@ -979,8 +975,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (activeUid) {
         try {
-          const userDoc = await getDoc(doc(db, 'users', activeUid));
-          const serverToken = userDoc.exists() ? userDoc.data()?.syncToken : null;
+          const serverToken = await financesRepo().getSyncToken(activeUid);
           if (typeof serverToken === 'string' && serverToken.length >= 16) {
             token = serverToken;
           }
@@ -1000,12 +995,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       // Register/ensure active in api_tokens collection for background ingestion
       if (activeUid && token && token.length >= 16) {
-        setDoc(doc(db, 'api_tokens', token), {
-          uid: activeUid,
-          active: true,
-          createdAt: new Date().toISOString()
-        }, { merge: true }).catch(() => {});
-        setDoc(doc(db, 'users', activeUid), { syncToken: token }, { merge: true }).catch(() => {});
+        financesRepo().activateApiToken(token, activeUid).catch(() => {});
+        financesRepo().saveSyncToken(activeUid, token).catch(() => {});
       }
     };
 
@@ -1047,8 +1038,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (typeof window !== 'undefined') {
         safeLocalStorageSet(storageKey, JSON.stringify(payload));
       }
-      const financeDocRef = doc(db, 'users', activeUid, 'data', 'finances');
-      await setDoc(financeDocRef, stripUndefined({ ...payload, trips: sanitizeTripsForCloud(payload.trips), userId: activeUid }), { merge: true });
+      await financesRepo().writeFinances(activeUid, stripUndefined({ ...payload, trips: sanitizeTripsForCloud(payload.trips), userId: activeUid }), { merge: true });
       setIsCloudSynced(true);
       recordCloudConfirmed(payload.transactions);
       recordFinancesAck(flushStartedAt);
@@ -1113,8 +1103,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
       syncTimeoutRef.current = setTimeout(async () => {
         try {
-          const financeDocRef = doc(db, 'users', activeUid, 'data', 'finances');
-          await setDoc(financeDocRef, stripUndefined({ ...payload, trips: sanitizeTripsForCloud(payload.trips), userId: activeUid }), { merge: true });
+          await financesRepo().writeFinances(activeUid, stripUndefined({ ...payload, trips: sanitizeTripsForCloud(payload.trips), userId: activeUid }), { merge: true });
           setIsCloudSynced(true);
           setCloudSyncStatus('synced');
           // setDoc resolves only after the Firestore backend acknowledged the write
@@ -1359,8 +1348,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         clearTimeout(syncTimeoutRef.current);
         syncTimeoutRef.current = null;
       }
-      const financeDocRef = doc(db, 'users', activeUid, 'data', 'finances');
-      setDoc(financeDocRef, {
+      financesRepo().writeFinances(activeUid, {
         transactions: updatedTransactions,
         shifts: updatedShifts,
         goals,
@@ -1415,22 +1403,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isClient || !activeUid || !syncToken) return;
 
-    const inboxQuery = query(
-      collection(db, 'apple_pay_inbox'),
-      where('token', '==', syncToken)
-    );
-
-    const unsubscribe = onSnapshot(inboxQuery, async (snapshot) => {
-      if (snapshot.empty) return;
-
-      for (const change of snapshot.docChanges()) {
-        if (change.type === 'added') {
-          const docData = change.doc.data();
-          const docId = change.doc.id;
+    const unsubscribe = financesRepo().subscribeInbox(syncToken, async (items) => {
+      for (const item of items) {
+        {
+          const docData = item.data;
+          const docId = item.id;
 
           const rawAmount = typeof docData.amount === 'number' ? docData.amount : parseFloat(docData.amount);
           if (isNaN(rawAmount) || rawAmount <= 0) {
-            try { await deleteDoc(doc(db, 'apple_pay_inbox', docId)); } catch {}
+            try { await financesRepo().deleteInboxItem(docId); } catch {}
             continue;
           }
 
@@ -1511,7 +1492,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
           // Drain / clean up processed item from inbox so it is only ingested once
           try {
-            await deleteDoc(doc(db, 'apple_pay_inbox', docId));
+            await financesRepo().deleteInboxItem(docId);
           } catch (e) {
             console.warn('Could not drain apple_pay_inbox item:', e);
           }
@@ -1597,10 +1578,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     if (activeUid) {
       if (oldToken && oldToken.length >= 16) {
-        setDoc(doc(db, 'api_tokens', oldToken), { uid: activeUid, active: false, revokedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+        financesRepo().revokeApiToken(oldToken, activeUid).catch(() => {});
       }
-      setDoc(doc(db, 'api_tokens', newToken), { uid: activeUid, active: true, createdAt: new Date().toISOString() }, { merge: true }).catch(() => {});
-      setDoc(doc(db, 'users', activeUid), { syncToken: newToken }, { merge: true }).catch(() => {});
+      financesRepo().activateApiToken(newToken, activeUid).catch(() => {});
+      financesRepo().saveSyncToken(activeUid, newToken).catch(() => {});
     }
     return newToken;
   };
