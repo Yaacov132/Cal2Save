@@ -1,0 +1,17 @@
+# First sign-in. The email comes from the verified ID token, never from the client.  [verify auth.token.email]
+mutation BootstrapV1 @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_bootstrap($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, {_expr: "auth.token.email"}]
+  )
+}
+
+# One change per call (outbox drain = one call per item). Result is {ok, code, ...}: FROZEN / STALE_EPOCH / GONE / CONFLICT / FORBIDDEN / INVALID.
+# $payload is nullable (delete has no payload). Param typing Any/Int64/Timestamp  [verify]
+mutation ApplyChangeV1($householdId: UUID!, $entity: String!, $entityId: String!, $op: String!, $payload: Any,
+  $eventId: UUID!, $baseRev: Int64, $epoch: Int64!, $deviceId: String, $clientTs: Timestamp) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_apply_change($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) AS r",
+    params: [{_expr: "auth.uid"}, $householdId, $entity, $entityId, $op, $payload, $eventId, $baseRev, $epoch, $deviceId, $clientTs]
+  )
+}

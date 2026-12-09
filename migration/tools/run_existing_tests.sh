@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/../../cal2save-app" || exit 1
 OUT=../migration/reports/${1:-baseline}; mkdir -p "$OUT"; TMP=$(mktemp -d /tmp/c2s-tests.XXXXXX)
 res=""
-for t in test_apple_sign_in test_budget_acceptance test_sync_lists test_travel_budget; do
+for t in test_apple_sign_in test_budget_acceptance test_sync_lists test_travel_budget test_stage0_data test_subscription_feed test_finances_port test_advisor_port test_client_info; do
   s=$(date +%s)
   node node_modules/typescript/bin/tsc scripts/$t.ts --outDir "$TMP" --module commonjs --target es2020 --skipLibCheck --esModuleInterop > "$OUT/$t.compile.log" 2>&1; cr=$?
   if [ $cr -eq 0 ]; then f=$(find "$TMP" -name "$t.js" | head -1); node "$f" > "$OUT/$t.log" 2>&1; rr=$?; else rr=NA; fi

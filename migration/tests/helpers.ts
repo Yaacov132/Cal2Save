@@ -2,24 +2,32 @@ import { execFileSync } from 'node:child_process';
 import { Client } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-export const PG = { host: '127.0.0.1', port: Number(process.env.PGPORT_TEST ?? 5544) };
+export const PG = { host: process.env.PGHOST_TEST ?? '127.0.0.1', port: Number(process.env.PGPORT_TEST ?? 5544) };
+// Optional: run the whole suite against a remote instance (staging Cloud SQL): PGHOST_TEST, PGSSL_TEST=1, PGADMINPW_TEST (password of `postgres`).
+const SSL = process.env.PGSSL_TEST ? { rejectUnauthorized: false } : undefined;
 export const DB = 'c2s_vitest';
-const MIG = new URL('../db/migrations/', import.meta.url).pathname;
+const MIG = fileURLToPath(new URL('../db/migrations/', import.meta.url));
 
 function psql(db: string, args: string[]) {
-  execFileSync('psql', ['-h', PG.host, '-p', String(PG.port), '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-d', db, ...args], { stdio: 'pipe' });
+  const a = ['-h', PG.host, '-p', String(PG.port), '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-d', db, ...args];
+  try { execFileSync('psql', a, { stdio: 'pipe' }); }
+  catch (e: any) {
+    if (e.code !== 'ENOENT') throw e;   // psql not installed (Windows dev box): use the pg-based stand-in
+    execFileSync(process.execPath, [fileURLToPath(new URL('../tools/psql_shim.cjs', import.meta.url)), ...a], { stdio: 'pipe' });
+  }
 }
 export function rebuildDatabase() {
   psql('postgres', ['-c', `DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`, '-c', 'DROP DATABASE IF EXISTS c2s_test WITH (FORCE)']);
-  for (const l of ['t_app', 't_sync', 't_arch', 't_ai', 't_billing', 't_analytics']) psql('postgres', ['-c', `DROP ROLE IF EXISTS ${l}`]);
+  for (const l of ['t_app', 't_sync', 't_arch', 't_ai', 't_billing', 't_analytics', 't_sc']) psql('postgres', ['-c', `DROP ROLE IF EXISTS ${l}`]);
   psql('postgres', ['-c', `CREATE DATABASE ${DB}`]);
-  for (const f of ['0001_roles', '0002_core_tables', '0003_functions', '0004_rls_grants']) psql(DB, ['-f', `${MIG}${f}.sql`]);
-  const logins: [string, string][] = [['t_app', 'c2s_app'], ['t_sync', 'c2s_sync'], ['t_arch', 'c2s_archiver'], ['t_ai', 'c2s_ai_reader'], ['t_billing', 'c2s_billing'], ['t_analytics', 'c2s_analytics']];
+  for (const f of ['0001_roles', '0002_core_tables', '0003_functions', '0004_rls_grants', '0005_sql_connect']) psql(DB, ['-f', `${MIG}${f}.sql`]);
+  const logins: [string, string][] = [['t_app', 'c2s_app'], ['t_sync', 'c2s_sync'], ['t_arch', 'c2s_archiver'], ['t_ai', 'c2s_ai_reader'], ['t_billing', 'c2s_billing'], ['t_analytics', 'c2s_analytics'], ['t_sc', 'c2s_sc']];
   for (const [l, r] of logins) psql(DB, ['-c', `CREATE ROLE ${l} LOGIN PASSWORD 'test' NOSUPERUSER NOBYPASSRLS IN ROLE ${r}`]);
 }
 export async function connect(user: string): Promise<Client> {
-  const c = new Client({ ...PG, user, password: user === 'postgres' ? undefined : 'test', database: DB });
+  const c = new Client({ ...PG, user, password: user === 'postgres' ? process.env.PGADMINPW_TEST : 'test', database: DB, ssl: SSL });
   await c.connect();
   return c;
 }

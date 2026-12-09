@@ -1,0 +1,5 @@
+connectorId: "app"
+generate:
+  javascriptSdk:
+    outputDir: "../../generated/js"     # [verify]
+    package: "@cal2save/sql-connect"

@@ -1,0 +1,1 @@
+{"ran_at":"2026-12-07T17:03:57Z","results":[{"test":"test_apple_sign_in","compile_exit":0,"run_exit":"0","seconds":9},{"test":"test_budget_acceptance","compile_exit":2,"run_exit":"NA","seconds":6},{"test":"test_sync_lists","compile_exit":0,"run_exit":"0","seconds":6},{"test":"test_travel_budget","compile_exit":0,"run_exit":"0","seconds":6}]}

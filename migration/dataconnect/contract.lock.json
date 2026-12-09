@@ -1,0 +1,53 @@
+{
+  "note": "Published operation contract. Additive only. Regenerate with: node tools/dc_lint.mjs --update-lock (reviewed in PR).",
+  "operations": {
+    "ApplyChangeV1": {
+      "kind": "mutation",
+      "vars": {
+        "householdId": "UUID!",
+        "entity": "String!",
+        "entityId": "String!",
+        "op": "String!",
+        "payload": "Any",
+        "eventId": "UUID!",
+        "baseRev": "Int64",
+        "epoch": "Int64!",
+        "deviceId": "String",
+        "clientTs": "Timestamp"
+      }
+    },
+    "BootstrapV1": {
+      "kind": "mutation",
+      "vars": {}
+    },
+    "ChangesSinceV1": {
+      "kind": "query",
+      "vars": {
+        "householdId": "UUID!",
+        "since": "Int64!",
+        "limit": "Int"
+      }
+    },
+    "HouseholdHeadV1": {
+      "kind": "query",
+      "vars": {
+        "householdId": "UUID!"
+      }
+    },
+    "RoutingV1": {
+      "kind": "query",
+      "vars": {
+        "householdId": "UUID!"
+      }
+    },
+    "SnapshotPageV1": {
+      "kind": "query",
+      "vars": {
+        "householdId": "UUID!",
+        "entity": "String!",
+        "cursor": "String",
+        "limit": "Int"
+      }
+    }
+  }
+}

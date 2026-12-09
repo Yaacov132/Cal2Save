@@ -1,0 +1,12 @@
+# [verify] field names against the current Firebase CLI when the experiment starts
+specVersion: "v1"
+serviceId: "cal2save-sc"
+location: "europe-west1"
+schema:
+  source: "./schema"
+  datasource:
+    postgresql:
+      database: "c2s"
+      cloudSql:
+        instanceId: "c2s-staging-sql"   # NOT CREATED YET - needs the user's approval (costs money)
+connectorDirs: ["./connector"]

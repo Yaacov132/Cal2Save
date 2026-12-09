@@ -1,0 +1,3 @@
+# Intentionally no @table types: the app never reads or writes tables through SQL Connect.
+# Everything goes through Native SQL calling app.sc_* (db/migrations/0005_sql_connect.sql).
+# [verify] whether a service with an empty schema deploys, and which schema-validation mode applies (plan §2.3).

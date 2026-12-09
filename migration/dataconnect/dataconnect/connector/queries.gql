@@ -1,0 +1,34 @@
+# Every operation: @auth(level: USER), ONE native-SQL field, calling ONE app.sc_* with $1 = {_expr: "auth.uid"}.
+# Additive only: never edit a published operation; add a ...V2 instead (contract.lock.json, INT-SC-004).
+
+# Realtime source (plan 2.5). Re-runs under the subscriber's own auth after any ApplyChangeV1 on the same household.  [verify @refresh syntax]
+query HouseholdHeadV1($householdId: UUID!)
+  @auth(level: USER)
+  @refresh(onMutationExecuted: {operation: "ApplyChangeV1", condition: "mutation.variables.householdId == request.variables.householdId"})
+  @refresh(every: {seconds: 60}) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_household_head($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $householdId]
+  )
+}
+
+query RoutingV1($householdId: UUID!) @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_get_route($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $householdId]
+  )
+}
+
+query ChangesSinceV1($householdId: UUID!, $since: Int64!, $limit: Int) @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_changes_since($1, $2, $3, $4) AS r",
+    params: [{_expr: "auth.uid"}, $householdId, $since, $limit]
+  )
+}
+
+query SnapshotPageV1($householdId: UUID!, $entity: String!, $cursor: String, $limit: Int) @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_snapshot_page($1, $2, $3, $4, $5) AS r",
+    params: [{_expr: "auth.uid"}, $householdId, $entity, $cursor, $limit]
+  )
+}
