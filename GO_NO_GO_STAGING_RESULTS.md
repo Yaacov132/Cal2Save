@@ -8,7 +8,7 @@
 | # | קריטריון | מצב | עדות |
 |---|---|---|---|
 | 1 | Web SDK ב-WebView של Capacitor (iOS + Android), כולל subscribe וחידוש token | **לא נבדק** | דורש קוד באפליקציה |
-| 2 | Native SQL → `SECURITY DEFINER` עם `auth.uid`, בלי דליפה בין בקשות | **עבר חלקית** | משתמש אחד: `BootstrapV1` יצר שורת `app.users` עם `uid` (28 תווים) של המשתמש. עדיין חסרה בדיקה עם שני משתמשים במקביל |
+| 2 | Native SQL → `SECURITY DEFINER` עם `auth.uid`, בלי דליפה בין בקשות | **עבר (בדיקה סדרתית)** | `BootstrapV1` יצר שורת `app.users` עם `uid` (28 תווים). בדיקת שני משתמשים: זר ל-household של אחר קיבל `FORBIDDEN` ב-Routing, Head, Changes, Snapshot ו-ApiTokenCreate; בעלים קיבל ok. סימון ייחודי בפרופיל של משתמש 1 לא הופיע אצל משתמש 2 ב-3 קריאות מתחלפות. **לא נבדק:** עומס מקבילי אמיתי |
 | 3 | הגבלת התפקיד ל-EXECUTE בלבד; הפריסה עובדת; הסכמה שלנו לא משתנה | **עבר, עם סייג** | ראו "ממצאי אבטחה" |
 | 4 | `jsonb` מגיע ללקוח כמו שהוא | **עבר** | `data.result.r.ok`, `subscription{...}` ב-200 |
 | 5 | `@refresh` לפי `householdId` מרענן חבר אחר | **לא נבדק** | דורש שני משתמשים וחיבור subscribe |
@@ -36,7 +36,8 @@
 ## ניקיון בסוף הניסוי (staging)
 
 - מחיקת מפתח ה-API `c2s-gonogo-test`.
-- מחיקת משתמש הבדיקה `gonogo-test@cal2save-staging.invalid`.
+- מחיקת משתמשי הבדיקה `gonogo-test@…` ו-`gonogo-test2@cal2save-staging.invalid` (גם מ-Auth וגם מ-`app.users` ב-DB, ושורות household שנוצרו).
+- מחיקת `~/gonogo*.pw`, `~/gonogo.key`, `~/gonogo.sh`, `~/iso.sh` ב-Cloud Shell.
 - עצירת המופע `c2s-staging-sql` (כרגע STOPPED / NEVER).
 
 ## הצעד הבא
