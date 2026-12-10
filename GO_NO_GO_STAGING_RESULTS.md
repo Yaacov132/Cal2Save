@@ -11,7 +11,7 @@
 | 2 | Native SQL → `SECURITY DEFINER` עם `auth.uid`, בלי דליפה בין בקשות | **עבר (בדיקה סדרתית)** | `BootstrapV1` יצר שורת `app.users` עם `uid` (28 תווים). בדיקת שני משתמשים: זר ל-household של אחר קיבל `FORBIDDEN` ב-Routing, Head, Changes, Snapshot ו-ApiTokenCreate; בעלים קיבל ok. סימון ייחודי בפרופיל של משתמש 1 לא הופיע אצל משתמש 2 ב-3 קריאות מתחלפות. **לא נבדק:** עומס מקבילי אמיתי |
 | 3 | הגבלת התפקיד ל-EXECUTE בלבד; הפריסה עובדת; הסכמה שלנו לא משתנה | **עבר, עם סייג** | ראו "ממצאי אבטחה" |
 | 4 | `jsonb` מגיע ללקוח כמו שהוא | **עבר** | `data.result.r.ok`, `subscription{...}` ב-200 |
-| 5 | `@refresh` לפי `householdId` מרענן חבר אחר | **לא נבדק** | דורש שני משתמשים וחיבור subscribe |
+| 5 | `@refresh` לפי `householdId` מרענן חבר אחר | **נכשל חלקית** | Web SDK 13 (Node, WebSocket) נרשם ל-`HouseholdHeadV1` כמשתמש 1; משתמש 2 (member) הריץ `ApplyChangeV1` (applied, rev 2→3). עדכון הגיע למשתמש 1 רק **54 שניות** אחרי, כלומר מה-`@refresh(every 60s)` ולא מ-`onMutationExecuted`. ב-15 שניות הראשונות לא הגיע כלום (ריצה קודמת). השערה: `onMutationExecuted` לא נורה על מוטציות native-SQL (`_executeReturningFirst`) או שהתנאי לא מתאים; **לא אומת איזה מהם** |
 | 6 | p95 < 400ms מישראל | **לא נבדק** | נמדד רק מ-Cloud Shell: 80–120ms לקריאה (8 קריאות) |
 | 7 | עלות לפעיל בחודש (±50% מההערכה) | **לא נבדק** | דורש ימי שימוש |
 
@@ -39,6 +39,13 @@
 - מחיקת משתמשי הבדיקה `gonogo-test@…` ו-`gonogo-test2@cal2save-staging.invalid` (גם מ-Auth וגם מ-`app.users` ב-DB, ושורות household שנוצרו).
 - מחיקת `~/gonogo*.pw`, `~/gonogo.key`, `~/gonogo.sh`, `~/iso.sh` ב-Cloud Shell.
 - עצירת המופע `c2s-staging-sql` (כרגע STOPPED / NEVER).
+
+## ממצא על realtime (קריטריון 5)
+
+- ה-subscribe עצמו עובד (חיבור, עדכון ראשוני תוך ~100ms, סשן WebSocket).
+- **דחיפה מיידית אחרי כתיבה של חבר אחר: לא הוכחה.** בפועל השהיה עד ~60 שניות.
+- אופציות: (א) לבדוק ניסוח אחר של התנאי/מוטציה (למשל `@refresh` עם `onMutationExecuted` ללא `condition`, או מוטציה שאינה native SQL); (ב) לקבל polling של 60s כברירת מחדל לשיתוף במשק בית; (ג) נתיב Cloud Run עם push משלו (V2) לשיתוף מיידי. ההחלטה: לפני production.
+- בדיקה זו דרשה שינויי staging בלבד: שורת `household_members` ידנית למשתמש 2 (אין פונקציית `sc_*` להצטרפות), ושינוי זמני של הניתוב ל-`PG_ACTIVE` (הוחזר ל-`FS_ACTIVE`).
 
 ## הצעד הבא
 
