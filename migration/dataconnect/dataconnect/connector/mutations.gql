@@ -15,3 +15,90 @@ mutation ApplyChangeV1($householdId: UUID!, $entity: String!, $entityId: String!
     params: [{_expr: "auth.uid"}, $householdId, $entity, $entityId, $op, $payload, $eventId, $baseRev, $epoch, $deviceId, $clientTs]
   )
 }
+
+# ---- 0006 account wrappers (writes) ----
+mutation ProfileUpsertV1($profile: Any!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_profile_upsert($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $profile]
+  )
+}
+
+mutation ConsentGrantV1($purpose: String!, $version: Int!, $textHash: String!, $source: String!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_consent_grant($1, $2, $3, $4, $5) AS r",
+    params: [{_expr: "auth.uid"}, $purpose, $version, $textHash, $source]
+  )
+}
+
+mutation ConsentRevokeV1($purpose: String!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_consent_revoke($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $purpose]
+  )
+}
+
+# The token is returned ONCE in the result; only its hash is stored.
+mutation ApiTokenCreateV1($householdId: UUID!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_api_token_create($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $householdId]
+  )
+}
+
+mutation ApiTokenRevokeV1($ref: String!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_api_token_revoke($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $ref]
+  )
+}
+
+mutation RegisterDeviceV1($deviceId: String!, $platform: String!, $appVersion: String!, $build: String) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_register_device($1, $2, $3, $4, $5) AS r",
+    params: [{_expr: "auth.uid"}, $deviceId, $platform, $appVersion, $build]
+  )
+}
+
+mutation AdvisorLinkCreateV1($code: String!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_advisor_link_create($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $code]
+  )
+}
+
+mutation AdvisorLinkUpdateV1($linkId: UUID!, $changes: Any!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_advisor_link_update($1, $2, $3) AS r",
+    params: [{_expr: "auth.uid"}, $linkId, $changes]
+  )
+}
+
+# VOLATILE in SQL (stamps advisor activity), hence a mutation although it reads.
+mutation AdvisorClientMonthV1($linkId: UUID!, $month: String!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_advisor_client_month($1, $2, $3) AS r",
+    params: [{_expr: "auth.uid"}, $linkId, $month]
+  )
+}
+
+mutation AdvisorTaskCreateV1($linkId: UUID!, $task: Any!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_advisor_task_create($1, $2, $3) AS r",
+    params: [{_expr: "auth.uid"}, $linkId, $task]
+  )
+}
+
+mutation AdvisorTaskUpdateV1($taskId: UUID!, $changes: Any!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_advisor_task_update($1, $2, $3) AS r",
+    params: [{_expr: "auth.uid"}, $taskId, $changes]
+  )
+}
+
+mutation AdvisorTaskDeleteV1($taskId: UUID!) @auth(level: USER) {
+  result: _executeReturningFirst(
+    sql: "SELECT app.sc_advisor_task_delete($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $taskId]
+  )
+}

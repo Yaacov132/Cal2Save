@@ -32,3 +32,54 @@ query SnapshotPageV1($householdId: UUID!, $entity: String!, $cursor: String, $li
     params: [{_expr: "auth.uid"}, $householdId, $entity, $cursor, $limit]
   )
 }
+
+# ---- 0006 account wrappers (read-only ones) ----
+query ProfileGetV1 @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_profile_get($1) AS r",
+    params: [{_expr: "auth.uid"}]
+  )
+}
+
+query ConsentsListV1 @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_consents_list($1) AS r",
+    params: [{_expr: "auth.uid"}]
+  )
+}
+
+query ApiTokensListV1 @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_api_tokens_list($1) AS r",
+    params: [{_expr: "auth.uid"}]
+  )
+}
+
+query SubscriptionStatusV1 @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_subscription_status($1) AS r",
+    params: [{_expr: "auth.uid"}]
+  )
+}
+
+query AdvisorLookupV1($code: String!) @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_advisor_lookup($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $code]
+  )
+}
+
+# $role: 'client' | 'advisor'
+query AdvisorLinksListV1($role: String!) @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_advisor_links_list($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $role]
+  )
+}
+
+query AdvisorTasksListV1($linkId: UUID!) @auth(level: USER) {
+  result: _selectFirst(
+    sql: "SELECT app.sc_advisor_tasks_list($1, $2) AS r",
+    params: [{_expr: "auth.uid"}, $linkId]
+  )
+}

@@ -1,6 +1,80 @@
 {
   "note": "Published operation contract. Additive only. Regenerate with: node tools/dc_lint.mjs --update-lock (reviewed in PR).",
   "operations": {
+    "AdvisorClientMonthV1": {
+      "kind": "mutation",
+      "vars": {
+        "linkId": "UUID!",
+        "month": "String!"
+      }
+    },
+    "AdvisorLinkCreateV1": {
+      "kind": "mutation",
+      "vars": {
+        "code": "String!"
+      }
+    },
+    "AdvisorLinksListV1": {
+      "kind": "query",
+      "vars": {
+        "role": "String!"
+      }
+    },
+    "AdvisorLinkUpdateV1": {
+      "kind": "mutation",
+      "vars": {
+        "linkId": "UUID!",
+        "changes": "Any!"
+      }
+    },
+    "AdvisorLookupV1": {
+      "kind": "query",
+      "vars": {
+        "code": "String!"
+      }
+    },
+    "AdvisorTaskCreateV1": {
+      "kind": "mutation",
+      "vars": {
+        "linkId": "UUID!",
+        "task": "Any!"
+      }
+    },
+    "AdvisorTaskDeleteV1": {
+      "kind": "mutation",
+      "vars": {
+        "taskId": "UUID!"
+      }
+    },
+    "AdvisorTasksListV1": {
+      "kind": "query",
+      "vars": {
+        "linkId": "UUID!"
+      }
+    },
+    "AdvisorTaskUpdateV1": {
+      "kind": "mutation",
+      "vars": {
+        "taskId": "UUID!",
+        "changes": "Any!"
+      }
+    },
+    "ApiTokenCreateV1": {
+      "kind": "mutation",
+      "vars": {
+        "householdId": "UUID!"
+      }
+    },
+    "ApiTokenRevokeV1": {
+      "kind": "mutation",
+      "vars": {
+        "ref": "String!"
+      }
+    },
+    "ApiTokensListV1": {
+      "kind": "query",
+      "vars": {}
+    },
     "ApplyChangeV1": {
       "kind": "mutation",
       "vars": {
@@ -28,10 +102,48 @@
         "limit": "Int"
       }
     },
+    "ConsentGrantV1": {
+      "kind": "mutation",
+      "vars": {
+        "purpose": "String!",
+        "version": "Int!",
+        "textHash": "String!",
+        "source": "String!"
+      }
+    },
+    "ConsentRevokeV1": {
+      "kind": "mutation",
+      "vars": {
+        "purpose": "String!"
+      }
+    },
+    "ConsentsListV1": {
+      "kind": "query",
+      "vars": {}
+    },
     "HouseholdHeadV1": {
       "kind": "query",
       "vars": {
         "householdId": "UUID!"
+      }
+    },
+    "ProfileGetV1": {
+      "kind": "query",
+      "vars": {}
+    },
+    "ProfileUpsertV1": {
+      "kind": "mutation",
+      "vars": {
+        "profile": "Any!"
+      }
+    },
+    "RegisterDeviceV1": {
+      "kind": "mutation",
+      "vars": {
+        "deviceId": "String!",
+        "platform": "String!",
+        "appVersion": "String!",
+        "build": "String"
       }
     },
     "RoutingV1": {
@@ -48,6 +160,10 @@
         "cursor": "String",
         "limit": "Int"
       }
+    },
+    "SubscriptionStatusV1": {
+      "kind": "query",
+      "vars": {}
     }
   }
 }
